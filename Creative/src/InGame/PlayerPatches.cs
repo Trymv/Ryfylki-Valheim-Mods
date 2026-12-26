@@ -33,15 +33,14 @@ namespace RyfylkiCreative.InGame
     }
 
     /// <summary>
-    /// The game does not update the animation while flying, so a player who took off while walking, falling or swimming would
-    /// keep doing that in the air.
+    /// The game does not update the animation while flying, so whatever the player did when taking off, such as walking or
+    /// swimming, would go on in the air.
     /// </summary>
     [HarmonyPatch(typeof(Character), "UpdateDebugFly")]
     internal static class StandStillWhileFlyingPatch
     {
-        private static readonly int[] s_speeds = { ZSyncAnimation.GetHash("forward_speed"), ZSyncAnimation.GetHash("sideway_speed"), ZSyncAnimation.GetHash("turn_speed") };
-        private static readonly int s_isInWater = ZSyncAnimation.GetHash("inWater");
-        private static readonly int s_isFalling = ZSyncAnimation.GetHash("falling");
+        private static readonly int[] s_speeds = Hashes("forward_speed", "sideway_speed", "turn_speed");
+        private static readonly int[] s_movements = Hashes("inWater", "falling", "encumbered", "slipping", "skating", "skategliding");
         private static readonly int s_isOnGround = ZSyncAnimation.GetHash("onGround");
 
         private static void Postfix(Character __instance)
@@ -53,6 +52,8 @@ namespace RyfylkiCreative.InGame
             }
         }
 
+        private static int[] Hashes(params string[] names) => names.Select(ZSyncAnimation.GetHash).ToArray();
+
         private static void ShowStanding(ZSyncAnimation animation)
         {
             foreach (int speed in s_speeds)
@@ -60,8 +61,11 @@ namespace RyfylkiCreative.InGame
                 animation.SetFloat(speed, 0f);
             }
 
-            animation.SetBool(s_isInWater, false);
-            animation.SetBool(s_isFalling, false);
+            foreach (int movement in s_movements)
+            {
+                animation.SetBool(movement, false);
+            }
+
             animation.SetBool(s_isOnGround, true);
         }
     }

@@ -2,7 +2,7 @@
 
 ## 0.1.5
 
-- Taking off while walking, running, falling or swimming no longer leaves you stuck in that animation.
+- Flying stops all movement animations, so you no longer keep walking, running, falling or swimming in the air.
 
 ## 0.1.4
 
