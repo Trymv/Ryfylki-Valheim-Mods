@@ -33,6 +33,40 @@ namespace RyfylkiCreative.InGame
     }
 
     /// <summary>
+    /// The game does not update the animation while flying, so a player who took off while walking, falling or swimming would
+    /// keep doing that in the air.
+    /// </summary>
+    [HarmonyPatch(typeof(Character), "UpdateDebugFly")]
+    internal static class StandStillWhileFlyingPatch
+    {
+        private static readonly int[] s_speeds = { ZSyncAnimation.GetHash("forward_speed"), ZSyncAnimation.GetHash("sideway_speed"), ZSyncAnimation.GetHash("turn_speed") };
+        private static readonly int s_isInWater = ZSyncAnimation.GetHash("inWater");
+        private static readonly int s_isFalling = ZSyncAnimation.GetHash("falling");
+        private static readonly int s_isOnGround = ZSyncAnimation.GetHash("onGround");
+
+        private static void Postfix(Character __instance)
+        {
+            CreativePlugin plugin = CreativePlugin.Instance;
+            if (plugin.Cheats.Has(__instance, plugin.Options.IsFlying))
+            {
+                ShowStanding(__instance.GetZAnim());
+            }
+        }
+
+        private static void ShowStanding(ZSyncAnimation animation)
+        {
+            foreach (int speed in s_speeds)
+            {
+                animation.SetFloat(speed, 0f);
+            }
+
+            animation.SetBool(s_isInWater, false);
+            animation.SetBool(s_isFalling, false);
+            animation.SetBool(s_isOnGround, true);
+        }
+    }
+
+    /// <summary>
     /// The keys that fly up and down also jump and crouch, because the game thinks that a flying player stands on the ground.
     /// Flying reads the keys itself. Jumping still works for leaving a seat, a ship or an animal. It runs last, because Building Tools changes
     /// the crouch key as well.

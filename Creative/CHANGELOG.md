@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- Taking off while walking, running, falling or swimming no longer leaves you stuck in that animation.
+
 ## 0.1.4
 
 - "Walk through walls" is now called "Fly through walls", because it only works while flying. It is off again until you turn it on.
