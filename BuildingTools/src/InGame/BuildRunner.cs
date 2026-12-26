@@ -1,0 +1,321 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using UnityEngine;
+
+namespace RyfylkiBuildingTools.InGame
+{
+    /// <summary>
+    /// Carries out plans, and undoes and redoes them. New pieces are always built before old ones are removed,
+    /// so nothing that rests on them loses its support in between.
+    /// </summary>
+    internal sealed class BuildRunner
+    {
+        private static readonly AccessTools.FieldRef<Piece, long> CreatorField = AccessTools.FieldRefAccess<Piece, long>("m_creator");
+
+        public const string TooFarAway = "You are too far away. Go closer to what you want to undo or redo.";
+
+        private readonly PieceBuilder _builder = new PieceBuilder();
+        private readonly BuildHistory _history = new BuildHistory();
+
+        public bool IsBuilding => _builder.IsBuilding;
+
+        public static MaterialBalance BalanceOf(Player player, BuildPlan plan)
+        {
+            MaterialBalance balance = CostOf(player, plan.Pieces);
+            balance.Add(RecoveredFrom(player, plan.ReplacedPieces.Select(piece => new ReplacedPiece(piece))));
+            return balance;
+        }
+
+        /// <summary>The reason why the plan cannot be carried out here, or null.</summary>
+        public static string FindProblem(Player player, BuildPlan plan, MaterialBalance balance)
+        {
+            if (!balance.CanAfford(player))
+            {
+                return "Not enough materials: " + balance.Describe(player);
+            }
+
+            IEnumerable<Piece> kinds = plan.Pieces.Select(planned => planned.Piece).Concat(plan.ReplacedPieces).Distinct();
+            if (kinds.Any(piece => !HasStation(player, piece)))
+            {
+                return "$msg_missingstation";
+            }
+
+            if (plan.ReplacedPieces.Any(piece => !piece.m_canBeRemoved))
+            {
+                return "$msg_cantremovenow";
+            }
+
+            return FindPlaceProblem(plan.Pieces.Select(planned => planned.Position)
+                .Concat(plan.ReplacedPieces.Select(piece => piece.transform.position))
+                .ToList());
+        }
+
+        /// <param name="paidByGame">The game takes the materials for one of these itself. Null when it does not.</param>
+        public void Build(Player player, BuildPlan plan, Piece paidByGame)
+        {
+            var job = new BuildJob
+            {
+                Pieces = plan.Pieces,
+                ReplacedPieces = FromStrongToWeak(plan.ReplacedPieces).Select(piece => new ReplacedPiece(piece)).ToList(),
+                IsCheated = IsCheated(player, plan.Pieces)
+            };
+            job.Recovered = RecoveredFrom(player, job.ReplacedPieces);
+            MaterialBalance balance = CostOf(player, job.Pieces);
+            balance.Add(job.Recovered);
+            if (paidByGame != null && !MaterialBalance.IsFree(player, paidByGame))
+            {
+                balance.AddPieces(paidByGame, -1);
+            }
+
+            balance.Settle(player, job.IsCheated || job.ReplacedPieces.Exists(replaced => replaced.IsCheated));
+            CountInStatistics(job);
+            _builder.StartBuilding(player, job.Pieces, job.IsCheated, builtIds =>
+            {
+                job.BuiltPieceIds = builtIds;
+                _history.AddNew(job);
+                RemoveWhenComplete(job.ReplacedPieces.ConvertAll(replaced => replaced.Id), builtIds.Count == job.Pieces.Count);
+                if (BuildingToolsPlugin.Instance.IsLoggingDetails.Value)
+                {
+                    BuildingToolsPlugin.Instance.StartCoroutine(LogWhatStands(builtIds));
+                }
+            });
+        }
+
+        /// <summary>Shows in the log whether the prediction of what falls was right.</summary>
+        private static IEnumerator LogWhatStands(List<ZDOID> builtIds)
+        {
+            const float SecondsToSettle = 15f;
+            yield return new WaitForSeconds(SecondsToSettle);
+            if (ZDOMan.instance != null && ZNetScene.instance != null)
+            {
+                int standing = builtIds.Count(Exists);
+                BuildingToolsPlugin.Log.LogInfo($"{SecondsToSettle} seconds later {standing} of {builtIds.Count} pieces still stand");
+            }
+        }
+
+        /// <summary>
+        /// Undo builds the old pieces in this order. Those near the walls come first, or the others would hang in the
+        /// air and fall.
+        /// </summary>
+        private static IEnumerable<Piece> FromStrongToWeak(IEnumerable<Piece> pieces) => pieces.OrderByDescending(SupportReader.StrengthOf);
+
+        /// <summary>Returns a message for the player.</summary>
+        public string Undo(Player player)
+        {
+            BuildJob job = _history.LastDone;
+            if (job == null)
+            {
+                return "Nothing to undo";
+            }
+
+            List<int> remaining = Enumerable.Range(0, job.BuiltPieceIds.Count).Where(i => Exists(job.BuiltPieceIds[i])).ToList();
+            List<ZDOID> remainingIds = remaining.ConvertAll(i => job.BuiltPieceIds[i]);
+            var balance = new MaterialBalance();
+            foreach (PlannedPiece planned in remaining.Select(i => job.Pieces[i]).Where(planned => planned.IsPaid))
+            {
+                balance.AddPieces(planned.Piece, -1);
+            }
+
+            balance.Add(job.Recovered, -1);
+            string problem = FindDistanceProblem(player, job) ?? FindRemovalProblem(remainingIds);
+            if (problem == null && !balance.CanAfford(player))
+            {
+                problem = "Not enough materials to undo: " + balance.Describe(player);
+            }
+
+            if (problem != null)
+            {
+                return problem;
+            }
+
+            balance.Settle(player, job.IsCheated);
+            _history.MoveToUndone(job);
+            List<ZDOID> oldIds = job.ReplacedPieces.ConvertAll(replaced => replaced.Id);
+            List<PlannedPiece> oldPieces = job.ReplacedPieces.ConvertAll(replaced => replaced.Placement);
+            bool isCheated = job.ReplacedPieces.Exists(replaced => replaced.IsCheated);
+            _builder.StartBuilding(player, oldPieces, isCheated, restoredIds =>
+            {
+                _history.RenamePieces(oldIds, restoredIds);
+                KeepRuinsWithoutOwner(job.ReplacedPieces);
+                RemoveWhenComplete(remainingIds, restoredIds.Count == oldPieces.Count);
+            });
+            return $"Undid {remaining.Count + oldPieces.Count} pieces";
+        }
+
+        /// <summary>Returns a message for the player.</summary>
+        public string Redo(Player player)
+        {
+            BuildJob job = _history.LastUndone;
+            if (job == null)
+            {
+                return "Nothing to redo";
+            }
+
+            List<ZDOID> replacedIds = job.ReplacedPieces.ConvertAll(replaced => replaced.Id);
+            if (!replacedIds.TrueForAll(Exists))
+            {
+                return "The old pieces are gone, so this cannot be redone";
+            }
+
+            MaterialBalance recovered = RecoveredFrom(player, job.ReplacedPieces);
+            MaterialBalance balance = CostOf(player, job.Pieces);
+            balance.Add(recovered);
+            string problem = FindDistanceProblem(player, job) ?? FindRedoProblem(player, job, balance) ?? FindRemovalProblem(replacedIds);
+            if (problem != null)
+            {
+                return problem;
+            }
+
+            job.Recovered = recovered;
+            job.IsCheated = IsCheated(player, job.Pieces);
+            balance.Settle(player, job.IsCheated);
+            List<ZDOID> oldIds = job.BuiltPieceIds;
+            _builder.StartBuilding(player, job.Pieces, job.IsCheated, builtIds =>
+            {
+                _history.RenamePieces(oldIds, builtIds);
+                job.BuiltPieceIds = builtIds;
+                _history.MoveToDone(job);
+                RemoveWhenComplete(replacedIds, builtIds.Count == job.Pieces.Count);
+            });
+            return $"Redid {job.Pieces.Count} pieces";
+        }
+
+        /// <summary>Ruins give back only a third. Built again by the player they would give back everything.</summary>
+        private static void KeepRuinsWithoutOwner(List<ReplacedPiece> restored)
+        {
+            foreach (Piece piece in restored.Where(replaced => !replaced.IsPlacedByPlayer)
+                .Select(replaced => ZNetScene.instance.FindInstance(replaced.Id)?.GetComponent<Piece>())
+                .Where(piece => piece != null))
+            {
+                CreatorField(piece) = 0L;
+                piece.GetComponent<ZNetView>().GetZDO().Set(ZDOVars.s_creator, 0L);
+            }
+        }
+
+        private static MaterialBalance CostOf(Player player, IReadOnlyList<PlannedPiece> pieces)
+        {
+            var balance = new MaterialBalance();
+            foreach (IGrouping<Piece, PlannedPiece> group in pieces.GroupBy(planned => planned.Piece))
+            {
+                bool isPaid = !MaterialBalance.IsFree(player, group.Key);
+                balance.AddPieces(group.Key, isPaid ? group.Count() : 0);
+                foreach (PlannedPiece planned in group)
+                {
+                    planned.IsPaid = isPaid;
+                }
+            }
+
+            return balance;
+        }
+
+        private static MaterialBalance RecoveredFrom(Player player, IEnumerable<ReplacedPiece> replacedPieces)
+        {
+            var balance = new MaterialBalance();
+            foreach (ReplacedPiece replaced in replacedPieces.Where(old => !MaterialBalance.IsFree(player, old.Placement.Piece)))
+            {
+                balance.AddRemoval(replaced);
+            }
+
+            return balance;
+        }
+
+        private static string FindRedoProblem(Player player, BuildJob job, MaterialBalance balance)
+        {
+            if (!balance.CanAfford(player))
+            {
+                return "Not enough materials to redo: " + balance.Describe(player);
+            }
+
+            return job.Pieces.Select(planned => planned.Piece).Distinct().All(piece => HasStation(player, piece))
+                ? FindPlaceProblem(job.Pieces.Select(planned => planned.Position).ToList())
+                : "$msg_missingstation";
+        }
+
+        private static string FindPlaceProblem(List<Vector3> positions)
+        {
+            if (positions.Exists(Location.IsInsideNoBuildLocation))
+            {
+                return "$msg_nobuildzone";
+            }
+
+            return positions.TrueForAll(position => PrivateArea.CheckAccess(position, 0f, false)) ? null : "$msg_privatezone";
+        }
+
+        private static string FindDistanceProblem(Player player, BuildJob job)
+        {
+            float limit = BuildingToolsPlugin.Instance.UndoDistance.Value;
+            Vector3 position = player.transform.position;
+            bool isClose = job.Pieces.Concat(job.ReplacedPieces.Select(replaced => replaced.Placement))
+                .Any(planned => Vector3.Distance(planned.Position, position) <= limit);
+            return isClose ? null : TooFarAway;
+        }
+
+        private static string FindRemovalProblem(List<ZDOID> ids)
+        {
+            List<GameObject> pieces = ids.ConvertAll(id => ZNetScene.instance.FindInstance(id));
+            if (pieces.Exists(piece => piece == null))
+            {
+                return TooFarAway;
+            }
+
+            if (pieces.Exists(HasStoredItems))
+            {
+                return "Empty the chests first";
+            }
+
+            return pieces.TrueForAll(piece => PrivateArea.CheckAccess(piece.transform.position)) ? null : "$msg_privatezone";
+        }
+
+        private static bool HasStoredItems(GameObject piece)
+        {
+            Container container = piece.GetComponentInChildren<Container>();
+            return container != null && container.GetInventory() != null && container.GetInventory().NrOfItems() > 0;
+        }
+
+        public static bool HasStation(Player player, Piece piece)
+        {
+            return piece.m_craftingStation == null
+                || player.NoCostCheat()
+                || ZoneSystem.instance.GetGlobalKey(GlobalKeys.NoWorkbench)
+                || CraftingStation.HaveBuildStationInRange(piece.m_craftingStation.m_name, player.transform.position) != null;
+        }
+
+        private static bool IsCheated(Player player, IReadOnlyList<PlannedPiece> pieces)
+        {
+            bool usesCheatedItems = pieces.Select(planned => planned.Piece).Distinct()
+                .Any(piece => player.GetInventory().ItemCheated(piece.m_resources));
+            return (usesCheatedItems || player.NoCostCheat()) && !PlayerProfile.s_bypassCheatChecks;
+        }
+
+        private static void CountInStatistics(BuildJob job)
+        {
+            Game.instance.IncrementPlayerStat(PlayerStatType.Builds, job.Pieces.Count, job.IsCheated);
+            foreach (IGrouping<Piece, PlannedPiece> group in job.Pieces.GroupBy(planned => planned.Piece))
+            {
+                Game.instance.GetPlayerProfile().IncrementStatBuildPiecePlaced(group.Key.m_name, group.Count(), job.IsCheated);
+            }
+        }
+
+        private static bool Exists(ZDOID id) => ZDOMan.instance.GetZDO(id) != null;
+
+        /// <summary>When something went wrong while building, the old pieces stay, so nothing is lost.</summary>
+        private static void RemoveWhenComplete(List<ZDOID> ids, bool isComplete)
+        {
+            if (!isComplete || ZNetScene.instance == null)
+            {
+                return;
+            }
+
+            foreach (GameObject piece in ids.Select(id => ZNetScene.instance.FindInstance(id)).Where(piece => piece != null))
+            {
+                piece.GetComponent<ZNetView>().ClaimOwnership();
+
+                // Item stands and the like drop what they hold here. The game does the same for the hammer.
+                piece.GetComponent<WearNTear>()?.m_onDestroyed?.Invoke();
+                ZNetScene.instance.Destroy(piece);
+            }
+        }
+    }
+}

@@ -1,0 +1,315 @@
+using System.IO;
+using BepInEx;
+using BepInEx.Configuration;
+using BepInEx.Logging;
+using HarmonyLib;
+using RyfylkiBuildingTools.Geometry;
+using RyfylkiBuildingTools.InGame;
+using UnityEngine;
+
+namespace RyfylkiBuildingTools
+{
+    [BepInPlugin(PluginId, PluginName, PluginVersion)]
+    public sealed class BuildingToolsPlugin : BaseUnityPlugin
+    {
+        public const string PluginId = "trym.valheim.ryfylki.buildingtools";
+        public const string PluginName = "Ryfylki - Building Tools";
+        public const string PluginVersion = "0.9.3";
+
+        private const string KeySection = "1. Keys";
+        private const string FeatureSection = "2. Features";
+        private const string BuildingSection = "3. Building";
+        private const string HoeSection = "4. Hoe";
+        private const string PickupSection = "5. Pick up";
+
+        private const int DefaultUndoSteps = 50;
+        private const int DefaultMaximumPieces = 400;
+        private const int MostCopiedPieces = 2000;
+        private const int CurrentSettingsVersion = 2;
+        private const string InternalSection = "9. Internal";
+        private const string SettingsVersionName = "Settings version";
+
+        private Harmony _harmony;
+
+        public static BuildingToolsPlugin Instance { get; private set; }
+
+        public static ManualLogSource Log => Instance.Logger;
+
+        public ConfigEntry<KeyCode> SimKey { get; private set; }
+
+        public ConfigEntry<KeyCode> UndoKey { get; private set; }
+
+        public ConfigEntry<KeyCode> SettingsKey { get; private set; }
+
+        public ConfigEntry<KeyCode> RotationKey { get; private set; }
+
+        public ConfigEntry<KeyCode> GridKey { get; private set; }
+
+        public ConfigEntry<KeyCode> CornerKey { get; private set; }
+
+        public ConfigEntry<KeyCode> MoveBoxKey { get; private set; }
+
+        public ConfigEntry<bool> HasGrid { get; private set; }
+
+        public ConfigEntry<int> GridSize { get; private set; }
+
+        public ConfigEntry<bool> HasFloors { get; private set; }
+
+        public ConfigEntry<bool> HasRoofs { get; private set; }
+
+        public ConfigEntry<bool> HasWallRows { get; private set; }
+
+        public ConfigEntry<bool> HasGableWalls { get; private set; }
+
+        public ConfigEntry<bool> HasPoles { get; private set; }
+
+        public ConfigEntry<bool> HasSwap { get; private set; }
+
+        public ConfigEntry<bool> HasDrawRoom { get; private set; }
+
+        public ConfigEntry<bool> HasChimney { get; private set; }
+
+        public ConfigEntry<float> ChimneyHeight { get; private set; }
+
+        public ConfigEntry<bool> HasFoundation { get; private set; }
+
+        public ConfigEntry<bool> HasSupports { get; private set; }
+
+        public ConfigEntry<bool> HasAutomaticSupports { get; private set; }
+
+        public ConfigEntry<bool> HasCopyRoom { get; private set; }
+
+        public ConfigEntry<bool> HasHammerMenu { get; private set; }
+
+        public ConfigEntry<bool> HasDoors { get; private set; }
+
+        public ConfigEntry<bool> HasRemover { get; private set; }
+
+        public ConfigEntry<bool> HasPreciseRotation { get; private set; }
+
+        public ConfigEntry<float> RotationStep { get; private set; }
+
+        public ConfigEntry<bool> IsAlwaysShowingHeldPiece { get; private set; }
+
+        public ConfigEntry<bool> IsIgnoringCollisions { get; private set; }
+
+        public ConfigEntry<float> LargestHeightChange { get; private set; }
+
+        public ConfigEntry<bool> HasHoeTools { get; private set; }
+
+        public ConfigEntry<bool> HasPickupTools { get; private set; }
+
+        public ConfigEntry<float> PickupRadius { get; private set; }
+
+        public ConfigEntry<bool> IsHoeSquare { get; private set; }
+
+        public ConfigEntry<float> StonePerCubicMetre { get; private set; }
+
+        public ConfigEntry<bool> HasUndo { get; private set; }
+
+        public ConfigEntry<float> UndoDistance { get; private set; }
+
+        public ConfigEntry<int> UndoLimit { get; private set; }
+
+        public ConfigEntry<int> MaximumPieceCount { get; private set; }
+
+        public ConfigEntry<int> MaximumCopiedPieceCount { get; private set; }
+
+        public ConfigEntry<RoofStyle> RoofStyle { get; private set; }
+
+        public ConfigEntry<float> RoofOverhang { get; private set; }
+
+        public ConfigEntry<float> SupportReach { get; private set; }
+
+        public ConfigEntry<float> WallJoinDistance { get; private set; }
+
+        public ConfigEntry<bool> IsLoggingDetails { get; private set; }
+
+        internal FillController Filling { get; private set; }
+
+        internal HammerController Hammer { get; private set; }
+
+        internal CopyClipboard Clipboard { get; } = new CopyClipboard();
+
+        internal HoeController Hoe { get; private set; }
+
+        internal PreciseRotation Rotating { get; private set; }
+
+        internal WorldGrid Grid { get; private set; }
+
+        internal SettingsMenu Settings { get; private set; }
+
+        internal CrouchDelay Crouching { get; } = new CrouchDelay();
+
+        private void Awake()
+        {
+            Instance = this;
+            bool hasOldSettings = File.Exists(Config.ConfigFilePath) && !File.ReadAllText(Config.ConfigFilePath).Contains(SettingsVersionName);
+            BindKeys();
+            BindFeatures();
+            BindBuildingSettings();
+            BindHoeAndPickupSettings();
+            ConfigEntry<int> settingsVersion = Config.Bind(InternalSection, SettingsVersionName, CurrentSettingsVersion, "Do not change this.");
+            if (hasOldSettings)
+            {
+                RaiseOldLimits();
+            }
+
+            if (hasOldSettings || settingsVersion.Value < CurrentSettingsVersion)
+            {
+                // The limit was half as high before.
+                MaximumCopiedPieceCount.Value = Mathf.Min(MaximumCopiedPieceCount.Value * 2, MostCopiedPieces);
+                settingsVersion.Value = CurrentSettingsVersion;
+            }
+
+            var runner = new BuildRunner();
+            Filling = new FillController(this, runner);
+            Hammer = new HammerController(this, runner);
+            Hoe = new HoeController(this);
+            Rotating = new PreciseRotation(this);
+            Grid = new WorldGrid(this);
+            TerrainLimit.Set(LargestHeightChange.Value);
+            LargestHeightChange.SettingChanged += (_, __) => TerrainLimit.Set(LargestHeightChange.Value);
+            HasHoeTools.SettingChanged += (_, __) => HoePieces.ShowOrHide();
+            Settings = new SettingsMenu(Config, SettingsKey);
+            _harmony = new Harmony(PluginId);
+            _harmony.PatchAll();
+            Logger.LogInfo($"{PluginName} {PluginVersion} is ready. Hold {SimKey.Value} with a building piece selected. {SettingsKey.Value} opens the settings.");
+        }
+
+        /// <summary>The first settings files have the old defaults written in them, which are too low now.</summary>
+        private void RaiseOldLimits()
+        {
+            const int OldUndoSteps = 5;
+            const int OldMaximumPieces = 200;
+            UndoLimit.Value = UndoLimit.Value == OldUndoSteps ? DefaultUndoSteps : UndoLimit.Value;
+            MaximumPieceCount.Value = MaximumPieceCount.Value == OldMaximumPieces ? DefaultMaximumPieces : MaximumPieceCount.Value;
+        }
+
+        /// <summary>True while the scroll wheel does something for this mod, so it should not zoom.</summary>
+        internal bool IsUsingWheel(Player player) => Filling.IsUsingWheel(player) || Hammer.IsUsingWheel(player) || (player == Player.m_localPlayer && (Hoe.IsUsingWheel || Rotating.IsInUse));
+
+        internal bool CanUseControlWithWheel(Player player) => player.InPlaceMode();
+
+        private void BindKeys()
+        {
+            SimKey = Config.Bind(KeySection, "Build key", KeyCode.LeftAlt, "Hold this key to use the building tools.");
+            UndoKey = Config.Bind(KeySection, "Undo", KeyCode.Z, "Together with the build key: undo. With Shift as well: redo.");
+            RotationKey = Config.Bind(KeySection, "Precise rotation", KeyCode.H, "With the hammer in hand: starts and stops turning the held piece in small steps, around all axes.");
+            GridKey = Config.Bind(KeySection, "World grid", KeyCode.G, "Together with the build key, with the hammer or hoe in hand: shows and hides the grid. With Shift as well: pieces snap to it.");
+            CornerKey = Config.Bind(KeySection, "Show only the corner", KeyCode.N, "While pasting with the hammer: shows only the corner that snaps, or the whole copy again.");
+            MoveBoxKey = Config.Bind(KeySection, "Move selection or room", KeyCode.M, "While changing the size of a copy selection or a drawn room: picks it up with the size it has, so it can be put down somewhere else.");
+            SettingsKey = Config.Bind(KeySection, "Settings menu", KeyCode.F7, "Opens and closes this menu.");
+        }
+
+        private void BindFeatures()
+        {
+            HasFloors = BindFeature("Fill floors", "Fills a closed room with floor.");
+            HasRoofs = BindFeature("Build roofs", "Builds a whole roof on the walls of a room.");
+            HasWallRows = BindFeature("Wall rows", "Builds a new row of walls on top of a room.");
+            HasGableWalls = BindFeature("Gable walls", "With a wall in hand: closes the gaps between walls and a sloping roof.");
+            HasPoles = BindFeature("Poles down", "Builds poles down to the first thing below.");
+            HasSwap = BindFeature("Swap material", "Changes a whole floor, roof or row of walls to another piece.");
+            HasDrawRoom = BindFeature("Draw a room", "Builds the walls of a square or round room. Click to start, scroll to change the size, and click to build.");
+            HasChimney = BindFeature("Chimney", "With a wall in hand: builds a chimney through the roof, with a small roof on top that keeps the rain out.");
+            HasFoundation = BindFeature("Foundation", "Extends walls down to uneven ground, also when a room is drawn.");
+            HasSupports = BindFeature("Supports", "With a pole in hand: places poles where a ceiling needs them.");
+            HasAutomaticSupports = BindFeature("Supports under new roofs", "Adds poles where a new roof would fall down without them.");
+            HasCopyRoom = BindFeature("Copy a room", "Copies a room and places it somewhere else.");
+            HasHammerMenu = BindFeature("Hammer menu", "With the hammer on Repair: build key + Ctrl + scroll chooses between repairing, copying what is inside a box or circle, and pasting.");
+            HasDoors = BindFeature("Doors and windows", "With a door or window in hand: puts it in a wall.");
+            HasRemover = BindFeature("Remove tool", "Removes a whole floor, roof or row of walls.");
+            HasPreciseRotation = BindFeature("Precise rotation", "Turns, tilts, rolls, raises and lowers the held piece in small steps with the scroll wheel.");
+            HasGrid = BindFeature("World grid", "Build key + G shows lines on the ground, or level with the floor you look at. With Shift as well: pieces snap to it.");
+            HasHoeTools = BindFeature("Hoe tools", "New choices for the hoe, and another size, shape and angle for all of them.");
+            HasPickupTools = BindFeature("Pick up tools", "Shift + use picks up everything close by. Build key + use picks something up so that it never grows back.");
+            HasUndo = BindFeature("Undo and redo", "Undoes the last builds and gives the materials back.");
+        }
+
+        private ConfigEntry<bool> BindFeature(string featureName, string description)
+        {
+            return Config.Bind(FeatureSection, featureName, true, description);
+        }
+
+        private void BindBuildingSettings()
+        {
+            RoofStyle = Config.Bind(BuildingSection, "Roof style", Geometry.RoofStyle.Hip,
+                "Easier to choose while building: hold the build key and Shift, and scroll with a roof selected.");
+            RotationStep = Config.Bind(BuildingSection, "Rotation step", 1f,
+                new ConfigDescription("Degrees per scroll step in precise rotation. Ctrl + Shift + scroll changes it while building.", new AcceptableValueRange<float>(0.5f, 90f)));
+            GridSize = Config.Bind(BuildingSection, "Grid size", 2,
+                new ConfigDescription("Metres between the lines of the world grid. Every fifth line is yellow.", new AcceptableValueRange<int>(1, 8)));
+            IsAlwaysShowingHeldPiece = Config.Bind(BuildingSection, "Always show the ghost piece", false,
+                "When this is off, the see-through piece that shows where you would build is hidden while you use a building tool, so it does not cover the preview.");
+            IsIgnoringCollisions = Config.Bind(BuildingSection, "Disable collision checks", false,
+                "Pieces can be built through other pieces, players and animals. Be careful not to build yourself into a wall.");
+            RoofOverhang = Config.Bind(BuildingSection, "Roof overhang", 0.4f,
+                new ConfigDescription("How many metres roofs reach outside the walls.", new AcceptableValueRange<float>(0f, 1.5f)));
+            ChimneyHeight = Config.Bind(BuildingSection, "Chimney height", 0.5f,
+                new ConfigDescription("How many metres of a chimney stick out above the roof, below the holes for the smoke.", new AcceptableValueRange<float>(0f, 6f)));
+            SupportReach = Config.Bind(BuildingSection, "Distance between supports", 4f,
+                new ConfigDescription("Longest distance in metres from a wall or pole before a new pole is added.", new AcceptableValueRange<float>(2f, 10f)));
+            UndoLimit = Config.Bind(BuildingSection, "Undo steps", DefaultUndoSteps,
+                new ConfigDescription("How many builds can be undone. 100 large builds take about 10 MB of memory.", new AcceptableValueRange<int>(1, 200)));
+            UndoDistance = Config.Bind(BuildingSection, "Undo distance", 50f,
+                new ConfigDescription("How many metres away you can be from something and still undo it.", new AcceptableValueRange<float>(10f, 60f)));
+            MaximumPieceCount = Config.Bind(BuildingSection, "Maximum pieces", DefaultMaximumPieces,
+                new ConfigDescription("Largest number of pieces built at once.", new AcceptableValueRange<int>(10, 1000)));
+            MaximumCopiedPieceCount = Config.Bind(BuildingSection, "Maximum copied pieces", 800,
+                new ConfigDescription("Largest number of pieces in a copy.", new AcceptableValueRange<int>(10, MostCopiedPieces)));
+            WallJoinDistance = Config.Bind(BuildingSection, "Wall gap", 0.3f,
+                new ConfigDescription("Largest gap in metres between two walls that still count as connected.", new AcceptableValueRange<float>(0.05f, 1f)));
+            IsLoggingDetails = Config.Bind(BuildingSection, "Write details to the log", true,
+                "Writes the shapes of the pieces, and the result of every build, to the log.");
+        }
+
+        private void BindHoeAndPickupSettings()
+        {
+            IsHoeSquare = Config.Bind(HoeSection, "Square hoe", false,
+                "Easier to choose while using the hoe: hold the build key and scroll.");
+            LargestHeightChange = Config.Bind(HoeSection, "Largest height change", 20f,
+                new ConfigDescription("How many metres the ground can be raised or dug down from its original height. The normal game has 8. Players without this mod see anything beyond 8 m cut off.",
+                    new AcceptableValueRange<float>(TerrainLimit.NormalLimit, 100f)));
+            StonePerCubicMetre = Config.Bind(HoeSection, "Stone per cubic metre", 1f,
+                new ConfigDescription("How much stone 'Flatten with stone' needs.", new AcceptableValueRange<float>(0f, 5f)));
+            PickupRadius = Config.Bind(PickupSection, "Pick up distance", 4f,
+                new ConfigDescription("How many metres around you Shift + use picks things up.", new AcceptableValueRange<float>(1f, 10f)));
+        }
+
+        private void Update()
+        {
+            Settings.HandleKeys();
+            Filling.HandleUndoKeys();
+            Rotating.HandleKeys();
+            Grid.HandleKeys();
+            TerrainLimit.RefreshWhenSettled();
+        }
+
+        private void LateUpdate()
+        {
+            Filling.UpdatePreview();
+            Hammer.UpdatePreview();
+            Rotating.ReadScrollWheel();
+            Grid.Update();
+            Hoe.UpdatePreview();
+        }
+
+        private void OnGUI()
+        {
+            Filling.DrawLabel();
+            Hammer.Draw();
+            Hoe.Draw();
+            Rotating.Draw();
+            Settings.Draw();
+        }
+
+        private void OnDestroy()
+        {
+            Filling?.Dispose();
+            Hammer?.Dispose();
+            Hoe?.Dispose();
+            Grid?.Dispose();
+            _harmony?.UnpatchSelf();
+        }
+    }
+}

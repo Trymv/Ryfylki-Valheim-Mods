@@ -1,0 +1,16 @@
+# Ryfylki - Valheim Mods
+
+A collection of mods for Valheim. Each mod has its own folder and can be used without the others.
+
+| Mod | What it does |
+| --- | --- |
+| [Ryfylki - Building Tools](BuildingTools/README.md) | Builds whole floors, roofs, walls and rooms at once, in the style of The Sims 4. Also copy and paste, precise rotation, a world grid and a better hoe. |
+
+> Unofficial fan project. It is not made by or affiliated with Iron Gate, Coffee Stain or Electronic Arts. The code was written with Claude.
+
+## License
+
+Copyright (C) 2026 Trymv
+
+The mods are free software under the [GNU General Public License, version 3](LICENSE). You may use, change and share them. If you
+share a mod, or your own version of it, you must do so under the same license and make the source code available. They come without any warranty.

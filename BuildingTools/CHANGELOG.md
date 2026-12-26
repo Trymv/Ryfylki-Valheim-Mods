@@ -1,0 +1,112 @@
+# Changelog
+
+## 0.9.3
+
+- Copy selection and Draw square: the box stays on the same side of the point you look at, instead of jumping to the other side.
+  Scroll turns it if you want another corner there.
+- M no longer moves the box or room when you press it. It stays where it is, follows the aim from there, and turns around its middle.
+- Draw square and Draw circle: Shift + scroll moves the room up and down, before you put it down and while you move it with M.
+
+## 0.9.2
+
+- Copy selection: Shift + scroll moves the box or circle up and down before you put it down, and while you move it with M.
+- Draw square and Draw circle: M picks up the room with the size it has, so you can put it down somewhere else.
+
+## 0.9.1
+
+- Copy selection: right-click chooses the corner closest to the middle of the screen, and it stays chosen until the next right-click.
+- Copy selection: the direction you look in decides which side the scroll wheel moves. You no longer have to look at the box.
+- M picks up the box with the size it has, so you can put it down somewhere else.
+
+## 0.9.0
+
+- Copy selection square: look at a corner to choose it. Red, green and blue arrows show the corner, and only the three sides that meet
+  there can be moved. The side that the scroll wheel moves is yellow.
+- Copy selection: look over or under the box and scroll to move the top or the bottom, without holding Ctrl.
+- All sides of the box can be moved in again, down to 1 m.
+- New setting, off from the start: Disable collision checks. Pieces can then be built through other pieces, players and animals.
+
+## 0.8.0
+
+- New menu for the hammer when no piece is chosen: Repair, Copy selection square, Copy selection circle and Paste last selection.
+- H turns, tilts, raises and lowers a whole room while you draw it, and a copy while you paste it.
+- Snapping for Draw square and Draw circle: Q and E choose the corner (or the middle of a circle) before you click. It is off from
+  the start, so the first corner no longer jumps to the end of a wall by itself.
+- Snapping for paste: Q and E choose the corner that the copy is held by, and N shows only that corner.
+- Copies can have 800 pieces, twice as many as before, and up to 2000 in the settings. A limit you have changed yourself is doubled too.
+
+## 0.7.1
+
+- Precise rotation can raise and lower the piece too: Left Alt + scroll, with Shift for larger steps.
+- Fixed: cut stones had blue, shiny sides. This also changes what was built before.
+- Fixed: the roof on a wide chimney could break. The posts carry it better, and a lighter roof is used when the first one is too heavy.
+
+## 0.7.0
+
+- New tool for walls: a chimney that goes up through floors and roofs, with holes for the smoke and a small roof that keeps the rain out.
+
+## 0.6.2
+
+- Left Alt + Shift + G makes pieces snap to the world grid. It is off from the start.
+- Clearer name for the setting that always shows the ghost piece.
+
+## 0.6.1
+
+- World grid: Left Alt + G shows lines on the ground, or level with the floor you look at.
+
+## 0.6.0
+
+- Poles under stone roofs: what falls is now worked out with the real shapes of the pieces, in the same way as the game does it.
+- Fixed: parts of a large roof could fall while the rest was still being built.
+- Drawing: the first click puts down the start, the scroll wheel changes the size, and the next click builds.
+- Precise rotation (H): turn, tilt and roll pieces in small steps.
+- Doors next to each other become double doors, and the door is shown in the wall before it is built.
+- The ghost piece is hidden while a building tool is in use. There is a setting to always show it.
+- The hoe can make slopes with Ctrl + Shift + scroll.
+- The ground can be raised and dug 20 m instead of 8 m, or up to 100 m with a setting.
+- The text at things on the ground tells what Left Alt and Shift will do.
+- Clearer hints in the menus, and a smaller bar in draw mode.
+
+## 0.5.0
+
+- New tools: draw a circle, poles up, doors and windows in walls, and remove a whole floor, roof or wall row.
+- Choose tools with Ctrl + scroll instead of H. Drawing goes on until Esc is pressed.
+- A copied room can be moved up and down with Shift + scroll.
+- The hoe: other sizes, squares, angles, undo, flatten with stone, flatten by digging, and paths that keep the height.
+- Pick up everything close by with Shift, or pick something up so that it never grows back with Left Alt.
+- Undo remembers 50 builds instead of 5, but not further than 50 m away.
+- Poles under new roofs only where the roof would fall, and strong enough for stone roofs.
+- Fixed: roofs on round rooms were refused when the gable style was chosen, and used more pieces than needed.
+- Fixed: scrolling through the roof styles went the wrong way.
+- Fixed: errors in the log right after a swap.
+
+## 0.4.0
+
+- New name: Ryfylki - Building Tools. Buildings from earlier versions keep their shape. Settings start from the defaults.
+- A list of tools for the piece in your hand. Tap H while holding the build key for the next one.
+- Swap the material of a whole floor, roof or row of walls.
+- Close the open gables under gable and shed roofs.
+- Draw a room with two clicks, with a foundation on uneven ground.
+- Supports under large roofs, added automatically or with a pole in hand.
+- Copy a room and place it somewhere else, also in another world.
+- A settings menu (F7) with keys, features and limits.
+
+## 0.3.0
+
+- Poles: hold the key to build all the way down to the ground, or to the first thing below.
+- Roofs reach outside the walls, also over thick stone walls. The length can be changed in the settings.
+- Roofs for rooms of any shape, such as L, T and U.
+- Three roof styles with a menu: hip, gable and shed.
+- Fixed: the shift of a row of walls stayed on when another wall piece was chosen, so walls were cut without need.
+
+## 0.2.0
+
+- The mod is now called SimHeim. Floors built with version 0.1.0 keep their shape.
+- Fill a room with thick stone floors.
+- Build a whole roof, cut to fit where the sides meet.
+- Build a whole new row of walls on top of a closed loop of walls. Scroll to move the joints.
+- Undo and redo the last five builds.
+
+## 0.1.0
+
+- Fill a closed room with floor, cut to shape along the walls.
