@@ -91,7 +91,7 @@ namespace RyfylkiBuildingTools.InGame
             int side = SideOf(piece);
             float middle = Vector2.Dot(piece.Centre - _boundary[side], piece.Direction);
             float half = piece.Length * 0.5f;
-            var area = Rect.MinMaxRect(middle - half, rowBottom, middle + half, rowBottom + _wall.Height);
+            Rect area = Rect.MinMaxRect(middle - half, rowBottom, middle + half, rowBottom + _wall.Height);
             ConvexPolygon whole = ConvexPolygon.Rectangle(area.min, area.max, EdgeKind.TileBorder);
             List<ConvexPolygon> holes = _holes[side].FindAll(hole => (whole.IntersectedWith(hole)?.Area ?? 0f) > SmallestRestArea);
             if (holes.Count == 0)
@@ -122,7 +122,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>A stone with a hole through the middle becomes two stones, or the game would not see what they rest on.</summary>
         private static List<List<ConvexPolygon>> LooseParts(List<ConvexPolygon> parts)
         {
-            var groups = new List<List<ConvexPolygon>>();
+            List<List<ConvexPolygon>> groups = new List<List<ConvexPolygon>>();
             foreach (ConvexPolygon part in parts)
             {
                 List<List<ConvexPolygon>> touching = groups.FindAll(group => group.Exists(other => AreTouching(part, other)));
@@ -201,7 +201,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             const float LineWidth = 0.02f;
             Vector2 direction = DirectionOf(side);
-            var outward = new Vector2(direction.y, -direction.x);
+            Vector2 outward = new Vector2(direction.y, -direction.x);
             Vector2 start = _boundary[side] + (outward * (_wall.Thickness * 0.5f));
             return new PreviewFace(
                 part.Points.Select(point => _frame.ToWorld(start + (direction * point.x), point.y)).ToList(),

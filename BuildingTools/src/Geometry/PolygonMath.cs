@@ -67,7 +67,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         private static List<Vector2> HalfHull(List<Vector2> sortedPoints)
         {
-            var hull = new List<Vector2>();
+            List<Vector2> hull = new List<Vector2>();
             foreach (Vector2 point in sortedPoints)
             {
                 while (hull.Count >= 2

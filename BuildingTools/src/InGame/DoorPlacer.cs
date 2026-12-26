@@ -39,7 +39,7 @@ namespace RyfylkiBuildingTools.InGame
         public static BuildPlan Plan(FillRequest request, bool isTurned)
         {
             RaycastHit? aim = Aim.FindPoint();
-            var site = new BuildingSite(request.TargetPiece == null ? request.Player.transform.position : request.TargetPiece.transform.position);
+            BuildingSite site = new BuildingSite(request.TargetPiece == null ? request.Player.transform.position : request.TargetPiece.transform.position);
             StandingWall target = site.TargetWall(request);
             if (target == null || !aim.HasValue)
             {
@@ -76,7 +76,7 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             StandingWall otherDoor = walls.Find(wall => IsNextDoor(wall, start.Value, end));
-            var pieces = new List<PlannedPiece> { CreateDoor(start.Value, request.Player.transform.position, otherDoor, isTurned) };
+            List<PlannedPiece> pieces = new List<PlannedPiece> { CreateDoor(start.Value, request.Player.transform.position, otherDoor, isTurned) };
             pieces.AddRange(old.SelectMany(wall => RestOf(wall, start.Value, end)));
             List<PreviewFace> faces = PreviewFaces.ForWall(
                 WorldPoint(start.Value, _bottom), WorldPoint(end, _bottom), Mathf.Max(0.3f, old.Max(wall => wall.Shape.Thickness)) + 0.05f, _door.Height).ToList();

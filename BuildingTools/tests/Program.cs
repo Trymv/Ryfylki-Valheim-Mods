@@ -73,7 +73,7 @@ namespace RyfylkiBuildingTools.Tests
         private static void CheckExistingFloors(List<WallSegment> circle, string outputFolder)
         {
             WalledRoom room = RoomFinder.FindRoomAround(circle, new[] { Vector2.zero }, JoinDistance);
-            var existing = new List<ConvexPolygon>
+            List<ConvexPolygon> existing = new List<ConvexPolygon>
             {
                 Square(new Vector2(-1f, 0f), 1f, 0f), Square(new Vector2(1.3f, 1.4f), 2f, 25f), Square(new Vector2(1.9f, 0.2f), 1f, 50f)
             };
@@ -102,12 +102,12 @@ namespace RyfylkiBuildingTools.Tests
 
         private static void CheckRandomRooms()
         {
-            var random = new System.Random(4);
+            System.Random random = new System.Random(4);
             int wrongCount = 0;
             for (int i = 0; i < 400; i++)
             {
                 int cornerCount = random.Next(3, 24);
-                var corners = Enumerable.Range(0, cornerCount).Select(c =>
+                List<Vector2> corners = Enumerable.Range(0, cornerCount).Select(c =>
                 {
                     float angle = (c + (0.6f * (float)random.NextDouble())) * 2f * Mathf.PI / cornerCount;
                     return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (3f + (4f * (float)random.NextDouble()));
@@ -156,8 +156,8 @@ namespace RyfylkiBuildingTools.Tests
 
         private static void CheckOldSavedShape()
         {
-            using (var stream = new System.IO.MemoryStream())
-            using (var writer = new System.IO.BinaryWriter(stream))
+            using (System.IO.MemoryStream stream = new System.IO.MemoryStream())
+            using (System.IO.BinaryWriter writer = new System.IO.BinaryWriter(stream))
             {
                 writer.Write((byte)1);
                 writer.Write((ushort)1);
@@ -212,7 +212,7 @@ namespace RyfylkiBuildingTools.Tests
         /// <summary>Random houses made of blocks: complete, and never a step in the height.</summary>
         private static void CheckRandomRoofs()
         {
-            var random = new System.Random(5);
+            System.Random random = new System.Random(5);
             int refused = 0;
             int wrong = 0;
             int checkedCount = 0;
@@ -244,11 +244,11 @@ namespace RyfylkiBuildingTools.Tests
         /// <summary>A block with wings of different length on one side, sometimes with a slanted end.</summary>
         private static List<Vector2> RandomHouse(System.Random random, bool isSlanted)
         {
-            var corners = new List<Vector2> { new Vector2(0f, 0f) };
+            List<Vector2> corners = new List<Vector2> { new Vector2(0f, 0f) };
             float x = 0f;
             int columns = random.Next(2, 6);
-            var heights = Enumerable.Range(0, columns).Select(_ => 2f + (random.Next(0, 9))).ToList();
-            var widths = Enumerable.Range(0, columns).Select(_ => 1f + random.Next(1, 5)).ToList();
+            List<float> heights = Enumerable.Range(0, columns).Select(_ => 2f + (random.Next(0, 9))).ToList();
+            List<float> widths = Enumerable.Range(0, columns).Select(_ => 1f + random.Next(1, 5)).ToList();
             corners.Add(new Vector2(widths.Sum(), 0f));
             x = widths.Sum();
             for (int i = columns - 1; i >= 0; i--)
@@ -268,7 +268,7 @@ namespace RyfylkiBuildingTools.Tests
             float largest = 0f;
             for (int i = 0; i < 1500; i++)
             {
-                var point = new Vector2((float)random.NextDouble() * 25f, (float)random.NextDouble() * 12f);
+                Vector2 point = new Vector2((float)random.NextDouble() * 25f, (float)random.NextDouble() * 12f);
                 float angle = (float)random.NextDouble() * 6.28f;
                 Vector2 next = point + (new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * StepLength);
                 float? height = HeightAt(sides, point);
@@ -309,8 +309,8 @@ namespace RyfylkiBuildingTools.Tests
             }
 
             Expect($"{name}: {sides.Count} sides, step {LargestStep(outline, sides, new System.Random(1)):F3}", sides.Count == expectedSides && LargestStep(outline, sides, new System.Random(1)) < 0.03f);
-            var slope = new Vector2(0f, 1f);
-            var allTiles = new List<PlannedTile>();
+            Vector2 slope = new Vector2(0f, 1f);
+            List<PlannedTile> allTiles = new List<PlannedTile>();
             float surface = 0f;
             float lowest = float.MaxValue;
             float highestGap = 0f;
@@ -338,7 +338,7 @@ namespace RyfylkiBuildingTools.Tests
                 allTiles.AddRange(tiles.Select(tile => new PlannedTile(tile.Parts.Select(part => new TilePart(new ConvexPolygon(part.Polygon.Points.Select(ToRoom).ToList(), part.Polygon.EdgeKinds), part.ModelOffset)), tile.IsWhole, Vector2.zero)));
             }
 
-            var plan = new FloorPlan(FloorPlanStatus.Ready, allTiles, room);
+            FloorPlan plan = new FloorPlan(FloorPlanStatus.Ready, allTiles, room);
             Expect($"{name}: covers {surface:F3} of {expectedArea}", Mathf.Abs(surface - expectedArea) < 0.08f);
             Expect($"{name}: one smooth slope (off by {highestGap:F4}), no overlap", highestGap < 0.002f && lowest > -0.002f && !HasOverlap(plan));
             Console.WriteLine($"     {allTiles.Count} pieces, {allTiles.Count(t => t.IsWhole)} whole");
@@ -347,7 +347,7 @@ namespace RyfylkiBuildingTools.Tests
 
         private static MeshData SlopedSheet()
         {
-            var mesh = new MeshData();
+            MeshData mesh = new MeshData();
             mesh.Submeshes.Add(new List<int> { 0, 2, 1, 0, 3, 2 });
             foreach (Vector3 position in new[] { new Vector3(-1, 0, 0), new Vector3(1, 0, 0), new Vector3(1, 2, 2), new Vector3(-1, 2, 2) })
             {
@@ -362,7 +362,7 @@ namespace RyfylkiBuildingTools.Tests
             List<Vector2> round = RoomFinder.FindRoomAround(circle, new[] { Vector2.zero }, JoinDistance).Boundary.ToList();
             List<CoursePiece> same = WallCoursePlanner.Plan(round, new CourseSettings { PieceLength = 2f, CornerThickness = 1f });
             List<CoursePiece> turned = WallCoursePlanner.Plan(round, new CourseSettings { PieceLength = 2f, CornerThickness = 1f, Shift = 1f });
-            var centre = new Vector2(0.37f, 0.21f);
+            Vector2 centre = new Vector2(0.37f, 0.21f);
             Expect($"row on circle: {same.Count} whole pieces", same.Count == 10 && same.All(p => Mathf.Abs(p.Length - 2f) < 0.001f));
             Expect("row on circle: stands exactly on the wall below", same.All(p => circle.Any(w => Vector2.Distance(p.Centre, (w.Start + w.End) * 0.5f) < 0.01f)));
             Expect("turned row: whole pieces at the same distance from the centre", turned.Count == 10 && turned.All(p => Mathf.Abs(Vector2.Distance(p.Centre, centre) - 3.0777f) < 0.01f));
@@ -394,7 +394,7 @@ namespace RyfylkiBuildingTools.Tests
         private static void CheckThickCorners()
         {
             WallSegment Stone(float x1, float y1, float x2, float y2) => new WallSegment(new Vector2(x1, y1), new Vector2(x2, y2), 0.5f);
-            var walls = new List<WallSegment> { Stone(0.5f, 0, 6.5f, 0), Stone(6, 0.5f, 6, 4.5f), Stone(5.5f, 4, -0.5f, 4), Stone(0, 3.5f, 0, -0.5f) };
+            List<WallSegment> walls = new List<WallSegment> { Stone(0.5f, 0, 6.5f, 0), Stone(6, 0.5f, 6, 4.5f), Stone(5.5f, 4, -0.5f, 4), Stone(0, 3.5f, 0, -0.5f) };
             WalledRoom room = RoomFinder.FindRoomAround(walls, new[] { new Vector2(3f, 2f) }, JoinDistance);
             Expect("stone walls resting against each other form a room", room != null && Mathf.Abs(PolygonMath.SignedArea(room.Boundary) - 24f) < 0.01f);
             WalledRoom fromOutside = RoomFinder.FindRoomAround(walls, new[] { new Vector2(30f, 2f) }, JoinDistance, new Vector2(3f, 0f));
@@ -408,7 +408,7 @@ namespace RyfylkiBuildingTools.Tests
             {
                 FloorPlan old = new FloorPlanner(from, 200).Plan(room, new List<ConvexPolygon>());
                 List<ConvexPolygon> areas = FootprintJoiner.Join(old.Tiles.SelectMany(t => t.Parts).Select(p => p.Polygon));
-                var plan = new FloorPlan(FloorPlanStatus.Ready, new FloorPlanner(to, 200).CoverAreas(areas, new List<ConvexPolygon>()), room);
+                FloorPlan plan = new FloorPlan(FloorPlanStatus.Ready, new FloorPlanner(to, 200).CoverAreas(areas, new List<ConvexPolygon>()), room);
                 string name = $"swap floor {from.width} to {to.width}";
                 Expect($"{name}: area {plan.Tiles.Sum(t => t.Area):F3}", Mathf.Abs(plan.Tiles.Sum(t => t.Area) - old.Tiles.Sum(t => t.Area)) < 0.03f && !HasOverlap(plan));
                 float side = plan.Tiles.SelectMany(t => t.Parts).Sum(p => EdgeLength(p.Polygon, EdgeKind.RoomBoundary));
@@ -417,7 +417,7 @@ namespace RyfylkiBuildingTools.Tests
             }
 
             // Hand placed floors: small gaps, one overlap, two sizes side by side.
-            var handPlaced = new List<ConvexPolygon> { Square(new Vector2(0, 0), 2f, 0), Square(new Vector2(2.004f, 0), 2f, 0), Square(new Vector2(-0.5f, 1.5f), 1f, 0), Square(new Vector2(0.5f, 1.5f), 1f, 0), Square(new Vector2(2f, 0.5f), 1f, 0) };
+            List<ConvexPolygon> handPlaced = new List<ConvexPolygon> { Square(new Vector2(0, 0), 2f, 0), Square(new Vector2(2.004f, 0), 2f, 0), Square(new Vector2(-0.5f, 1.5f), 1f, 0), Square(new Vector2(0.5f, 1.5f), 1f, 0), Square(new Vector2(2f, 0.5f), 1f, 0) };
             List<PlannedTile> tiles = new FloorPlanner(TwoMetreTile, 200).CoverAreas(FootprintJoiner.Join(handPlaced), new List<ConvexPolygon>());
             float outer = tiles.SelectMany(t => t.Parts).Sum(p => EdgeLength(p.Polygon, EdgeKind.RoomBoundary));
             Expect($"swap hand placed floor: {tiles.Count} tiles, {tiles.Count(t => t.IsWhole)} whole, area {tiles.Sum(t => t.Area):F2}, sides {outer:F2}", tiles.Count == 3 && tiles.Count(t => t.IsWhole) == 2 && Mathf.Abs(tiles.Sum(t => t.Area) - 10f) < 0.05f);
@@ -429,28 +429,28 @@ namespace RyfylkiBuildingTools.Tests
         {
             List<SurfaceEdge> Tile(float x, float z, float rise = 0f, float y = 0f)
             {
-                var corners = new[] { new Vector3(x, y, z), new Vector3(x + 2f, y + rise, z), new Vector3(x + 2f, y + rise, z + 2f), new Vector3(x, y, z + 2f) };
+                Vector3[] corners = new[] { new Vector3(x, y, z), new Vector3(x + 2f, y + rise, z), new Vector3(x + 2f, y + rise, z + 2f), new Vector3(x, y, z + 2f) };
                 return corners.Select((corner, i) => new SurfaceEdge(corner, corners[(i + 1) % 4])).ToList();
             }
 
             // A row of three, one touching only with a corner, one far away, and one at another height.
-            var floors = new List<List<SurfaceEdge>> { Tile(0, 0), Tile(2.01f, 0), Tile(4, 0), Tile(6, 2), Tile(20, 0), Tile(0, 2, 0f, 1f) };
+            List<List<SurfaceEdge>> floors = new List<List<SurfaceEdge>> { Tile(0, 0), Tile(2.01f, 0), Tile(4, 0), Tile(6, 2), Tile(20, 0), Tile(0, 2, 0f, 1f) };
             Expect("connected floors", ConnectedSurfaces.Find(floors, 0, _ => false).OrderBy(i => i).SequenceEqual(new[] { 0, 1, 2 }));
             Expect("a wall separates floors", ConnectedSurfaces.Find(floors, 0, middle => middle.x > 3f).OrderBy(i => i).SequenceEqual(new[] { 0, 1 }));
-            var roof = new List<List<SurfaceEdge>> { Tile(0, 0, 2f), Tile(2, 0, -2f, 2f), Tile(2, 2, 2f) };
+            List<List<SurfaceEdge>> roof = new List<List<SurfaceEdge>> { Tile(0, 0, 2f), Tile(2, 0, -2f, 2f), Tile(2, 2, 2f) };
             Expect("both sides of a ridge are connected", ConnectedSurfaces.Find(roof, 0, _ => false).OrderBy(i => i).SequenceEqual(new[] { 0, 1 }));
         }
 
         private static void CheckWallSwap()
         {
-            var piece = new CoursePiece(new Vector2(5f, 0f), Vector2.right, -2f, 2f);
+            CoursePiece piece = new CoursePiece(new Vector2(5f, 0f), Vector2.right, -2f, 2f);
             List<CoursePiece> rests = piece.Without(new Vector2(6f, 0f), new Vector2(4.5f, 0f)).ToList();
             Expect("a door splits a long wall", rests.Count == 2 && Mathf.Abs(rests[0].Length - 1.5f) < 0.001f && Mathf.Abs(rests[1].Length - 1f) < 0.001f
                 && Vector2.Distance(rests[1].Centre, new Vector2(6.5f, 0f)) < 0.001f && Mathf.Abs(rests[1].From - 1f) < 0.001f);
             Expect("a door as wide as the wall leaves nothing", !piece.Without(new Vector2(2.99f, 0f), new Vector2(7.01f, 0f)).Any());
             Expect("a door elsewhere changes nothing", piece.Without(new Vector2(7f, 0f), new Vector2(9f, 0f)).Single() == piece);
 
-            var walls = new List<WallSegment> { new WallSegment(Vector2.zero, new Vector2(2, 0)), new WallSegment(new Vector2(4, 0), new Vector2(2, 0)), new WallSegment(new Vector2(4, 0), new Vector2(4, 2)), new WallSegment(new Vector2(9, 0), new Vector2(11, 0)) };
+            List<WallSegment> walls = new List<WallSegment> { new WallSegment(Vector2.zero, new Vector2(2, 0)), new WallSegment(new Vector2(4, 0), new Vector2(2, 0)), new WallSegment(new Vector2(4, 0), new Vector2(4, 2)), new WallSegment(new Vector2(9, 0), new Vector2(11, 0)) };
             Expect("connected walls", WallRuns.FindConnected(walls, 0, JoinDistance).OrderBy(i => i).SequenceEqual(new[] { 0, 1, 2 }));
             List<WallSegment> runs = WallRuns.Join(walls, JoinDistance);
             Expect("walls joined to straight runs", runs.Count == 3 && Mathf.Abs(Vector2.Distance(runs[0].Start, runs[0].End) - 4f) < 0.001f);
@@ -475,7 +475,7 @@ namespace RyfylkiBuildingTools.Tests
                 Expect("a circle has no gable, but can have a shed roof", RoofStyles.FindSlopingSides(round, RoofStyle.Gable, 0) == null && RoofStyles.FindSlopingSides(round, RoofStyle.Shed, 0) != null);
             }
 
-            var random = new System.Random(7);
+            System.Random random = new System.Random(7);
             foreach (float error in new[] { 0f, 0.01f, 0.05f, 0.1f, 0.15f })
             foreach (int count in new[] { 6, 8, 10, 12, 16, 20, 24, 32 })
             foreach (float move in new[] { 0f, 0.4f, 0.9f })
@@ -499,7 +499,7 @@ namespace RyfylkiBuildingTools.Tests
         private static void CheckGables(string outputFolder)
         {
             // A gable of 8 m under a 45 degree roof made of two halves, and wall pieces of 2 x 2 m.
-            var gable = new List<RoofStretch>();
+            List<RoofStretch> gable = new List<RoofStretch>();
             foreach (int line in new[] { -1, 0, 1 })
             {
                 gable.Add(new RoofStretch(line, new Vector2(-0.5f, -0.5f), new Vector2(4f, 4f)));
@@ -515,9 +515,9 @@ namespace RyfylkiBuildingTools.Tests
             Expect("gable: filled only once", new FloorPlanner(new Rect(0f, 0f, 2f, 2f), 200).CoverAreas(areas, built).Count == 0);
 
             // Along the eave of a thick wall the roof touches the outer side, so there is nothing to fill.
-            var eave = new[] { -1, 0, 1 }.Select(line => new RoofStretch(line, new Vector2(0f, 0.47f + (line * 0.5f)), new Vector2(8f, 0.47f + (line * 0.5f)))).ToList();
+            List<RoofStretch> eave = new[] { -1, 0, 1 }.Select(line => new RoofStretch(line, new Vector2(0f, 0.47f + (line * 0.5f)), new Vector2(8f, 0.47f + (line * 0.5f)))).ToList();
             Expect("eave of a thick wall stays closed", GableProfile.FindOpenAreas(eave, 0f, 8f).Count == 0);
-            var shed = new List<RoofStretch> { new RoofStretch(0, new Vector2(8f, 6f), new Vector2(0f, 6f)) };
+            List<RoofStretch> shed = new List<RoofStretch> { new RoofStretch(0, new Vector2(8f, 6f), new Vector2(0f, 6f)) };
             Expect("tall back wall under a shed roof", Mathf.Abs(GableProfile.FindOpenAreas(shed, 0f, 8f).Sum(a => a.Area) - 48f) < 0.01f);
         }
 
@@ -544,10 +544,10 @@ namespace RyfylkiBuildingTools.Tests
 
         private static void CheckBrushShapes()
         {
-            var circle = new BrushShape(new Vector2(3f, 4f), 2f, false, 30f);
-            var square = new BrushShape(new Vector2(3f, 4f), 2f, true, 0f);
-            var turned = new BrushShape(new Vector2(3f, 4f), 2f, true, 45f);
-            var corner = new Vector2(4.9f, 5.9f);
+            BrushShape circle = new BrushShape(new Vector2(3f, 4f), 2f, false, 30f);
+            BrushShape square = new BrushShape(new Vector2(3f, 4f), 2f, true, 0f);
+            BrushShape turned = new BrushShape(new Vector2(3f, 4f), 2f, true, 45f);
+            Vector2 corner = new Vector2(4.9f, 5.9f);
             Expect("square reaches its corner, circle does not", square.ShareAt(corner, 2f) < 1f && circle.ShareAt(corner, 2f) > 1f);
             Expect("turned square reaches out sideways", turned.ShareAt(new Vector2(5.7f, 4f), 2f) < 1f && square.ShareAt(new Vector2(5.7f, 4f), 2f) > 1f);
             foreach (BrushShape shape in new[] { circle, square, turned, new BrushShape(new Vector2(-8f, 2f), 3f, true, 20f) })
@@ -590,8 +590,8 @@ namespace RyfylkiBuildingTools.Tests
         {
             // A box whose sides all use the same small square of the texture, and nothing outside it is used.
             MeshData box = Box(1f, 0.5f);
-            var corners = new List<MeshVertex>();
-            var indexes = new List<int>();
+            List<MeshVertex> corners = new List<MeshVertex>();
+            List<int> indexes = new List<int>();
             foreach (int index in box.Submeshes[0])
             {
                 indexes.Add(corners.Count);
@@ -611,7 +611,7 @@ namespace RyfylkiBuildingTools.Tests
                 }
             }
 
-            var model = new MeshData();
+            MeshData model = new MeshData();
             model.Vertices.AddRange(corners);
             model.Submeshes.Add(indexes);
             ConvexPolygon left = ConvexPolygon.Rectangle(new Vector2(-1f, -1f), new Vector2(0.2f, 1f), EdgeKind.RoomBoundary);
@@ -625,7 +625,7 @@ namespace RyfylkiBuildingTools.Tests
         private static void CheckCopyCorners()
         {
             // A house of 6 x 4 m with walls of 2 m, a floor that ends 0.1 m further out, and a foundation.
-            var points = new List<Vector3>();
+            List<Vector3> points = new List<Vector3>();
             foreach (float y in new[] { -2f, 0f, 2f })
             {
                 for (int x = 0; x <= 3; x++)
@@ -649,7 +649,7 @@ namespace RyfylkiBuildingTools.Tests
 
         private static void CheckSelectionVolume()
         {
-            var box = new SelectionVolume(false, new Vector2(-1f, 1f));
+            SelectionVolume box = new SelectionVolume(false, new Vector2(-1f, 1f));
             Expect("a new selection box is 2 x 2 m on the side the player looks at",
                 box.Contains(new Vector3(-1.9f, 0f, 1.9f)) && !box.Contains(new Vector3(0.1f, 0f, 1f)) && !box.Contains(new Vector3(-2.1f, 0f, 1f)));
             Expect("the first corner is where the player clicked", box.Corner == new Vector3Int(1, -1, -1));
@@ -661,8 +661,8 @@ namespace RyfylkiBuildingTools.Tests
 
             CheckSelectionCorners();
 
-            var room = new SelectionVolume(false, Vector2.one);
-            var half = new Vector3(0.5f, 0.5f, 0.5f);
+            SelectionVolume room = new SelectionVolume(false, Vector2.one);
+            Vector3 half = new Vector3(0.5f, 0.5f, 0.5f);
             float ShareAt(SelectionVolume volume, float x, Func<Vector3, bool> isSolid) =>
                 volume.ShareInside(-half, half, point => point + new Vector3(x, 1f, 1f), isSolid);
             Expect("a piece in the middle is inside", ShareAt(room, 1f, _ => true) == 1f);
@@ -672,7 +672,7 @@ namespace RyfylkiBuildingTools.Tests
                 ShareAt(room, 0.25f, _ => true) < 0.85f && ShareAt(room, 0.375f, _ => true) >= 0.85f);
             Expect("what is cut away does not count", ShareAt(room, 0f, point => point.x > 0f) == 1f);
 
-            var circle = new SelectionVolume(true, Vector2.one);
+            SelectionVolume circle = new SelectionVolume(true, Vector2.one);
             circle.ChooseSide(Vector3.forward);
             circle.MoveChosenSide(4);
             Expect("a selection circle grows to all sides",
@@ -681,8 +681,8 @@ namespace RyfylkiBuildingTools.Tests
 
         private static void CheckSelectionCorners()
         {
-            var box = new SelectionVolume(false, Vector2.one);
-            var eye = new Vector3(12f, 2f, -8f);
+            SelectionVolume box = new SelectionVolume(false, Vector2.one);
+            Vector3 eye = new Vector3(12f, 2f, -8f);
             void ClickAt(float x, float y, float z) => box.ChooseCorner(eye, new Vector3(x, y, z) - eye);
             ClickAt(2.2f, 3.2f, 2f);
             Expect("a click close to a corner chooses it", box.Corner == Vector3Int.one);
@@ -718,7 +718,7 @@ namespace RyfylkiBuildingTools.Tests
 
         private static void CheckDrawnRectangle()
         {
-            var rectangle = new DrawnRectangle(new Vector2(-0.5f, 0.8f));
+            DrawnRectangle rectangle = new DrawnRectangle(new Vector2(-0.5f, 0.8f));
             Expect("drawing starts with one square in front", rectangle.From == new Vector2Int(-1, 0) && rectangle.To == new Vector2Int(0, 1));
             rectangle.MoveSide(new Vector2(0.2f, 1f), 3);
             rectangle.MoveSide(new Vector2(-1f, 0.1f), 2);
@@ -738,8 +738,8 @@ namespace RyfylkiBuildingTools.Tests
 
         private static void CheckSlopedBrush()
         {
-            var level = new BrushShape(new Vector2(3f, 4f), 2f, false, 30f);
-            var slope = new BrushShape(new Vector2(3f, 4f), 2f, true, 90f, 45f);
+            BrushShape level = new BrushShape(new Vector2(3f, 4f), 2f, false, 30f);
+            BrushShape slope = new BrushShape(new Vector2(3f, 4f), 2f, true, 90f, 45f);
             Expect("level brush does not rise", !level.IsTilted && level.RiseAt(new Vector2(5f, 9f)) == 0f);
             Expect("slope rises one metre per metre in its direction", Mathf.Abs(Mathf.Abs(slope.RiseAt(new Vector2(5f, 4f))) - 2f) < 0.001f);
             Expect("slope is level across", Mathf.Abs(slope.RiseAt(new Vector2(3f, 6f))) < 0.001f);
@@ -747,8 +747,8 @@ namespace RyfylkiBuildingTools.Tests
 
         private static void CheckStability()
         {
-            var wood = new SupportMaterial(100f, 10f, 0.2f, 0.125f);
-            var stone = new SupportMaterial(2000f, 100f, 1f / 3f, 0.1f);
+            SupportMaterial wood = new SupportMaterial(100f, 10f, 0.2f, 0.125f);
+            SupportMaterial stone = new SupportMaterial(2000f, 100f, 1f / 3f, 0.1f);
 
             // Pieces of 2 x 2 m that rest on each other: rows up a slope of 45 degrees, from a wall at the bottom.
             SupportNetwork Slope(int columns, int rows, SupportMaterial material, float wallSupport)
@@ -798,7 +798,7 @@ namespace RyfylkiBuildingTools.Tests
             Expect("an iron pole carries stone, but hardly down the slope", stoneSlope.IsStable(5, ironSupport[5]) && stoneSlope.IsStable(6, ironSupport[6]) && !stoneSlope.IsStable(4, ironSupport[4]));
 
             // Between two walls: the middle gets the average of both sides.
-            var middle = new SupportNode(stone);
+            SupportNode middle = new SupportNode(stone);
             middle.Contacts.Add(SupportContact.WithStanding(1000f, Vector3.left, 2.1f));
             Expect("one side alone is weak", new SupportNetwork(new[] { middle }).Solve()[0] < 310f);
             middle.Contacts.Add(SupportContact.WithStanding(1000f, Vector3.right, 2.1f));
@@ -806,7 +806,7 @@ namespace RyfylkiBuildingTools.Tests
             Expect("on the ground is full support", new SupportNetwork(new[] { new SupportNode(stone) { IsOnGround = true } }).Solve()[0] == 2000f);
 
             SupportNetwork large = Slope(20, 20, stone, 1000f);
-            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            System.Diagnostics.Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
             float[] largeSupport = large.Solve();
             long firstTime = stopwatch.ElapsedMilliseconds;
             for (int i = 0; i < 50; i++)
@@ -819,7 +819,7 @@ namespace RyfylkiBuildingTools.Tests
 
         private static void CheckCutViews()
         {
-            var parts = new List<TilePart> { new TilePart(Square(Vector2.zero, 1f, 0f), Vector2.zero) };
+            List<TilePart> parts = new List<TilePart> { new TilePart(Square(Vector2.zero, 1f, 0f), Vector2.zero) };
             foreach (CutView view in new[] { CutView.Above, CutView.Side, CutView.Front })
             {
                 FloorShapeSerializer.Deserialize(FloorShapeSerializer.Serialize(parts, view), out CutView loaded);
@@ -842,7 +842,7 @@ namespace RyfylkiBuildingTools.Tests
 
         private static void DrawCourse(string outputFolder, string name, List<WallSegment> walls, List<CoursePiece> row, float thickness)
         {
-            var tiles = row.ConvertAll(piece => new PlannedTile(new[] { new TilePart(Footprint(piece, thickness), Vector2.zero) }, false, Vector2.zero));
+            List<PlannedTile> tiles = row.ConvertAll(piece => new PlannedTile(new[] { new TilePart(Footprint(piece, thickness), Vector2.zero) }, false, Vector2.zero));
             Draw(System.IO.Path.Combine(outputFolder, name + ".png"), walls, new FloorPlan(FloorPlanStatus.Ready, tiles, null), new List<ConvexPolygon>());
         }
 
@@ -869,7 +869,7 @@ namespace RyfylkiBuildingTools.Tests
 
         private static MeshData Box(float half, float halfHeight)
         {
-            var mesh = new MeshData();
+            MeshData mesh = new MeshData();
             mesh.Submeshes.Add(new List<int>());
             foreach (Vector3 normal in new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back })
             {
@@ -878,7 +878,7 @@ namespace RyfylkiBuildingTools.Tests
                 int first = mesh.Vertices.Count;
                 foreach (Vector3 corner in new[] { normal - side - other, normal + side - other, normal + side + other, normal - side + other })
                 {
-                    var position = new Vector3(corner.x * half, corner.y * halfHeight, corner.z * half);
+                    Vector3 position = new Vector3(corner.x * half, corner.y * halfHeight, corner.z * half);
                     mesh.Vertices.Add(new MeshVertex { Position = position, PiecePosition = position, Normal = normal });
                 }
 
@@ -911,8 +911,8 @@ namespace RyfylkiBuildingTools.Tests
         {
             return corners.SelectMany((c, i) =>
             {
-                var start = new Vector2(c.X, c.Y);
-                var end = new Vector2(corners[(i + 1) % corners.Length].X, corners[(i + 1) % corners.Length].Y);
+                Vector2 start = new Vector2(c.X, c.Y);
+                Vector2 end = new Vector2(corners[(i + 1) % corners.Length].X, corners[(i + 1) % corners.Length].Y);
                 int pieces = Mathf.Max(1, Mathf.RoundToInt(Vector2.Distance(start, end) / 2f));
                 return Enumerable.Range(0, pieces).Select(p => new WallSegment(Vector2.Lerp(start, end, p / (float)pieces), Vector2.Lerp(start, end, (p + 1f) / pieces)));
             }).ToList();
@@ -933,12 +933,12 @@ namespace RyfylkiBuildingTools.Tests
             float minX = walls.Min(w => Mathf.Min(w.Start.x, w.End.x)) - 0.5f;
             float minY = walls.Min(w => Mathf.Min(w.Start.y, w.End.y)) - 0.5f;
             PointF P(Vector2 v) => new PointF((v.x - minX) * 50f, 500f - ((v.y - minY) * 50f));
-            using (var bitmap = new Bitmap(520, 520))
-            using (var graphics = System.Drawing.Graphics.FromImage(bitmap))
+            using (Bitmap bitmap = new Bitmap(520, 520))
+            using (System.Drawing.Graphics graphics = System.Drawing.Graphics.FromImage(bitmap))
             {
                 graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 graphics.Clear(System.Drawing.Color.White);
-                var random = new System.Random(1);
+                System.Random random = new System.Random(1);
                 foreach (ConvexPolygon floor in existing)
                 {
                     graphics.FillPolygon(Brushes.Gray, floor.Points.Select(P).ToArray());

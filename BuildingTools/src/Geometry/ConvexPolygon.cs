@@ -49,7 +49,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         public static ConvexPolygon Rectangle(Vector2 min, Vector2 max, EdgeKind edgeKind)
         {
-            var points = new[] { min, new Vector2(max.x, min.y), max, new Vector2(min.x, max.y) };
+            Vector2[] points = new[] { min, new Vector2(max.x, min.y), max, new Vector2(min.x, max.y) };
             return new ConvexPolygon(points, new[] { edgeKind, edgeKind, edgeKind, edgeKind });
         }
 
@@ -71,7 +71,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         public ConvexPolygon Moved(Vector2 offset)
         {
-            var movedPoints = new Vector2[Points.Count];
+            Vector2[] movedPoints = new Vector2[Points.Count];
             for (int i = 0; i < movedPoints.Length; i++)
             {
                 movedPoints[i] = Points[i] + offset;
@@ -84,8 +84,8 @@ namespace RyfylkiBuildingTools.Geometry
         public ConvexPolygon ClippedToLeftOf(Vector2 lineStart, Vector2 lineEnd, EdgeKind newEdgeKind)
         {
             Vector2 direction = (lineEnd - lineStart).normalized;
-            var points = new List<Vector2>(Points.Count + 1);
-            var edgeKinds = new List<EdgeKind>(Points.Count + 1);
+            List<Vector2> points = new List<Vector2>(Points.Count + 1);
+            List<EdgeKind> edgeKinds = new List<EdgeKind>(Points.Count + 1);
             for (int i = 0; i < Points.Count; i++)
             {
                 Vector2 current = Points[i];
@@ -141,7 +141,7 @@ namespace RyfylkiBuildingTools.Geometry
                 return new[] { this };
             }
 
-            var outsideParts = new List<ConvexPolygon>();
+            List<ConvexPolygon> outsideParts = new List<ConvexPolygon>();
             ConvexPolygon remaining = this;
             for (int i = 0; i < other.Points.Count && remaining != null; i++)
             {

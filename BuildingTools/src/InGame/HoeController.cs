@@ -137,7 +137,7 @@ namespace RyfylkiBuildingTools.InGame
             BrushShape shape = ShapeAt(tool, position);
             bool isFree = MaterialBalance.IsFree(player, piece);
             MaterialBalance ownCost = isFree ? new MaterialBalance() : OwnCostOf(tool, shape, position.y);
-            var totalCost = new MaterialBalance();
+            MaterialBalance totalCost = new MaterialBalance();
             totalCost.Add(ownCost);
             if (!isFree)
             {
@@ -147,7 +147,7 @@ namespace RyfylkiBuildingTools.InGame
             // The game looks up the terrain change by name, so it must be one that it knows.
             piece = tool.BasePiece;
             _nextPlanTime = 0f;
-            var stroke = new HoeStroke(tool, shape, position, SettingsFor(tool), edit =>
+            HoeStroke stroke = new HoeStroke(tool, shape, position, SettingsFor(tool), edit =>
             {
                 edit.Cost = totalCost;
                 edit.IsCheated = isCheated;
@@ -212,7 +212,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>What this mod takes, on top of what the game takes for the piece.</summary>
         private MaterialBalance OwnCostOf(HoeTool tool, BrushShape shape, float height)
         {
-            var cost = new MaterialBalance();
+            MaterialBalance cost = new MaterialBalance();
             if (tool.Kind == HoeToolKind.FlattenWithStone)
             {
                 float volume = TerrainEditor.MeasureFlattening(shape, height, tool.Kind).Volume;
@@ -318,12 +318,12 @@ namespace RyfylkiBuildingTools.InGame
             float lineHeight = 34f * scale;
             string[] choices = { "Circle", "Square" };
             string[] hints = { "Scroll: circle or square", "Shift + scroll: size", "Ctrl + scroll: angle", "Ctrl + Shift + scroll: slope", $"{_plugin.SimKey.Value} + {_plugin.UndoKey.Value}: undo" };
-            var panel = new Rect(40f * scale, Screen.height * 0.36f, 300f * scale, (lineHeight * (choices.Length + hints.Length)) + (16f * scale));
+            Rect panel = new Rect(40f * scale, Screen.height * 0.36f, 300f * scale, (lineHeight * (choices.Length + hints.Length)) + (16f * scale));
             GuiPainter.Fill(panel, GuiPainter.PanelColor);
             int chosen = _plugin.IsHoeSquare.Value ? 1 : 0;
             for (int i = 0; i < choices.Length + hints.Length; i++)
             {
-                var line = new Rect(panel.x, panel.y + (8f * scale) + (i * lineHeight), panel.width, lineHeight);
+                Rect line = new Rect(panel.x, panel.y + (8f * scale) + (i * lineHeight), panel.width, lineHeight);
                 bool isHint = i >= choices.Length;
                 if (i == chosen)
                 {
@@ -413,7 +413,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private List<ZoneEdit> FindChanges()
         {
-            var edits = new List<ZoneEdit>();
+            List<ZoneEdit> edits = new List<ZoneEdit>();
             for (int i = 0; i < _zones.Count; i++)
             {
                 TerrainSnapshot before = _before[i];

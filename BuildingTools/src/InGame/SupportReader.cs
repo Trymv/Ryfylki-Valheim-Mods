@@ -26,7 +26,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             if (!Materials.TryGetValue(wear.m_materialType, out SupportMaterial material))
             {
-                var values = new object[4];
+                object[] values = new object[4];
                 ReadProperties.Invoke(wear, values);
                 material = new SupportMaterial((float)values[0], (float)values[1], (float)values[2], (float)values[3]);
                 Materials.Add(wear.m_materialType, material);

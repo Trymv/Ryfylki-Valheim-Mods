@@ -47,8 +47,8 @@ namespace RyfylkiBuildingTools.InGame
         private Bounds BoundsOfRest(Bounds whole, RoofShape roof)
         {
             List<Vector2> corners = _cut.Parts.SelectMany(part => part.Polygon.Points).ToList();
-            var from = new Vector2(corners.Min(corner => corner.x), corners.Min(corner => corner.y));
-            var to = new Vector2(corners.Max(corner => corner.x), corners.Max(corner => corner.y));
+            Vector2 from = new Vector2(corners.Min(corner => corner.x), corners.Min(corner => corner.y));
+            Vector2 to = new Vector2(corners.Max(corner => corner.x), corners.Max(corner => corner.y));
             Vector3 min = whole.min;
             Vector3 max = whole.max;
             switch (_cut.View)
@@ -65,7 +65,7 @@ namespace RyfylkiBuildingTools.InGame
                     break;
             }
 
-            var rest = new Bounds();
+            Bounds rest = new Bounds();
             rest.SetMinMax(min, max);
             return rest;
         }

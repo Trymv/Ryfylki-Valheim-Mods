@@ -110,8 +110,8 @@ namespace RyfylkiBuildingTools.Geometry
 
         private float[] Improve(float[] support, IReadOnlyDictionary<int, List<SupportContact>> extraContacts, IEnumerable<int> firstPieces)
         {
-            var waiting = new Queue<int>(firstPieces);
-            var isWaiting = new HashSet<int>(waiting);
+            Queue<int> waiting = new Queue<int>(firstPieces);
+            HashSet<int> isWaiting = new HashSet<int>(waiting);
             int remainingChecks = MostChecksPerPiece * _nodes.Count;
             while (waiting.Count > 0 && remainingChecks-- > 0)
             {
@@ -141,7 +141,7 @@ namespace RyfylkiBuildingTools.Geometry
             }
 
             float best = 0f;
-            var below = new List<(Vector3 Direction, float Support)>();
+            List<(Vector3 Direction, float Support)> below = new List<(Vector3 Direction, float Support)>();
             foreach (SupportContact contact in node.Contacts.Concat(extraContacts))
             {
                 float carrying = contact.IsFixed ? contact.FixedSupport : support[contact.Other];

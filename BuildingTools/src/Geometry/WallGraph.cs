@@ -33,8 +33,8 @@ namespace RyfylkiBuildingTools.Geometry
         /// <summary>All closed loops. Rooms are counter-clockwise, outlines around a group of walls are clockwise.</summary>
         public List<List<int>> FindLoops()
         {
-            var loops = new List<List<int>>();
-            var visitedDirections = new HashSet<(int From, int To)>();
+            List<List<int>> loops = new List<List<int>>();
+            HashSet<(int From, int To)> visitedDirections = new HashSet<(int From, int To)>();
             List<int>[] sortedNeighbours = _neighbours.Select(SortByAngle).ToArray();
             for (int corner = 0; corner < _corners.Count; corner++)
             {
@@ -56,7 +56,7 @@ namespace RyfylkiBuildingTools.Geometry
             List<int>[] sortedNeighbours,
             HashSet<(int From, int To)> visitedDirections)
         {
-            var loop = new List<int>();
+            List<int> loop = new List<int>();
             int from = firstCorner;
             int to = secondCorner;
             while (visitedDirections.Add((from, to)))
@@ -160,7 +160,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         private void RemoveLooseEnds()
         {
-            var looseEnds = new Stack<int>(Enumerable.Range(0, _corners.Count).Where(IsLooseEnd));
+            Stack<int> looseEnds = new Stack<int>(Enumerable.Range(0, _corners.Count).Where(IsLooseEnd));
             while (looseEnds.Count > 0)
             {
                 int looseEnd = looseEnds.Pop();

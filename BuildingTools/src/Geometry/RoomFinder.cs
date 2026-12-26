@@ -32,7 +32,7 @@ namespace RyfylkiBuildingTools.Geometry
             float joinDistance,
             Vector2? positionOnWall = null)
         {
-            var graph = new WallGraph(walls, joinDistance);
+            WallGraph graph = new WallGraph(walls, joinDistance);
             List<List<Vector2>> loops = graph.FindLoops()
                 .Select(loop => loop.Select(corner => graph.Corners[corner]).ToList())
                 .ToList();

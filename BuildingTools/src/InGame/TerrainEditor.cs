@@ -18,7 +18,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             float volume = 0f;
             bool isLimited = false;
-            var centre = new Vector3(shape.Centre.x, targetHeight, shape.Centre.y);
+            Vector3 centre = new Vector3(shape.Centre.x, targetHeight, shape.Centre.y);
             foreach (TerrainZone zone in TerrainZone.FindForReading(centre, shape.Reach + 1f))
             {
                 foreach ((int x, int y) in PointsWithin(zone, shape, shape.Radius))

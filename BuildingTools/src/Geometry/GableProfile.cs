@@ -38,14 +38,14 @@ namespace RyfylkiBuildingTools.Geometry
         /// <summary>The space as polygons that do not overlap, with the height as y.</summary>
         public static List<ConvexPolygon> FindOpenAreas(IReadOnlyCollection<RoofStretch> roof, float from, float to)
         {
-            var areas = new List<ConvexPolygon>();
+            List<ConvexPolygon> areas = new List<ConvexPolygon>();
             foreach ((float start, float end) in StretchesBetween(roof, from, to))
             {
                 List<RoofStretch> lowest = LowestPerLine(roof, (start + end) * 0.5f);
                 if (lowest.Count > 0)
                 {
-                    var left = new Vector2(start, lowest.Min(stretch => stretch.HeightAt(start)));
-                    var right = new Vector2(end, lowest.Min(stretch => stretch.HeightAt(end)));
+                    Vector2 left = new Vector2(start, lowest.Min(stretch => stretch.HeightAt(start)));
+                    Vector2 right = new Vector2(end, lowest.Min(stretch => stretch.HeightAt(end)));
                     areas.Add(AreaBelow(left, right, start <= from + ShortestStretch, end >= to - ShortestStretch));
                 }
             }
@@ -86,7 +86,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         private static ConvexPolygon AreaBelow(Vector2 left, Vector2 right, bool isFirst, bool isLast)
         {
-            var corners = new[] { new Vector2(left.x, 0f), new Vector2(right.x, 0f), right, left };
+            Vector2[] corners = new[] { new Vector2(left.x, 0f), new Vector2(right.x, 0f), right, left };
             if (left.y <= 0f && right.y <= 0f)
             {
                 return null;
@@ -103,7 +103,7 @@ namespace RyfylkiBuildingTools.Geometry
                 corners = new[] { new Vector2(left.x, 0f), new Vector2(crossing, 0f), new Vector2(crossing, 0f), left };
             }
 
-            var edgeKinds = new[]
+            EdgeKind[] edgeKinds = new[]
             {
                 EdgeKind.TileBorder,
                 isLast ? EdgeKind.RoomBoundary : EdgeKind.Internal,

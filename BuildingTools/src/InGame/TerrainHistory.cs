@@ -54,7 +54,7 @@ namespace RyfylkiBuildingTools.InGame
                 return problem;
             }
 
-            var refund = new MaterialBalance();
+            MaterialBalance refund = new MaterialBalance();
             refund.Add(edit.Cost, -1);
             refund.Settle(player, edit.IsCheated);
             Restore(edit, zone => zone.Before);

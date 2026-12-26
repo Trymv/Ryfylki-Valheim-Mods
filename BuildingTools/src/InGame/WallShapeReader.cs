@@ -54,7 +54,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static bool HasAllCorners(WallShape shape, List<Vector3> snapPoints)
         {
-            var corners = new[]
+            Vector3[] corners = new[]
             {
                 shape.Start + (Vector3.up * shape.Bottom),
                 shape.Start + (Vector3.up * shape.Top),

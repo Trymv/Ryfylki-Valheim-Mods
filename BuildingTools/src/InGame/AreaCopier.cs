@@ -227,7 +227,7 @@ namespace RyfylkiBuildingTools.InGame
         private static void Copy(List<Piece> pieces, float groundHeight)
         {
             List<Vector2> corners = pieces.SelectMany(CornersFromAbove).ToList();
-            var middle = new Vector2(
+            Vector2 middle = new Vector2(
                 (corners.Min(corner => corner.x) + corners.Max(corner => corner.x)) * 0.5f,
                 (corners.Min(corner => corner.y) + corners.Max(corner => corner.y)) * 0.5f);
             BuildingToolsPlugin.Instance.Clipboard.Copy(
@@ -245,7 +245,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private List<Piece> PiecesInside(FloorFrame frame)
         {
-            var close = new List<Piece>();
+            List<Piece> close = new List<Piece>();
             Vector3 centre = frame.Origin + (frame.Rotation * _volume.Centre);
             Piece.GetAllPiecesInRadius(centre, _volume.Reach + LargestPieceReach, close);
             return close.FindAll(piece => BuildingSite.IsStanding(piece)
@@ -255,7 +255,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private float ShareInside(Piece piece, FloorFrame frame)
         {
-            var solid = new SolidPart(piece);
+            SolidPart solid = new SolidPart(piece);
 
             // Relative to the volume first, because positions far from the middle of the map lose precision.
             Vector3 position = Quaternion.Inverse(frame.Rotation) * (piece.transform.position - frame.Origin);
@@ -284,7 +284,7 @@ namespace RyfylkiBuildingTools.InGame
         private static List<PreviewFace> FacesOf(SelectionVolume volume, FloorFrame frame)
         {
             List<Vector2> outline = volume.Outline();
-            var faces = new List<PreviewFace>
+            List<PreviewFace> faces = new List<PreviewFace>
             {
                 LevelFace(outline, frame, volume.Bottom),
                 LevelFace(outline, frame, volume.Top)

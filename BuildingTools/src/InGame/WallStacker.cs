@@ -11,7 +11,7 @@ namespace RyfylkiBuildingTools.InGame
         public static BuildPlan Plan(FillRequest request)
         {
             WallShape wall = request.HeldShape.Wall;
-            var site = new BuildingSite(request.HeldPiece.position);
+            BuildingSite site = new BuildingSite(request.HeldPiece.position);
             StandingWall targetWall = site.TargetWall(request);
             float? wallTop = site.FindWallTop(targetWall, request.HeldPiece.position.y + wall.Bottom);
             if (!wallTop.HasValue)
@@ -21,7 +21,7 @@ namespace RyfylkiBuildingTools.InGame
 
             Vector3 origin = request.HeldPiece.position;
             origin.y = wallTop.Value;
-            var frame = new FloorFrame(origin, Quaternion.identity);
+            FloorFrame frame = new FloorFrame(origin, Quaternion.identity);
             WalledRoom room = RoomSearch.Find(request, site.WallsWithTopAt(wallTop.Value), frame, targetWall);
             if (room == null)
             {

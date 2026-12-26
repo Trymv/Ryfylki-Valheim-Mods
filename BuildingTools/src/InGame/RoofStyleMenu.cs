@@ -35,14 +35,14 @@ namespace RyfylkiBuildingTools.InGame
             float gap = 12f * scale;
             float panelHeight = ((cardHeight + textHeight + gap) * Styles.Length) + (textHeight * 2f) + (gap * 2f);
             float panelWidth = cardWidth + (gap * 8f);
-            var panel = new Rect(
+            Rect panel = new Rect(
                 Screen.width - panelWidth - (40f * scale), (Screen.height - panelHeight) * 0.55f, panelWidth, panelHeight);
             GuiPainter.Fill(panel, GuiPainter.PanelColor);
             PrepareText(scale);
             float y = panel.y + gap;
             foreach (RoofStyle style in Styles)
             {
-                var card = new Rect(panel.x + ((panelWidth - cardWidth) * 0.5f), y, cardWidth, cardHeight + textHeight);
+                Rect card = new Rect(panel.x + ((panelWidth - cardWidth) * 0.5f), y, cardWidth, cardHeight + textHeight);
                 DrawCard(card, style, style == chosen, textHeight);
                 y += card.height + gap;
             }
@@ -94,10 +94,10 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>A small house seen from above, planned in the same way as the real roofs.</summary>
         private static Texture2D CreatePicture(RoofStyle style)
         {
-            var house = new[] { new Vector2(0.5f, 0.75f), new Vector2(7.5f, 0.75f), new Vector2(7.5f, 5.25f), new Vector2(0.5f, 5.25f) };
+            Vector2[] house = new[] { new Vector2(0.5f, 0.75f), new Vector2(7.5f, 0.75f), new Vector2(7.5f, 5.25f), new Vector2(0.5f, 5.25f) };
             RoofOutline outline = RoofOutline.FromRoom(house);
             List<RoofSide> sides = RoofPlanner.CreateSides(outline, RoofStyles.FindSlopingSides(outline, style, 0));
-            var picture = new Texture2D(PictureWidth, PictureHeight, TextureFormat.RGBA32, false);
+            Texture2D picture = new Texture2D(PictureWidth, PictureHeight, TextureFormat.RGBA32, false);
             Color[] pixels = Enumerable.Range(0, PictureWidth * PictureHeight)
                 .Select(i => new Vector2((i % PictureWidth) + 0.5f, (i / PictureWidth) + 0.5f) / PixelsPerMetre)
                 .Select(point => ColorAt(sides, point))

@@ -29,7 +29,7 @@ namespace RyfylkiBuildingTools.Geometry
         public static CapTexture Find(MeshData model, IReadOnlyList<MeshVertex> vertices, Vector3 outward)
         {
             Vector3 along = Vector3.Cross(Vector3.up, outward);
-            var directions = new[] { outward, -outward, along, -along, Vector3.up, Vector3.down };
+            Vector3[] directions = new[] { outward, -outward, along, -along, Vector3.up, Vector3.down };
             for (int i = 0; i < directions.Length; i++)
             {
                 Side side = Side.Read(model, vertices, directions[i], outward);
@@ -129,7 +129,7 @@ namespace RyfylkiBuildingTools.Geometry
             private static List<(Vector2 Point, Vector2 Uv, float Weight)> SamplesOf(
                 List<int> indexes, IReadOnlyList<MeshVertex> vertices, Vector3 direction, Vector3 right, Vector3 up)
             {
-                var samples = new List<(Vector2, Vector2, float)>();
+                List<(Vector2, Vector2, float)> samples = new List<(Vector2, Vector2, float)>();
                 for (int i = 0; i + 2 < indexes.Count; i += 3)
                 {
                     MeshVertex[] corners = { vertices[indexes[i]], vertices[indexes[i + 1]], vertices[indexes[i + 2]] };

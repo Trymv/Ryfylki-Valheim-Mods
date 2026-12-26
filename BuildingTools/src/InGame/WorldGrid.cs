@@ -78,7 +78,7 @@ namespace RyfylkiBuildingTools.InGame
                 return;
             }
 
-            var snapPoints = new List<Transform>();
+            List<Transform> snapPoints = new List<Transform>();
             ghostPiece.GetComponent<Piece>().GetSnapPoints(snapPoints);
             IEnumerable<Vector3> points = snapPoints.Count > 0 ? snapPoints.Select(point => point.position) : new[] { ghostPiece.transform.position };
             Vector2 offset = GridSnapping.OffsetToGrid(points.Select(PieceShapeSource.SeenFromAbove), _plugin.GridSize.Value);
@@ -156,7 +156,7 @@ namespace RyfylkiBuildingTools.InGame
         private static bool IsAllowedAt(Vector3 position, GameObject ghostPiece)
         {
             const float SamePlace = 0.05f;
-            var pieces = new List<Piece>();
+            List<Piece> pieces = new List<Piece>();
             Piece.GetAllPiecesInRadius(position, SamePlace, pieces);
             return !Location.IsInsideNoBuildLocation(position)
                 && PrivateArea.CheckAccess(position, 0f, false)
@@ -174,7 +174,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private bool FollowPlayer(Vector3 position)
         {
-            var spot = new Vector2Int(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
+            Vector2Int spot = new Vector2Int(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
             Vector2Int offset = spot - _centre;
             bool hasMoved = Mathf.Max(Mathf.Abs(offset.x), Mathf.Abs(offset.y)) >= MetresBeforeMove;
             _centre = hasMoved ? spot : _centre;
@@ -206,7 +206,7 @@ namespace RyfylkiBuildingTools.InGame
             _triangles.Clear();
 
             // Positions far from the middle of the map lose precision, so the mesh starts at the player.
-            var origin = new Vector3(_centre.x, playerHeight, _centre.y);
+            Vector3 origin = new Vector3(_centre.x, playerHeight, _centre.y);
             _gridObject.transform.position = origin;
             float[,] heights = ReadHeights(playerHeight);
             int size = _plugin.GridSize.Value;
@@ -228,7 +228,7 @@ namespace RyfylkiBuildingTools.InGame
         private float[,] ReadHeights(float playerHeight)
         {
             const int Count = (2 * Reach) + 1;
-            var heights = new float[Count, Count];
+            float[,] heights = new float[Count, Count];
             for (int x = 0; x < Count; x++)
             {
                 for (int z = 0; z < Count; z++)
@@ -257,7 +257,7 @@ namespace RyfylkiBuildingTools.InGame
             for (int along = -Reach; along <= Reach; along++)
             {
                 Vector2Int point = pointAt(along);
-                var position = new Vector3(point.x, heights[point.x + Reach, point.y + Reach], point.y);
+                Vector3 position = new Vector3(point.x, heights[point.x + Reach, point.y + Reach], point.y);
                 Color faded = color;
                 faded.a *= Mathf.Clamp01(1.2f - (new Vector2(point.x, point.y).magnitude / Reach));
                 int first = _vertices.Count;

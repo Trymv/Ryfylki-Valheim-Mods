@@ -37,11 +37,11 @@ namespace RyfylkiBuildingTools.InGame
         public void DrawMenu(IReadOnlyList<string> choices, int chosen)
         {
             float lineHeight = 34f * Scale;
-            var panel = new Rect(40f * Scale, Screen.height * 0.36f, 280f * Scale, (lineHeight * (choices.Count + 1)) + (16f * Scale));
+            Rect panel = new Rect(40f * Scale, Screen.height * 0.36f, 280f * Scale, (lineHeight * (choices.Count + 1)) + (16f * Scale));
             Fill(panel, PanelColor);
             for (int i = 0; i < choices.Count; i++)
             {
-                var line = new Rect(panel.x, panel.y + (8f * Scale) + (i * lineHeight), panel.width, lineHeight);
+                Rect line = new Rect(panel.x, panel.y + (8f * Scale) + (i * lineHeight), panel.width, lineHeight);
                 if (i == chosen)
                 {
                     Fill(line, ChosenColor);
@@ -60,7 +60,7 @@ namespace RyfylkiBuildingTools.InGame
             string turning = canTurn && BuildingToolsPlugin.Instance.HasPreciseRotation.Value
                 ? $"    {BuildingToolsPlugin.Instance.RotationKey.Value}: turn and move" : string.Empty;
             float width = 520f * Scale;
-            var area = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.06f, width, 40f * Scale);
+            Rect area = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.06f, width, 40f * Scale);
             Fill(area, PanelColor);
             Text(area, $"{modeName}{turning}    Esc: exit", Color.white, 22);
         }

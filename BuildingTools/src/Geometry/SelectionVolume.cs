@@ -179,7 +179,7 @@ namespace RyfylkiBuildingTools.Geometry
             Vector3 cell = (max - min) / SamplesPerSide;
             for (int i = 0; i < SamplesPerSide * SamplesPerSide * SamplesPerSide; i++)
             {
-                var index = new Vector3(i % SamplesPerSide, i / SamplesPerSide % SamplesPerSide, i / (SamplesPerSide * SamplesPerSide));
+                Vector3 index = new Vector3(i % SamplesPerSide, i / SamplesPerSide % SamplesPerSide, i / (SamplesPerSide * SamplesPerSide));
                 Vector3 sample = min + Vector3.Scale(cell, index + (Vector3.one * 0.5f));
                 if (isSolid(sample))
                 {

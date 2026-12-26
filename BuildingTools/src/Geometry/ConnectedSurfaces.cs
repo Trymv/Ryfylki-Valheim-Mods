@@ -32,8 +32,8 @@ namespace RyfylkiBuildingTools.Geometry
             IReadOnlyList<IReadOnlyList<SurfaceEdge>> edgesOfPieces, int first, Func<Vector3, bool> isBlocked)
         {
             List<Bounds> bounds = edgesOfPieces.Select(BoundsOf).ToList();
-            var found = new List<int> { first };
-            var remaining = new HashSet<int>(Enumerable.Range(0, edgesOfPieces.Count));
+            List<int> found = new List<int> { first };
+            HashSet<int> remaining = new HashSet<int>(Enumerable.Range(0, edgesOfPieces.Count));
             remaining.Remove(first);
             for (int i = 0; i < found.Count; i++)
             {
@@ -51,7 +51,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         private static Bounds BoundsOf(IReadOnlyList<SurfaceEdge> edges)
         {
-            var bounds = new Bounds(edges[0].Start, Vector3.zero);
+            Bounds bounds = new Bounds(edges[0].Start, Vector3.zero);
             foreach (SurfaceEdge edge in edges)
             {
                 bounds.Encapsulate(edge.Start);

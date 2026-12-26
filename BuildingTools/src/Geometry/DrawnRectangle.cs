@@ -35,7 +35,7 @@ namespace RyfylkiBuildingTools.Geometry
         /// <summary>A rectangle that lies in this direction from its first corner, where the square that always stays is.</summary>
         public static DrawnRectangle FromCorner(Vector2 direction, Vector2Int size)
         {
-            var rectangle = new DrawnRectangle(direction);
+            DrawnRectangle rectangle = new DrawnRectangle(direction);
             rectangle.From = Vector2Int.Scale(rectangle._firstFrom, size);
             rectangle.To = Vector2Int.Scale(rectangle._firstTo, size);
             return rectangle;

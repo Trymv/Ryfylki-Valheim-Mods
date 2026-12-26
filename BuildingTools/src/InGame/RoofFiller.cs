@@ -18,7 +18,7 @@ namespace RyfylkiBuildingTools.InGame
         public static BuildPlan Plan(FillRequest request)
         {
             RoofShape roof = request.HeldShape.Roof;
-            var site = new BuildingSite(request.HeldPiece.position);
+            BuildingSite site = new BuildingSite(request.HeldPiece.position);
             StandingWall targetWall = site.TargetWall(request);
             float? wallTop = site.FindWallTop(targetWall, request.HeldPiece.position.y + roof.LowerEdge.y);
             if (!wallTop.HasValue)
@@ -28,7 +28,7 @@ namespace RyfylkiBuildingTools.InGame
 
             Vector3 origin = request.HeldPiece.position;
             origin.y = wallTop.Value;
-            var roomFrame = new FloorFrame(origin, Quaternion.identity);
+            FloorFrame roomFrame = new FloorFrame(origin, Quaternion.identity);
             WalledRoom room = RoomSearch.Find(request, site.WallsWithTopAt(wallTop.Value), roomFrame, targetWall);
             if (room == null)
             {
@@ -66,7 +66,7 @@ namespace RyfylkiBuildingTools.InGame
 
             // The roof rests on the outer edge of the wall, so the overhang ends a bit lower.
             origin.y = wallTop.Value - (overhang * roof.Steepness) - DepthInWall;
-            var roofFrame = new FloorFrame(origin, Quaternion.identity);
+            FloorFrame roofFrame = new FloorFrame(origin, Quaternion.identity);
             BuildPlan plan = PlanSides(site, roof, roofFrame, sides, outlineFaces);
             if (plan.Problem != null)
             {
@@ -112,8 +112,8 @@ namespace RyfylkiBuildingTools.InGame
             List<RoofSide> sides,
             List<PreviewFace> outlineFaces)
         {
-            var pieces = new List<PlannedPiece>();
-            var faces = new List<PreviewFace>();
+            List<PlannedPiece> pieces = new List<PlannedPiece>();
+            List<PreviewFace> faces = new List<PreviewFace>();
             foreach (RoofSide side in sides)
             {
                 (FloorFrame frame, List<PlannedTile> allTiles) = PlanWithFewestPieces(side, roof, roomFrame);
@@ -160,7 +160,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             List<ConvexPolygon> areas = side.Areas.ConvertAll(area => new ConvexPolygon(
                 area.Points.Select(point => frame.ToPlan(roomFrame.ToWorld(point))).ToList(), area.EdgeKinds));
-            var planner = new FloorPlanner(
+            FloorPlanner planner = new FloorPlanner(
                 roof.Area, BuildingToolsPlugin.Instance.MaximumPieceCount.Value, roof.Uphill * roof.Steepness);
             return planner.CoverAreas(areas, new List<ConvexPolygon>());
         }
@@ -168,8 +168,8 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>Turns the piece uphill and centres the row of pieces on the wall.</summary>
         private static FloorFrame FrameFor(RoofSide side, RoofShape roof, FloorFrame roomFrame, bool isMovedHalfPiece)
         {
-            var uphill = new Vector3(roof.Uphill.x, 0f, roof.Uphill.y);
-            var inward = new Vector3(side.Inward.x, 0f, side.Inward.y);
+            Vector3 uphill = new Vector3(roof.Uphill.x, 0f, roof.Uphill.y);
+            Vector3 inward = new Vector3(side.Inward.x, 0f, side.Inward.y);
             Quaternion rotation = Quaternion.Euler(0f, Vector3.SignedAngle(uphill, inward, Vector3.up), 0f);
             int columnCount = Mathf.CeilToInt((side.Length / roof.Width) - RoundingTolerance);
             float shift = columnCount % 2 == 0 != isMovedHalfPiece ? roof.Width * 0.5f : 0f;

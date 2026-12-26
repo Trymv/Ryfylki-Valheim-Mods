@@ -20,15 +20,15 @@ namespace RyfylkiBuildingTools.InGame
         public static BuildPlan Plan(FillRequest request)
         {
             FloorShape floor = request.HeldShape.Floor;
-            var site = new BuildingSite(request.HeldPiece.position);
+            BuildingSite site = new BuildingSite(request.HeldPiece.position);
             (float originHeight, float wallHeight) = FindHeights(site, floor, request.HeldPiece.position.y);
             Vector3 origin = request.HeldPiece.position;
             origin.y = originHeight;
-            var frame = new FloorFrame(origin, Quaternion.Euler(0f, request.HeldPiece.eulerAngles.y, 0f));
+            FloorFrame frame = new FloorFrame(origin, Quaternion.Euler(0f, request.HeldPiece.eulerAngles.y, 0f));
             IEnumerable<StandingWall> walls = site.Walls.Where(wall =>
                 wallHeight >= wall.Bottom - WallHeightTolerance && wallHeight <= wall.Top + WallHeightTolerance);
             WalledRoom room = RoomSearch.Find(request, walls, frame, null);
-            var planner = new FloorPlanner(floor.Area, BuildingToolsPlugin.Instance.MaximumPieceCount.Value);
+            FloorPlanner planner = new FloorPlanner(floor.Area, BuildingToolsPlugin.Instance.MaximumPieceCount.Value);
             FloorPlan plan = planner.Plan(room, FindExistingFloors(site, floor, frame));
 
             Vector3 ToPreview(Vector2 point) => frame.ToWorld(point, floor.Top + PreviewHeight);

@@ -24,7 +24,7 @@ namespace RyfylkiBuildingTools.InGame
 
         public static Mesh ToMesh(MeshData meshData, string name)
         {
-            var mesh = new Mesh { name = name };
+            Mesh mesh = new Mesh { name = name };
             if (meshData.Vertices.Count > ushort.MaxValue)
             {
                 mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -49,7 +49,7 @@ namespace RyfylkiBuildingTools.InGame
         private static MeshData CreateMeshData(Mesh mesh, Matrix4x4 meshToPiece)
         {
             Mesh readableMesh = mesh.isReadable ? mesh : CopyFromGraphicsCard(mesh);
-            var meshData = new MeshData { PieceToMesh = meshToPiece.inverse };
+            MeshData meshData = new MeshData { PieceToMesh = meshToPiece.inverse };
             Vector3[] positions = readableMesh.vertices;
             Vector3[] normals = readableMesh.normals;
             Vector4[] tangents = readableMesh.tangents;
@@ -89,7 +89,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>Most game models are not readable by scripts, but the graphics card still has them.</summary>
         private static Mesh CopyFromGraphicsCard(Mesh mesh)
         {
-            var copy = new Mesh { indexFormat = mesh.indexFormat };
+            Mesh copy = new Mesh { indexFormat = mesh.indexFormat };
             copy.SetVertexBufferParams(mesh.vertexCount, mesh.GetVertexAttributes());
             for (int stream = 0; stream < mesh.vertexBufferCount; stream++)
             {
@@ -118,7 +118,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static byte[] ReadBytes(GraphicsBuffer buffer)
         {
-            var bytes = new byte[buffer.count * buffer.stride];
+            byte[] bytes = new byte[buffer.count * buffer.stride];
             buffer.GetData(bytes);
             return bytes;
         }

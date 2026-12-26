@@ -46,7 +46,7 @@ namespace RyfylkiBuildingTools.InGame
             if (roof != null)
             {
                 Rect area = roof.Area;
-                var corners = new[] { area.min, new Vector2(area.xMax, area.yMin), area.max, new Vector2(area.xMin, area.yMax) };
+                Vector2[] corners = new[] { area.min, new Vector2(area.xMax, area.yMin), area.max, new Vector2(area.xMin, area.yMax) };
                 return new[]
                 {
                     ForSurface(corners.Select(corner =>

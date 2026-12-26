@@ -45,7 +45,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static bool HasAllCorners(Rect area, float height, List<Vector3> snapPoints)
         {
-            var corners = new[]
+            Vector3[] corners = new[]
             {
                 new Vector3(area.xMin, height, area.yMin),
                 new Vector3(area.xMin, height, area.yMax),
@@ -63,7 +63,7 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             Bounds bounds = solidBounds.Value;
-            var size = new Vector2(RoundToHalf(bounds.size.x), RoundToHalf(bounds.size.z));
+            Vector2 size = new Vector2(RoundToHalf(bounds.size.x), RoundToHalf(bounds.size.z));
             bool isFloor = size.x > SmallestSide && size.y > SmallestSide && bounds.size.y < SmallestSide;
             return isFloor
                 ? new FloorShape

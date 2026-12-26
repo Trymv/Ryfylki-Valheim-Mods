@@ -68,7 +68,7 @@ namespace RyfylkiBuildingTools.InGame
             Vector3 position = piece.Position;
             Quaternion rotation = piece.Rotation;
             string shape = piece.SavedShape == null ? string.Empty : Convert.ToBase64String(piece.SavedShape);
-            var numbers = new[] { position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w };
+            float[] numbers = new[] { position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w };
             return Join(numbers.Select(Format).Prepend(piece.Piece.name).Append(shape));
         }
 

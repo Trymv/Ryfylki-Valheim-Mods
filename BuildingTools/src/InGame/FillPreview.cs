@@ -67,7 +67,7 @@ namespace RyfylkiBuildingTools.InGame
 
             _shownFaces = faces;
             _shownKind = kind;
-            var builder = new PreviewMeshBuilder(origin);
+            PreviewMeshBuilder builder = new PreviewMeshBuilder(origin);
             (Color fill, Color line) = ColorsOf(kind);
             foreach (PreviewFace face in faces)
             {

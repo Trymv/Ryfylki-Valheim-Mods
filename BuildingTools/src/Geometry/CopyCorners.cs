@@ -29,7 +29,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         private static List<Vector2> WithoutSmallBends(List<Vector2> corners)
         {
-            var left = new List<Vector2>(corners);
+            List<Vector2> left = new List<Vector2>(corners);
             int straightest = StraightestCorner(left);
             while (left.Count > 3 && BendAt(left, straightest) < SmallestBend)
             {

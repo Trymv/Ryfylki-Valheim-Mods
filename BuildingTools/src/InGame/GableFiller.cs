@@ -38,8 +38,8 @@ namespace RyfylkiBuildingTools.InGame
                 return BuildPlan.Refused("This wall piece cannot be cut to fit under a roof. Choose another wall.");
             }
 
-            var pieces = new List<PlannedPiece>();
-            var faces = new List<PreviewFace>();
+            List<PlannedPiece> pieces = new List<PlannedPiece>();
+            List<PreviewFace> faces = new List<PreviewFace>();
             foreach (GableRun run in runs)
             {
                 List<PlannedTile> tiles = run.PlanTiles(site);
@@ -133,7 +133,7 @@ namespace RyfylkiBuildingTools.InGame
 
             public PlannedPiece ToPiece(PlannedTile tile)
             {
-                var direction = new Vector3(_direction.x, 0f, _direction.y);
+                Vector3 direction = new Vector3(_direction.x, 0f, _direction.y);
                 Quaternion rotation = Quaternion.Euler(0f, Vector3.SignedAngle(Vector3.right, direction, Vector3.up), 0f);
                 Vector3 position = ToWorld(tile.Position) - (rotation * (Vector3.forward * _wall.Start.z));
                 return new PlannedPiece(position, rotation, tile.IsWhole ? null : tile.PartsRelativeToPosition(), CutView.Front);
@@ -155,7 +155,7 @@ namespace RyfylkiBuildingTools.InGame
 
             private List<RoofStretch> FindRoofAbove(List<RoofSurface> roofs)
             {
-                var across = new Vector2(-_direction.y, _direction.x);
+                Vector2 across = new Vector2(-_direction.y, _direction.x);
                 return roofs
                     .SelectMany(roof => roof.Outlines)
                     .SelectMany(outline => Enumerable.Range(-1, 3).Select(line =>
@@ -171,7 +171,7 @@ namespace RyfylkiBuildingTools.InGame
             {
                 const float ShortestStretch = 0.005f;
                 const float OnLineTolerance = 0.01f;
-                var crossings = new List<Vector2>();
+                List<Vector2> crossings = new List<Vector2>();
                 for (int i = 0; i < outline.Count; i++)
                 {
                     Vector3 corner = outline[i];

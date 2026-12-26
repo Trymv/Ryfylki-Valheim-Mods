@@ -33,11 +33,11 @@ namespace RyfylkiBuildingTools.InGame
             Rect area = original.textureRect;
             RenderTexture target = RenderTexture.GetTemporary(Size, Size, 0, RenderTextureFormat.ARGB32);
             RenderTexture previous = RenderTexture.active;
-            var scale = new Vector2(area.width / source.width, area.height / source.height);
-            var offset = new Vector2(area.x / source.width, area.y / source.height);
+            Vector2 scale = new Vector2(area.width / source.width, area.height / source.height);
+            Vector2 offset = new Vector2(area.x / source.width, area.y / source.height);
             Graphics.Blit(source, target, scale, offset);
             RenderTexture.active = target;
-            var copy = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { name = "RyfylkiBuildingTools_Icon" };
+            Texture2D copy = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { name = "RyfylkiBuildingTools_Icon" };
             copy.ReadPixels(new Rect(0f, 0f, Size, Size), 0, 0);
             RenderTexture.active = previous;
             RenderTexture.ReleaseTemporary(target);

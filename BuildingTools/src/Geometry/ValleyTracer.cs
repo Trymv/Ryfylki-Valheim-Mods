@@ -48,7 +48,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         private static Valley StartValley(RoofOutline outline, int corner)
         {
-            var valley = new Valley { Start = outline.StartOf(corner), Velocity = outline.InwardMoveOf(corner) };
+            Valley valley = new Valley { Start = outline.StartOf(corner), Velocity = outline.InwardMoveOf(corner) };
             valley.EndTime = Enumerable.Range(0, outline.Count)
                 .Where(side => side != corner && side != outline.SideBefore(corner))
                 .Select(side => TimeUntilWall(valley, outline.StartOf(side), outline.EndOf(side)))

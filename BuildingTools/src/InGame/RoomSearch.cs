@@ -13,9 +13,9 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>First where the player looks, then the held piece, then where the player stands.</summary>
         public static WalledRoom Find(FillRequest request, IEnumerable<StandingWall> walls, FloorFrame frame, StandingWall targetWall)
         {
-            var positions = new List<Vector2>();
+            List<Vector2> positions = new List<Vector2>();
             Transform camera = GameCamera.instance.transform;
-            var levelPlane = new Plane(Vector3.up, frame.Origin);
+            Plane levelPlane = new Plane(Vector3.up, frame.Origin);
             if (levelPlane.Raycast(new Ray(camera.position, camera.forward), out float distance) && distance < LongestLook)
             {
                 positions.Add(frame.ToPlan(camera.position + (camera.forward * distance)));

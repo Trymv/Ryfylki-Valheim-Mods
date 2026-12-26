@@ -30,8 +30,8 @@ namespace RyfylkiBuildingTools.Geometry
 
         public static byte[] Serialize(IReadOnlyCollection<TilePart> parts, CutView view = CutView.Above)
         {
-            using (var stream = new MemoryStream())
-            using (var writer = new BinaryWriter(stream))
+            using (MemoryStream stream = new MemoryStream())
+            using (BinaryWriter writer = new BinaryWriter(stream))
             {
                 writer.Write(VersionFor(view));
                 writer.Write((ushort)parts.Count);
@@ -51,7 +51,7 @@ namespace RyfylkiBuildingTools.Geometry
             view = CutView.Above;
             try
             {
-                using (var reader = new BinaryReader(new MemoryStream(data)))
+                using (BinaryReader reader = new BinaryReader(new MemoryStream(data)))
                 {
                     byte version = reader.ReadByte();
                     view = ViewOf(version);
@@ -93,7 +93,7 @@ namespace RyfylkiBuildingTools.Geometry
         private static List<TilePart> ReadParts(BinaryReader reader, byte version)
         {
             int partCount = reader.ReadUInt16();
-            var parts = new List<TilePart>();
+            List<TilePart> parts = new List<TilePart>();
             for (int i = 0; i < partCount; i++)
             {
                 parts.Add(ReadPart(reader, version));
@@ -124,8 +124,8 @@ namespace RyfylkiBuildingTools.Geometry
                 throw new InvalidDataException("A floor part has an impossible number of corners.");
             }
 
-            var points = new Vector2[pointCount];
-            var edgeKinds = new EdgeKind[pointCount];
+            Vector2[] points = new Vector2[pointCount];
+            EdgeKind[] edgeKinds = new EdgeKind[pointCount];
             for (int i = 0; i < pointCount; i++)
             {
                 points[i] = ReadVector(reader);

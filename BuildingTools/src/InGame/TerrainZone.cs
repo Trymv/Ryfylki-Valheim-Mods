@@ -129,7 +129,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static List<Heightmap> FindHeightmaps(Vector3 centre, float reach)
         {
-            var heightmaps = new List<Heightmap>();
+            List<Heightmap> heightmaps = new List<Heightmap>();
             Heightmap.FindHeightmap(centre, reach, heightmaps);
             return heightmaps.Where(heightmap => !heightmap.IsDistantLod).ToList();
         }

@@ -42,10 +42,10 @@ namespace RyfylkiBuildingTools.InGame
 
         private BuildPlan PlanCopying(FillRequest request)
         {
-            var site = new BuildingSite(request.TargetPiece != null ? request.TargetPiece.transform.position : request.Player.transform.position);
+            BuildingSite site = new BuildingSite(request.TargetPiece != null ? request.TargetPiece.transform.position : request.Player.transform.position);
             StandingWall targetWall = site.TargetWall(request);
             float height = targetWall?.Middle.y + targetWall?.Shape.Bottom + 0.2f ?? request.Player.transform.position.y + HeightAboveFeet;
-            var frame = new FloorFrame(new Vector3(request.Player.transform.position.x, height, request.Player.transform.position.z), Quaternion.identity);
+            FloorFrame frame = new FloorFrame(new Vector3(request.Player.transform.position.x, height, request.Player.transform.position.z), Quaternion.identity);
             WalledRoom room = RoomSearch.Find(request, site.Walls.Where(wall => wall.Bottom <= height && wall.Top >= height), frame, targetWall);
             if (room == null)
             {

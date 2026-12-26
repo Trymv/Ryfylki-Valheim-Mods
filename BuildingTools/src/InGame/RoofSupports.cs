@@ -107,7 +107,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             try
             {
-                using (var scene = new SupportScene())
+                using (SupportScene scene = new SupportScene())
                 {
                     return new RoofSupports(scene, player, heldPiece, roof, boundary, frame).Find();
                 }
@@ -129,7 +129,7 @@ namespace RyfylkiBuildingTools.InGame
                 return new Findings { FallingCount = fallingCount };
             }
 
-            var attempts = new List<PoleSet>();
+            List<PoleSet> attempts = new List<PoleSet>();
             foreach (Piece pole in KnownPoles(_player)
                 .Where(pole => SupportReader.MaterialOf(pole)?.Max >= SupportNetwork.NeededBy(_material) * StrengthMargin)
                 .TakeWhile(_ => !attempts.Exists(attempt => attempt.FallingCount == 0 && attempt.IsBuildable)))
@@ -181,7 +181,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>The station and the materials for the poles alone. The roof is checked with everything else later.</summary>
         private bool CanBuild(Piece pole, int count)
         {
-            var cost = new MaterialBalance();
+            MaterialBalance cost = new MaterialBalance();
             cost.AddPieces(pole, MaterialBalance.IsFree(_player, pole) ? 0 : count);
             return BuildRunner.HasStation(_player, pole) && cost.CanAfford(_player);
         }
@@ -196,10 +196,10 @@ namespace RyfylkiBuildingTools.InGame
 
         private PoleSet PlacePoles(Piece pole, float[] supportAtStart, int fallingAtStart)
         {
-            var clock = Stopwatch.StartNew();
-            var poles = new PoleSet { FallingCount = fallingAtStart, PoleName = Localization.instance.Localize(pole.m_name) };
-            var columns = new Dictionary<Vector2Int, Column>();
-            var best = new Attempt { Support = supportAtStart, Shortage = ShortageOf(supportAtStart) };
+            Stopwatch clock = Stopwatch.StartNew();
+            PoleSet poles = new PoleSet { FallingCount = fallingAtStart, PoleName = Localization.instance.Localize(pole.m_name) };
+            Dictionary<Vector2Int, Column> columns = new Dictionary<Vector2Int, Column>();
+            Attempt best = new Attempt { Support = supportAtStart, Shortage = ShortageOf(supportAtStart) };
             bool isHelping = true;
             while (isHelping && clock.ElapsedMilliseconds < MostMilliseconds && best.Shortage > 0f && poles.ColumnCount < MostPoles)
             {
@@ -219,7 +219,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>The attempt has no column when no pole helps enough.</summary>
         private Attempt FindBestPole(Piece pole, PoleSet poles, Attempt before, Dictionary<Vector2Int, Column> columns)
         {
-            var best = new Attempt { Support = before.Support, Shortage = before.Shortage - SmallestImprovement };
+            Attempt best = new Attempt { Support = before.Support, Shortage = before.Shortage - SmallestImprovement };
             foreach (Vector3 spot in FindSpots(before.Support))
             {
                 Vector2Int key = SpotNumber(spot);
@@ -288,7 +288,7 @@ namespace RyfylkiBuildingTools.InGame
                 return _scene.Add(planned, pole, PoleLayer);
             }).ToList();
             float[] support = _scene.CreateNetwork(solids, PoleLayer).Solve();
-            var contacts = new Dictionary<int, List<SupportContact>>();
+            Dictionary<int, List<SupportContact>> contacts = new Dictionary<int, List<SupportContact>>();
             foreach (int piece in Enumerable.Range(0, _solids.Count).Where(i => IsNear(_solids[i], surface)))
             {
                 List<SupportContact> found = _scene.FindPlannedContacts(_solids[piece], PoleLayer)

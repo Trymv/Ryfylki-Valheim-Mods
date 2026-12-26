@@ -78,7 +78,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>Returns true when a place where things grow back was removed.</summary>
         private static bool PickUp(Player player, Component thing, bool isForever)
         {
-            var pickable = thing as Pickable;
+            Pickable pickable = thing as Pickable;
             if (pickable == null)
             {
                 ((Interactable)thing).Interact(player, false, false);

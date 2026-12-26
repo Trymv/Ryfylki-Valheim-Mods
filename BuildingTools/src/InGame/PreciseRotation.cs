@@ -131,9 +131,9 @@ namespace RyfylkiBuildingTools.InGame
             };
             float scale = GuiPainter.Scale;
             float lineHeight = 32f * scale;
-            var panel = new Rect(40f * scale, Screen.height * 0.36f, 400f * scale, (lineHeight * (lines.Length + 1)) + (16f * scale));
+            Rect panel = new Rect(40f * scale, Screen.height * 0.36f, 400f * scale, (lineHeight * (lines.Length + 1)) + (16f * scale));
             GuiPainter.Fill(panel, GuiPainter.PanelColor);
-            var title = new Rect(panel.x, panel.y + (8f * scale), panel.width, lineHeight);
+            Rect title = new Rect(panel.x, panel.y + (8f * scale), panel.width, lineHeight);
             GuiPainter.Fill(title, GuiPainter.ChosenColor);
             _painter.Text(title, "Precise rotation", Color.black, 20);
             for (int i = 0; i < lines.Length; i++)

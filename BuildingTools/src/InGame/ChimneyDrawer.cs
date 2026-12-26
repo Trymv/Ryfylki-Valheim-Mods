@@ -92,7 +92,7 @@ namespace RyfylkiBuildingTools.InGame
             bool isFire = IsFire(target);
             float corner = WallRowLayout.SettingsFor(request.HeldShape.Wall, 0f, 0).CornerThickness;
             int smallest = corner > 0f ? 3 : 2;
-            var size = new Vector2Int(smallest, smallest);
+            Vector2Int size = new Vector2Int(smallest, smallest);
             Vector3 centre = aim;
             Quaternion rotation = Quaternion.Euler(0f, request.TurnDegrees, 0f);
             if (isFire)
@@ -145,14 +145,14 @@ namespace RyfylkiBuildingTools.InGame
         {
             WallShape wall = request.HeldShape.Wall;
             List<Vector2> boundary = placement.Boundary();
-            var frame = new FloorFrame(placement.Centre, Quaternion.identity);
+            FloorFrame frame = new FloorFrame(placement.Centre, Quaternion.identity);
             // On a slope the fire must stay in front of its opening, so the walls go into the ground there.
             frame = placement.IsAroundFire ? frame : frame.AtHeight(RoomDrawer.HighestGround(boundary, frame));
             float bottom = frame.Origin.y;
-            var site = new BuildingSite(frame.Origin);
+            BuildingSite site = new BuildingSite(frame.Origin);
             float corner = WallRowLayout.SettingsFor(wall, bottom, 0).CornerThickness;
             RoofOutline outline = RoofOutline.FromRoom(boundary);
-            var opening = new ShaftOpening(site, boundary.ConvertAll(point => frame.ToWorld(point)),
+            ShaftOpening opening = new ShaftOpening(site, boundary.ConvertAll(point => frame.ToWorld(point)),
                 CornersAround(outline, corner * 0.5f, frame),
                 CornersAround(outline, -(corner * 0.5f) - DistanceToWalls, frame), bottom);
             List<Piece> caps = FindCaps(request, opening.RoofKind);
@@ -166,14 +166,14 @@ namespace RyfylkiBuildingTools.InGame
             float height = ChimneyShape.HeightFor((opening.Highest ?? (bottom + HeightInTheOpen)) - bottom,
                 BuildingToolsPlugin.Instance.ChimneyHeight.Value, wall.Height, smokeHoleHeight);
 
-            var shape = new ChimneyShape(height, corner, OpeningFor(wall), smokeHoleHeight);
+            ChimneyShape shape = new ChimneyShape(height, corner, OpeningFor(wall), smokeHoleHeight);
             _shownFireOpening = shape.FireOpeningHeight;
             List<List<Rect>> holes = Enumerable.Range(0, boundary.Count)
                 .Select(side => shape.HolesIn(Vector2.Distance(boundary[side], boundary[(side + 1) % boundary.Count]), side == placement.FireSide))
                 .ToList();
-            var walls = new ChimneyWalls(wall, boundary, frame, holes);
+            ChimneyWalls walls = new ChimneyWalls(wall, boundary, frame, holes);
             walls.Plan(site.Walls.Where(standing => !opening.CutPieces.Contains(standing.Piece)).ToList(), height);
-            var foundation = new Foundation.FoundationRows(site, wall, frame, 0);
+            Foundation.FoundationRows foundation = new Foundation.FoundationRows(site, wall, frame, 0);
             if (BuildingToolsPlugin.Instance.HasFoundation.Value)
             {
                 foundation.PlanBelow(settings => WallCoursePlanner.Plan(boundary, settings));

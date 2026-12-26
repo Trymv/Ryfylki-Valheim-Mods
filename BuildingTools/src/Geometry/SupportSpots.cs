@@ -18,7 +18,7 @@ namespace RyfylkiBuildingTools.Geometry
                 ShortenDistances(points, distances, pole);
             }
 
-            var spots = new List<Vector2>();
+            List<Vector2> spots = new List<Vector2>();
             while (points.Count > 0 && distances.Max() > reach)
             {
                 // The points are sorted from the middle, so of equally far places the most central one is used.
@@ -33,7 +33,7 @@ namespace RyfylkiBuildingTools.Geometry
         private static List<Vector2> PointsInside(IReadOnlyList<Vector2> boundary)
         {
             // Measured from the middle, so a symmetrical house gets symmetrical poles.
-            var middle = new Vector2(
+            Vector2 middle = new Vector2(
                 (boundary.Min(point => point.x) + boundary.Max(point => point.x)) * 0.5f,
                 (boundary.Min(point => point.y) + boundary.Max(point => point.y)) * 0.5f);
             int columns = Mathf.CeilToInt((boundary.Max(point => point.x) - middle.x) / GridStep);

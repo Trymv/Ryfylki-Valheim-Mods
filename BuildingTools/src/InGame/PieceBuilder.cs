@@ -32,7 +32,7 @@ namespace RyfylkiBuildingTools.InGame
         private IEnumerator BuildPieces(
             Player player, IReadOnlyList<PlannedPiece> pieces, bool isCheated, Action<List<ZDOID>> onFinished)
         {
-            var builtIds = new List<ZDOID>();
+            List<ZDOID> builtIds = new List<ZDOID>();
             try
             {
                 for (int first = 0; first < pieces.Count && player != null; first += PiecesPerFrame)

@@ -214,7 +214,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private GameObject CreateSolidObject(Collider template)
         {
-            var solidObject = new GameObject("cut_collider") { layer = template.gameObject.layer, tag = template.gameObject.tag };
+            GameObject solidObject = new GameObject("cut_collider") { layer = template.gameObject.layer, tag = template.gameObject.tag };
             solidObject.transform.SetParent(transform, false);
             solidObject.transform.localRotation = Quaternion.Inverse(PieceToPlan(View));
             return solidObject;
@@ -226,7 +226,7 @@ namespace RyfylkiBuildingTools.InGame
         /// </summary>
         private void MoveSnapPoints()
         {
-            var offset = new Vector3(Parts[0].ModelOffset.x, Parts[0].ModelHeight, Parts[0].ModelOffset.y);
+            Vector3 offset = new Vector3(Parts[0].ModelOffset.x, Parts[0].ModelHeight, Parts[0].ModelOffset.y);
             bool endsAtCut = View != CutView.Above || PieceShapeCatalog.ShapeOf(gameObject).Wall != null;
             List<Vector2> corners = Parts.SelectMany(part => part.Polygon.Points).ToList();
             foreach (Transform snapPoint in transform.Cast<Transform>().Where(child => child.CompareTag(SnapPointTag)))

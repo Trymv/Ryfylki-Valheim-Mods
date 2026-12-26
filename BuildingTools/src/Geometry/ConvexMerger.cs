@@ -12,7 +12,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         public static List<ConvexPolygon> Merge(IEnumerable<ConvexPolygon> polygons)
         {
-            var remaining = new List<ConvexPolygon>(polygons);
+            List<ConvexPolygon> remaining = new List<ConvexPolygon>(polygons);
             while (MergeOnePair(remaining))
             {
                 // Every round removes one polygon, so this always ends.
@@ -60,8 +60,8 @@ namespace RyfylkiBuildingTools.Geometry
 
         private static ConvexPolygon JoinAt(ConvexPolygon first, int firstEdge, ConvexPolygon second, int secondEdge)
         {
-            var points = new List<Vector2>();
-            var edgeKinds = new List<EdgeKind>();
+            List<Vector2> points = new List<Vector2>();
+            List<EdgeKind> edgeKinds = new List<EdgeKind>();
             AddAllEdgesExcept(first, firstEdge, points, edgeKinds);
             AddAllEdgesExcept(second, secondEdge, points, edgeKinds);
             RemoveStraightCorners(points, edgeKinds);

@@ -16,9 +16,9 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>Poles of the held kind under a roof or ceiling that is already built.</summary>
         public static BuildPlan Plan(FillRequest request)
         {
-            var site = new BuildingSite(request.Player.transform.position);
+            BuildingSite site = new BuildingSite(request.Player.transform.position);
             float height = request.Player.transform.position.y + HeightAboveFeet;
-            var frame = new FloorFrame(new Vector3(request.HeldPiece.position.x, height, request.HeldPiece.position.z), Quaternion.identity);
+            FloorFrame frame = new FloorFrame(new Vector3(request.HeldPiece.position.x, height, request.HeldPiece.position.z), Quaternion.identity);
             IEnumerable<StandingWall> walls = site.Walls.Where(wall => wall.Bottom <= height && wall.Top >= height);
             WalledRoom room = RoomSearch.Find(request, walls, frame, null);
             if (room == null)
@@ -26,7 +26,7 @@ namespace RyfylkiBuildingTools.InGame
                 return BuildPlan.Refused("No closed room here. Stand inside the room that needs support.");
             }
 
-            var spots = FindSpots(site, room.Boundary, frame)
+            List<(Vector2 Spot, RaycastHit? Ceiling)> spots = FindSpots(site, room.Boundary, frame)
                 .Select(spot => (Spot: spot, Ceiling: Aim.CeilingAbove(frame.ToWorld(spot, SearchHeight))))
                 .ToList();
             if (spots.Count == 0 || spots.TrueForAll(spot => !spot.Ceiling.HasValue))
@@ -36,7 +36,7 @@ namespace RyfylkiBuildingTools.InGame
                     : "There is no roof or ceiling above this room.");
             }
 
-            var weakSpots = spots.Where(spot => spot.Ceiling.HasValue && IsWeak(spot.Ceiling.Value)).ToList();
+            List<(Vector2 Spot, RaycastHit? Ceiling)> weakSpots = spots.Where(spot => spot.Ceiling.HasValue && IsWeak(spot.Ceiling.Value)).ToList();
             if (weakSpots.Count == 0)
             {
                 return BuildPlan.Refused("The roof or ceiling is strong enough here. New roofs get poles by themselves when they need them.");

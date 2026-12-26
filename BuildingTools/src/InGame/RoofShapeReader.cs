@@ -65,7 +65,7 @@ namespace RyfylkiBuildingTools.InGame
         private static Rect AreaBetween(Vector2 lowerCentre, Vector2 upperCentre, Vector2 lowerEdge)
         {
             Vector2 half = lowerEdge * 0.5f;
-            var corners = new[] { lowerCentre - half, lowerCentre + half, upperCentre - half, upperCentre + half };
+            Vector2[] corners = new[] { lowerCentre - half, lowerCentre + half, upperCentre - half, upperCentre + half };
             return Rect.MinMaxRect(
                 corners.Min(corner => corner.x),
                 corners.Min(corner => corner.y),

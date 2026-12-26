@@ -69,15 +69,15 @@ namespace RyfylkiBuildingTools.InGame
 
         private static BuildPlan CreatePlan(PoleShape pole, Vector3 top, Quaternion rotation, float lowest, int count)
         {
-            var pieces = new List<PlannedPiece>();
-            var faces = new List<PreviewFace>();
+            List<PlannedPiece> pieces = new List<PlannedPiece>();
+            List<PreviewFace> faces = new List<PreviewFace>();
             Vector3 halfWidth = rotation * Vector3.right * (pole.Width * 0.5f);
             for (int i = 0; i < count; i++)
             {
                 float pieceTop = top.y - (i * pole.Length);
                 float pieceBottom = i == count - 1 ? Mathf.Max(lowest, pieceTop - pole.Length) : pieceTop - pole.Length;
                 pieces.Add(CreatePiece(pole, new Vector3(top.x, pieceTop, top.z), pieceBottom, rotation));
-                var foot = new Vector3(top.x, pieceBottom, top.z);
+                Vector3 foot = new Vector3(top.x, pieceBottom, top.z);
                 faces.AddRange(PreviewFaces.ForWall(foot - halfWidth, foot + halfWidth, pole.Width, pieceTop - pieceBottom));
             }
 
@@ -87,7 +87,7 @@ namespace RyfylkiBuildingTools.InGame
         private static PlannedPiece CreatePiece(PoleShape pole, Vector3 top, float bottom, Quaternion rotation)
         {
             float length = top.y - bottom;
-            var middleOfModel = new Vector3(pole.Axis.x, pole.Middle, pole.Axis.y);
+            Vector3 middleOfModel = new Vector3(pole.Axis.x, pole.Middle, pole.Axis.y);
             Vector3 position = new Vector3(top.x, bottom + (length * 0.5f), top.z) - (rotation * middleOfModel);
             bool isWhole = length > pole.Length - 0.01f;
             return new PlannedPiece(position, rotation, isWhole ? null : new[] { UpperPart(pole, length) }, CutView.Side);
@@ -100,7 +100,7 @@ namespace RyfylkiBuildingTools.InGame
             float top = pole.Middle + (length * 0.5f);
             float near = pole.Axis.y - pole.Width;
             float far = pole.Axis.y + pole.Width;
-            var polygon = new ConvexPolygon(
+            ConvexPolygon polygon = new ConvexPolygon(
                 new[] { new Vector2(bottom, near), new Vector2(top, near), new Vector2(top, far), new Vector2(bottom, far) },
                 new[] { EdgeKind.TileBorder, EdgeKind.TileBorder, EdgeKind.TileBorder, EdgeKind.RoomBoundary });
             return new TilePart(polygon, new Vector2((length - pole.Length) * 0.5f, 0f));
@@ -135,7 +135,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static List<(float Bottom, float Top)> FindPolesOnAxis(Vector3 axis, float top)
         {
-            var pieces = new List<Piece>();
+            List<Piece> pieces = new List<Piece>();
             Piece.GetAllPiecesInRadius(new Vector3(axis.x, top, axis.z), LongestFall, pieces);
             return pieces
                 .Where(piece => Mathf.Abs(piece.transform.position.x - axis.x) < 1f

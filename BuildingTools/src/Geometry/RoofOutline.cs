@@ -61,7 +61,7 @@ namespace RyfylkiBuildingTools.Geometry
         /// <summary>Moves every side outward. Returns null when a side would disappear.</summary>
         public RoofOutline MovedOutward(float distance)
         {
-            var moved = new RoofOutline(Corners.Select((corner, i) => corner - (InwardMoveOf(i) * distance)).ToList());
+            RoofOutline moved = new RoofOutline(Corners.Select((corner, i) => corner - (InwardMoveOf(i) * distance)).ToList());
             bool isPossible = Enumerable.Range(0, Count).All(side =>
                 Vector2.Dot(moved.EndOf(side) - moved.StartOf(side), EndOf(side) - StartOf(side)) > 0f);
             return isPossible ? moved : null;

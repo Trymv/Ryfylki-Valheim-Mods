@@ -20,7 +20,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         public static List<ConvexPolygon> Join(IEnumerable<ConvexPolygon> footprints)
         {
-            var separate = new List<ConvexPolygon>();
+            List<ConvexPolygon> separate = new List<ConvexPolygon>();
             foreach (ConvexPolygon footprint in footprints)
             {
                 separate.AddRange(separate.Aggregate(
@@ -34,8 +34,8 @@ namespace RyfylkiBuildingTools.Geometry
         private static ConvexPolygon WithEdgeKinds(ConvexPolygon polygon, List<ConvexPolygon> all)
         {
             List<ConvexPolygon> neighbours = all.FindAll(other => other != polygon && other.IsNear(polygon, LargestGap * 2f));
-            var points = new List<Vector2>();
-            var edgeKinds = new List<EdgeKind>();
+            List<Vector2> points = new List<Vector2>();
+            List<EdgeKind> edgeKinds = new List<EdgeKind>();
             for (int i = 0; i < polygon.Points.Count; i++)
             {
                 AddEdge(polygon.Points[i], polygon.PointAfter(i), neighbours, points, edgeKinds);
@@ -58,7 +58,7 @@ namespace RyfylkiBuildingTools.Geometry
                 .Append(length)
                 .OrderBy(distance => distance)
                 .ToList();
-            var outward = new Vector2(direction.y, -direction.x);
+            Vector2 outward = new Vector2(direction.y, -direction.x);
             EdgeKind? previousKind = null;
             float from = 0f;
             foreach (float to in stops)

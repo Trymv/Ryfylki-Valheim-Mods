@@ -145,7 +145,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>The room is planned level first, because the ground and the foundation follow it. Then it is tilted.</summary>
         private BuildPlan PlanAt(WallShape wall, bool isCircle, FloorFrame start, DrawnRectangle rectangle, Adjustment adjustment)
         {
-            var level = new FloorFrame(start.Origin, start.Rotation * adjustment.LevelRotation);
+            FloorFrame level = new FloorFrame(start.Origin, start.Rotation * adjustment.LevelRotation);
             BuildPlan plan = isCircle ? PlanCircle(wall, level, adjustment) : PlanRectangle(wall, level, rectangle, adjustment);
             return adjustment.IsLevel
                 ? plan
@@ -163,7 +163,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             Vector2 from = (Vector2)rectangle.From * wall.Length;
             Vector2 to = (Vector2)rectangle.To * wall.Length;
-            var corners = new List<Vector2> { from, new Vector2(to.x, from.y), to, new Vector2(from.x, to.y) };
+            List<Vector2> corners = new List<Vector2> { from, new Vector2(to.x, from.y), to, new Vector2(from.x, to.y) };
             return PlanWalls(wall, frame, corners, adjustment,
                 $"{to.x - from.x:0.#} x {to.y - from.y:0.#} m\nScroll: move the side you look at, Shift + scroll: faster, {MoveKey.Key}: move everything");
         }
@@ -183,11 +183,11 @@ namespace RyfylkiBuildingTools.InGame
         private BuildPlan PlanWalls(WallShape wall, FloorFrame frame, List<Vector2> boundary, Adjustment adjustment, string sizeText)
         {
             FloorFrame roomFrame = frame.AtHeight((_isSnapped ? frame.Origin.y : HighestGround(boundary, frame)) + adjustment.Height + _height);
-            var site = new BuildingSite(roomFrame.ToWorld(boundary[0]));
+            BuildingSite site = new BuildingSite(roomFrame.ToWorld(boundary[0]));
             List<CoursePiece> walls = WallCoursePlanner
                 .Plan(boundary, WallRowLayout.SettingsFor(wall, roomFrame.Origin.y, 0))
                 .FindAll(piece => !adjustment.IsLevel || !site.IsWallAt(roomFrame.ToWorld(piece.Centre), roomFrame.Rotation * WallRowLayout.ToWorldDirection(piece), wall.Height));
-            var foundation = new Foundation.FoundationRows(site, wall, roomFrame, 0);
+            Foundation.FoundationRows foundation = new Foundation.FoundationRows(site, wall, roomFrame, 0);
             if (BuildingToolsPlugin.Instance.HasFoundation.Value && adjustment.IsLevel)
             {
                 foundation.PlanBelow(settings => WallCoursePlanner.Plan(boundary, settings));

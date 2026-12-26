@@ -73,8 +73,8 @@ namespace RyfylkiBuildingTools.Geometry
             Vector2 inward = outline.InwardOf(side) * size;
 
             // Only the low edge itself keeps the overhang of the model. All other edges are cut.
-            var lowEdge = new[] { EdgeKind.TileBorder, EdgeKind.Internal, EdgeKind.Internal, EdgeKind.Internal };
-            var areas = new[]
+            EdgeKind[] lowEdge = new[] { EdgeKind.TileBorder, EdgeKind.Internal, EdgeKind.Internal, EdgeKind.Internal };
+            ConvexPolygon[] areas = new[]
             {
                 new ConvexPolygon(new[] { start, end, end + inward, start + inward }, lowEdge),
                 new ConvexPolygon(new[] { start - along, start, start + inward, start - along + inward }, new EdgeKind[4]),
@@ -95,7 +95,7 @@ namespace RyfylkiBuildingTools.Geometry
             List<EdgeKind> edgeKinds = Enumerable.Range(0, outline.Count)
                 .Select(edge => slopingSides.Contains(edge) ? EdgeKind.TileBorder : EdgeKind.RoomBoundary)
                 .ToList();
-            var area = new ConvexPolygon(outline.Corners, edgeKinds);
+            ConvexPolygon area = new ConvexPolygon(outline.Corners, edgeKinds);
             foreach (int other in slopingSides.Where(other => other != side))
             {
                 area = area == null ? null : PartWhereLower(outline, area, side, other);
@@ -152,7 +152,7 @@ namespace RyfylkiBuildingTools.Geometry
             }
 
             Vector2 pointOnLine = towardsSide * (limit / towardsSide.sqrMagnitude);
-            var lineDirection = new Vector2(towardsSide.y, -towardsSide.x);
+            Vector2 lineDirection = new Vector2(towardsSide.y, -towardsSide.x);
             return area.ClippedToLeftOf(pointOnLine, pointOnLine + lineDirection, EdgeKind.RoofSeam);
         }
 
@@ -172,8 +172,8 @@ namespace RyfylkiBuildingTools.Geometry
             Vector2 far = outline.InwardOf(side) * SizeOf(outline);
             int nextSide = (side + 1) % outline.Count;
             int previousSide = outline.SideBefore(side);
-            var points = new List<Vector2>();
-            var edgeKinds = new List<EdgeKind>();
+            List<Vector2> points = new List<Vector2>();
+            List<EdgeKind> edgeKinds = new List<EdgeKind>();
             (Vector2 Point, EdgeKind Kind)? before = Extension(
                 side, slopingSides.Contains(previousSide), outline.StartOf(previousSide), valleyEnds);
             (Vector2 Point, EdgeKind Kind)? after = Extension(

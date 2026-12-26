@@ -41,7 +41,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>The closest snap point of what is built already, or null.</summary>
         public static Vector3? ClosestTo(Vector3 point)
         {
-            var snapPoints = new List<Transform>();
+            List<Transform> snapPoints = new List<Transform>();
             Piece.GetSnapPoints(point, LongestSnap, snapPoints, new List<Piece>());
             return snapPoints.Select(snapPoint => snapPoint.position)
                 .Where(position => Vector3.Distance(position, point) < LongestSnap)

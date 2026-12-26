@@ -55,7 +55,7 @@ namespace RyfylkiBuildingTools.InGame
             float half = wall.Length * 0.5f;
             EdgeKind startEdge = piece.From > -half + 0.01f ? EdgeKind.RoomBoundary : EdgeKind.TileBorder;
             EdgeKind endEdge = piece.To < half - 0.01f ? EdgeKind.RoomBoundary : EdgeKind.TileBorder;
-            var polygon = new ConvexPolygon(
+            ConvexPolygon polygon = new ConvexPolygon(
                 new[] { from - across, to - across, to + across, from + across },
                 new[] { EdgeKind.TileBorder, endEdge, EdgeKind.TileBorder, startEdge });
             return new TilePart(polygon, along * (-(piece.From + piece.To) * 0.5f));

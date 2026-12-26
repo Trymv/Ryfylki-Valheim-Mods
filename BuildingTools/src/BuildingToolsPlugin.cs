@@ -162,7 +162,7 @@ namespace RyfylkiBuildingTools
                 settingsVersion.Value = CurrentSettingsVersion;
             }
 
-            var runner = new BuildRunner();
+            BuildRunner runner = new BuildRunner();
             Filling = new FillController(this, runner);
             Hammer = new HammerController(this, runner);
             Hoe = new HoeController(this);

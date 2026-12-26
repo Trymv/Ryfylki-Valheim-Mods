@@ -92,14 +92,14 @@ namespace RyfylkiBuildingTools.Geometry
         /// <summary>A row on one straight wall with two loose ends.</summary>
         public static List<CoursePiece> PlanOpen(WallSegment wall, CourseSettings settings)
         {
-            var path = new WallPath(new[] { wall.Start, wall.End });
+            WallPath path = new WallPath(new[] { wall.Start, wall.End });
             return CreatePieces(path, CutsBetween(0f, path.Length, settings.Shift, settings.PieceLength), settings.PieceLength);
         }
 
         private static List<CoursePiece> PlanRound(IReadOnlyList<Vector2> boundary, CourseSettings settings)
         {
             float length = PathBetween(boundary, 0, 0).Length;
-            var twoRounds = new WallPath(boundary.Concat(boundary).Append(boundary[0]).ToList());
+            WallPath twoRounds = new WallPath(boundary.Concat(boundary).Append(boundary[0]).ToList());
             int wholeCount = Mathf.Max(1, Mathf.RoundToInt(length / settings.PieceLength));
             float step = length / wholeCount;
             float shift = Mathf.Repeat(settings.Shift, settings.PieceLength);
@@ -119,7 +119,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         private static WallPath PathBetween(IReadOnlyList<Vector2> boundary, int firstCorner, int lastCorner)
         {
-            var points = new List<Vector2> { boundary[firstCorner] };
+            List<Vector2> points = new List<Vector2> { boundary[firstCorner] };
             int corner = firstCorner;
             do
             {
@@ -160,7 +160,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         private static List<float> CutsBetween(float from, float to, float joint, float pieceLength)
         {
-            var cuts = new List<float> { from };
+            List<float> cuts = new List<float> { from };
             float next = from + Mathf.Repeat(joint - from, pieceLength);
             next = next - from < WholePieceTolerance ? next + pieceLength : next;
             while (next < to - WholePieceTolerance)
@@ -192,7 +192,7 @@ namespace RyfylkiBuildingTools.Geometry
         private static List<CoursePiece> CreatePieces(WallPath path, List<float> cuts, float pieceLength)
         {
             float half = pieceLength * 0.5f;
-            var pieces = new List<CoursePiece>();
+            List<CoursePiece> pieces = new List<CoursePiece>();
             for (int i = 1; i < cuts.Count; i++)
             {
                 float length = cuts[i] - cuts[i - 1];

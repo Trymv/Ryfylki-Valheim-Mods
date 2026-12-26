@@ -82,7 +82,7 @@ namespace RyfylkiBuildingTools.Geometry
             int lastColumn = Mathf.FloorToInt((boundary.Max(point => point.x) - _tileRect.xMin) / _tileRect.width);
             int firstRow = Mathf.FloorToInt((boundary.Min(point => point.y) - _tileRect.yMin) / _tileRect.height);
             int lastRow = Mathf.FloorToInt((boundary.Max(point => point.y) - _tileRect.yMin) / _tileRect.height);
-            var tiles = new List<PlannedTile>();
+            List<PlannedTile> tiles = new List<PlannedTile>();
             for (int column = firstColumn; column <= lastColumn; column++)
             {
                 for (int row = firstRow; row <= lastRow; row++)
@@ -104,7 +104,7 @@ namespace RyfylkiBuildingTools.Geometry
             List<ConvexPolygon> roomTriangles,
             List<ConvexPolygon> blockedAreas)
         {
-            var modelOffset = new Vector2(column * _tileRect.width, row * _tileRect.height);
+            Vector2 modelOffset = new Vector2(column * _tileRect.width, row * _tileRect.height);
             float modelHeight = Vector2.Dot(_slope, modelOffset);
             ConvexPolygon wholeTile = ConvexPolygon.Rectangle(
                 _tileRect.min + modelOffset, _tileRect.max + modelOffset, EdgeKind.TileBorder);
@@ -159,7 +159,7 @@ namespace RyfylkiBuildingTools.Geometry
         private List<PlannedTile> MergeSplinters(List<PlannedTile> tiles)
         {
             float splinterArea = TileArea * SplinterShare;
-            var remainingTiles = new List<PlannedTile>(tiles);
+            List<PlannedTile> remainingTiles = new List<PlannedTile>(tiles);
             foreach (PlannedTile splinter in tiles.Where(tile => tile.Area < splinterArea).OrderBy(tile => tile.Area).ToList())
             {
                 PlannedTile host = splinter.Area < splinterArea ? FindHost(splinter, remainingTiles) : null;

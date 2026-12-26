@@ -63,7 +63,7 @@ namespace RyfylkiBuildingTools.InGame
                 return PieceShape.Other;
             }
 
-            var source = new PieceShapeSource
+            PieceShapeSource source = new PieceShapeSource
             {
                 SnapPoints = prefab.transform.Cast<Transform>()
                     .Where(child => child.CompareTag(SnapPointTag))

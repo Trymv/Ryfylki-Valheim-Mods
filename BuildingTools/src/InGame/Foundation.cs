@@ -15,7 +15,7 @@ namespace RyfylkiBuildingTools.InGame
         public static BuildPlan Plan(FillRequest request)
         {
             WallShape wall = request.HeldShape.Wall;
-            var site = new BuildingSite(request.HeldPiece.position);
+            BuildingSite site = new BuildingSite(request.HeldPiece.position);
             StandingWall targetWall = site.TargetWall(request);
             if (targetWall == null)
             {
@@ -23,10 +23,10 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             StandingWall lowest = site.LowestOfStack(targetWall);
-            var frame = new FloorFrame(new Vector3(lowest.Middle.x, lowest.Bottom, lowest.Middle.z), Quaternion.identity);
+            FloorFrame frame = new FloorFrame(new Vector3(lowest.Middle.x, lowest.Bottom, lowest.Middle.z), Quaternion.identity);
             List<StandingWall> row = site.Walls.Where(other => Mathf.Abs(other.Bottom - lowest.Bottom) <= SameHeightTolerance).ToList();
             WalledRoom room = RoomSearch.Find(request, row, frame, lowest);
-            var rows = new FoundationRows(site, wall, frame, request.ScrollSteps);
+            FoundationRows rows = new FoundationRows(site, wall, frame, request.ScrollSteps);
             List<CoursePiece> CreateRow(CourseSettings settings) => room != null
                 ? WallCoursePlanner.Plan(room.Boundary, settings)
                 : ConnectedRuns(row, lowest, frame).SelectMany(run => WallCoursePlanner.PlanOpen(run, settings)).ToList();

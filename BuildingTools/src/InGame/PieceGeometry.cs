@@ -65,7 +65,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static MeshData InPieceCoordinates(MeshData source)
         {
-            var model = new MeshData();
+            MeshData model = new MeshData();
             model.Submeshes.AddRange(source.Submeshes);
             model.Vertices.AddRange(source.Vertices.Select(vertex =>
             {
@@ -77,7 +77,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static MeshData BoxModel(Bounds bounds, Matrix4x4 toPiece)
         {
-            var model = new MeshData();
+            MeshData model = new MeshData();
             model.Vertices.AddRange(CornersOf(bounds).Select(corner =>
             {
                 Vector3 position = toPiece.MultiplyPoint3x4(corner);
@@ -134,7 +134,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static Bounds Transformed(Bounds bounds, Matrix4x4 matrix)
         {
-            var result = new Bounds(matrix.MultiplyPoint3x4(bounds.center), Vector3.zero);
+            Bounds result = new Bounds(matrix.MultiplyPoint3x4(bounds.center), Vector3.zero);
             foreach (Vector3 corner in CornersOf(bounds))
             {
                 result.Encapsulate(matrix.MultiplyPoint3x4(corner));

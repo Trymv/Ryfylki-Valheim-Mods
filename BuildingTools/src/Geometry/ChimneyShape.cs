@@ -46,7 +46,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         public List<Rect> HolesIn(float sideLength, bool hasFireOpening)
         {
-            var holes = new List<Rect> { Rect.MinMaxRect(-FarAbove, _height, sideLength + FarAbove, _height + FarAbove) };
+            List<Rect> holes = new List<Rect> { Rect.MinMaxRect(-FarAbove, _height, sideLength + FarAbove, _height + FarAbove) };
             float openLength = sideLength - (2f * _post);
             if (hasFireOpening && FireOpeningHeight > 0f)
             {

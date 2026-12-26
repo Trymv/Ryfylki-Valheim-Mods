@@ -501,7 +501,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             GameObject heldPiece = HeldPieceField(player);
             Piece target = player.GetHoveringPiece();
-            var request = new FillRequest
+            FillRequest request = new FillRequest
             {
                 Player = player,
                 HeldPiece = heldPiece.transform,

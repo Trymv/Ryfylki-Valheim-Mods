@@ -70,7 +70,7 @@ namespace RyfylkiBuildingTools.InGame
             Matrix4x4 normalMatrix = GUI.matrix;
             float scale = Screen.height / DesignHeight;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            var area = new Rect(((Screen.width / scale) - WindowWidth) * 0.5f, (DesignHeight - WindowHeight) * 0.5f, WindowWidth, WindowHeight);
+            Rect area = new Rect(((Screen.width / scale) - WindowWidth) * 0.5f, (DesignHeight - WindowHeight) * 0.5f, WindowWidth, WindowHeight);
             GuiPainter.Fill(area, new Color(0.08f, 0.07f, 0.06f, 0.96f));
             GUI.Window(WindowId, area, _ => DrawContent(), BuildingToolsPlugin.PluginName);
             GUI.matrix = normalMatrix;
@@ -192,11 +192,11 @@ namespace RyfylkiBuildingTools.InGame
 
                     break;
                 case int number:
-                    var wholeRange = (AcceptableValueRange<int>)entry.Description.AcceptableValues;
+                    AcceptableValueRange<int> wholeRange = (AcceptableValueRange<int>)entry.Description.AcceptableValues;
                     DrawSlider(number, wholeRange.MinValue, wholeRange.MaxValue, 1f, chosen => entry.BoxedValue = Mathf.RoundToInt(chosen));
                     break;
                 case float number:
-                    var range = (AcceptableValueRange<float>)entry.Description.AcceptableValues;
+                    AcceptableValueRange<float> range = (AcceptableValueRange<float>)entry.Description.AcceptableValues;
                     DrawSlider(number, range.MinValue, range.MaxValue, 0.05f, chosen => entry.BoxedValue = chosen);
                     break;
                 case Enum choice:
@@ -242,7 +242,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static GUIStyle ColoredButton(bool isOn)
         {
-            var style = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
+            GUIStyle style = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
             Color color = isOn ? new Color(0.5f, 1f, 0.5f) : new Color(1f, 0.55f, 0.5f);
             style.normal.textColor = color;
             style.hover.textColor = color;

@@ -90,7 +90,7 @@ namespace RyfylkiBuildingTools.InGame
             Vector3 target = snapPoint ?? (corner.HasValue
                 ? BuildingToolsPlugin.Instance.Grid.Snapped(Player.m_localPlayer, hit.Value.point)
                 : hit.Value.point);
-            var level = new FloorFrame(target - (levelRotation * held), levelRotation);
+            FloorFrame level = new FloorFrame(target - (levelRotation * held), levelRotation);
             if (!snapPoint.HasValue)
             {
                 level = level.AtHeight(target.y);
@@ -100,7 +100,7 @@ namespace RyfylkiBuildingTools.InGame
             // Turned around the corner that is held, so that it stays in its place.
             Vector3 pivot = level.Origin + (levelRotation * held) + (Vector3.up * (height + adjustment.Height));
             Quaternion rotation = turn * adjustment.Rotation;
-            var frame = new FloorFrame(pivot - (rotation * held), rotation);
+            FloorFrame frame = new FloorFrame(pivot - (rotation * held), rotation);
             List<PlannedPiece> pieces = _copy.Pieces.Select(piece => new PlannedPiece(
                 frame.Origin + (frame.Rotation * piece.Position), frame.Rotation * piece.Rotation, piece.SavedShape)
             {
@@ -128,7 +128,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static IEnumerable<Vector3> SnapPointsOf(Piece prefab)
         {
-            var snapPoints = new List<Transform>();
+            List<Transform> snapPoints = new List<Transform>();
             prefab.GetSnapPoints(snapPoints);
             return snapPoints.Select(snapPoint => snapPoint.localPosition);
         }

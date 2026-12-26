@@ -11,8 +11,8 @@ namespace RyfylkiBuildingTools.Geometry
 
         public static List<WallSegment> Join(IEnumerable<WallSegment> walls, float joinDistance)
         {
-            var remaining = new List<WallSegment>(walls);
-            var runs = new List<WallSegment>();
+            List<WallSegment> remaining = new List<WallSegment>(walls);
+            List<WallSegment> runs = new List<WallSegment>();
             while (remaining.Count > 0)
             {
                 WallSegment run = remaining[0];
@@ -34,7 +34,7 @@ namespace RyfylkiBuildingTools.Geometry
         /// <summary>All walls that are connected to the first one, also around corners.</summary>
         public static List<int> FindConnected(IReadOnlyList<WallSegment> walls, int first, float joinDistance)
         {
-            var found = new List<int> { first };
+            List<int> found = new List<int> { first };
             for (int i = 0; i < found.Count; i++)
             {
                 WallSegment current = walls[found[i]];

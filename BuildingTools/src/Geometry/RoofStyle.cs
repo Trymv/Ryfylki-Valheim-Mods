@@ -61,7 +61,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         private static List<int> ChooseEnds(RoofOutline outline, List<int> possibleEnds, int firstEnd)
         {
-            var ends = new List<int> { firstEnd };
+            List<int> ends = new List<int> { firstEnd };
             foreach (int candidate in possibleEnds)
             {
                 bool isFree = !ends.Exists(end => end == candidate

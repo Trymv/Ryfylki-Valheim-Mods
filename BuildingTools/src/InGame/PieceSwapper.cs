@@ -67,7 +67,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>The whole floor of a room. Null for a floor that is not level.</summary>
         public static List<Piece> ConnectedFloors(Piece target)
         {
-            var site = new BuildingSite(target.transform.position);
+            BuildingSite site = new BuildingSite(target.transform.position);
             float height = WalkingHeight(target);
             List<Piece> floors = site.Pieces
                 .Where(piece => PieceShapeCatalog.ShapeOf(piece.gameObject).Floor != null)
@@ -141,7 +141,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static IReadOnlyList<SurfaceEdge> EdgesOfFloor(Piece piece)
         {
-            var frame = new FloorFrame(new Vector3(piece.transform.position.x, WalkingHeight(piece), piece.transform.position.z), Quaternion.identity);
+            FloorFrame frame = new FloorFrame(new Vector3(piece.transform.position.x, WalkingHeight(piece), piece.transform.position.z), Quaternion.identity);
             return FootprintsOf(piece, frame)
                 .SelectMany(polygon => EdgesOf(polygon.Points.Select(point => frame.ToWorld(point)).ToList()))
                 .ToList();
@@ -180,8 +180,8 @@ namespace RyfylkiBuildingTools.InGame
         private static PlannedPiece WithNewModel(RoofSurface old, RoofShape newRoof)
         {
             Transform transform = old.Piece.transform;
-            var newUphill = new Vector3(newRoof.Uphill.x, 0f, newRoof.Uphill.y);
-            var oldUphill = new Vector3(old.Shape.Uphill.x, 0f, old.Shape.Uphill.y);
+            Vector3 newUphill = new Vector3(newRoof.Uphill.x, 0f, newRoof.Uphill.y);
+            Vector3 oldUphill = new Vector3(old.Shape.Uphill.x, 0f, old.Shape.Uphill.y);
             Quaternion turn = Quaternion.Euler(0f, Vector3.SignedAngle(newUphill, oldUphill, Vector3.up), 0f);
             Vector3 shift = old.Shape.LowerEdge - (turn * newRoof.LowerEdge);
             CutPiece cutPiece = old.Piece.GetComponent<CutPiece>();

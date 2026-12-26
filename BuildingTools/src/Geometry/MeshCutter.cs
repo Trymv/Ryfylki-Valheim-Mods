@@ -51,7 +51,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         public static MeshData Cut(MeshData source, IEnumerable<TilePart> parts)
         {
-            var result = new MeshData { PieceToMesh = source.PieceToMesh };
+            MeshData result = new MeshData { PieceToMesh = source.PieceToMesh };
             result.Submeshes.AddRange(source.Submeshes.Select(_ => new List<int>()));
             if (source.Vertices.Count == 0)
             {
@@ -71,7 +71,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         private static List<MeshVertex> MoveModel(MeshData source, TilePart part)
         {
-            var pieceOffset = new Vector3(part.ModelOffset.x, part.ModelHeight, part.ModelOffset.y);
+            Vector3 pieceOffset = new Vector3(part.ModelOffset.x, part.ModelHeight, part.ModelOffset.y);
             Vector3 meshOffset = source.PieceToMesh.MultiplyVector(pieceOffset);
             return source.Vertices.ConvertAll(vertex =>
             {
@@ -87,13 +87,13 @@ namespace RyfylkiBuildingTools.Geometry
             ConvexPolygon polygon,
             MeshData result)
         {
-            var newIndexes = new Dictionary<int, int>();
+            Dictionary<int, int> newIndexes = new Dictionary<int, int>();
             for (int submesh = 0; submesh < source.Submeshes.Count; submesh++)
             {
                 List<int> indexes = source.Submeshes[submesh];
                 for (int i = 0; i + 2 < indexes.Count; i += 3)
                 {
-                    var corners = new[] { indexes[i], indexes[i + 1], indexes[i + 2] };
+                    int[] corners = new[] { indexes[i], indexes[i + 1], indexes[i + 2] };
                     AddCutTriangle(corners, vertices, polygon, newIndexes, result, result.Submeshes[submesh]);
                 }
             }
@@ -144,7 +144,7 @@ namespace RyfylkiBuildingTools.Geometry
             }
 
             isUncut = false;
-            var clipped = new List<MeshVertex>(outline.Count + 1);
+            List<MeshVertex> clipped = new List<MeshVertex>(outline.Count + 1);
             for (int i = 0; i < outline.Count; i++)
             {
                 int next = (i + 1) % outline.Count;
@@ -230,7 +230,7 @@ namespace RyfylkiBuildingTools.Geometry
                 .Select(vertex => new Vector2(Vector2.Dot(SeenFromAbove(vertex) - start, direction), vertex.PiecePosition.y)));
             MeshVertex reference = verticesOnCut[0];
             Vector3 along = new Vector3(direction.x, 0f, direction.y);
-            var outward = new Vector3(direction.y, 0f, -direction.x);
+            Vector3 outward = new Vector3(direction.y, 0f, -direction.x);
             Vector4 tangent = result.PieceToMesh.MultiplyVector(along).normalized;
             tangent.w = -1f;
 

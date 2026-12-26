@@ -21,7 +21,7 @@ namespace RyfylkiBuildingTools.InGame
         public static BuildPlan Plan(FillRequest request)
         {
             WallShape wall = request.HeldShape.Wall;
-            var site = new BuildingSite(request.TargetPiece.transform.position);
+            BuildingSite site = new BuildingSite(request.TargetPiece.transform.position);
             StandingWall target = site.TargetWall(request);
             if (target == null || !target.IsRectangular)
             {
@@ -34,7 +34,7 @@ namespace RyfylkiBuildingTools.InGame
                 return BuildPlan.Refused($"This wall is {target.Shape.Height:0.##} m high, and the new one is {wall.Height:0.##} m. They do not fit together.");
             }
 
-            var frame = new FloorFrame(new Vector3(target.Middle.x, target.Bottom, target.Middle.z), Quaternion.identity);
+            FloorFrame frame = new FloorFrame(new Vector3(target.Middle.x, target.Bottom, target.Middle.z), Quaternion.identity);
             WalledRoom room = RoomSearch.Find(request, WallsBetween(site, target.Bottom, target.Top), frame, target);
             List<WallSegment> lines = room != null
                 ? SidesOf(room.Boundary)
@@ -59,7 +59,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>All walls, doors and windows of one storey around the room of the wall the player looks at.</summary>
         public static List<Piece> WholeRow(FillRequest request)
         {
-            var site = new BuildingSite(request.TargetPiece.transform.position);
+            BuildingSite site = new BuildingSite(request.TargetPiece.transform.position);
             StandingWall target = site.TargetWall(request);
             if (target == null)
             {
@@ -67,7 +67,7 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             float middle = (target.Bottom + target.Top) * 0.5f;
-            var frame = new FloorFrame(new Vector3(target.Middle.x, target.Bottom, target.Middle.z), Quaternion.identity);
+            FloorFrame frame = new FloorFrame(new Vector3(target.Middle.x, target.Bottom, target.Middle.z), Quaternion.identity);
             List<StandingWall> row = site.Walls.Where(wall => wall.Bottom < middle && wall.Top > middle).ToList();
             WalledRoom room = RoomSearch.Find(request, row, frame, target);
             List<WallSegment> lines = room != null ? SidesOf(room.Boundary) : Foundation.ConnectedRuns(row, target, frame);
@@ -85,8 +85,8 @@ namespace RyfylkiBuildingTools.InGame
         {
             WallShape wall = request.HeldShape.Wall;
             int newRowCount = Mathf.RoundToInt((old.Max(standing => standing.Top) - frame.Origin.y) / wall.Height);
-            var pieces = new List<PlannedPiece>();
-            var faces = new List<PreviewFace>();
+            List<PlannedPiece> pieces = new List<PlannedPiece>();
+            List<PreviewFace> faces = new List<PreviewFace>();
             for (int i = 0; i < newRowCount; i++)
             {
                 float bottom = frame.Origin.y + (i * wall.Height);
@@ -180,7 +180,7 @@ namespace RyfylkiBuildingTools.InGame
         private static IEnumerable<CoursePiece> WithoutStaying(CoursePiece piece, List<StandingWall> staying, FloorFrame frame)
         {
             Vector2 half = piece.Direction * (piece.Length * 0.5f);
-            var line = new WallSegment(piece.Centre - half, piece.Centre + half);
+            WallSegment line = new WallSegment(piece.Centre - half, piece.Centre + half);
             IEnumerable<CoursePiece> rest = new[] { piece };
             foreach (WallSegment wall in staying.Select(standing => standing.ToSegment(frame)).Where(wall => IsBeside(wall, line)))
             {

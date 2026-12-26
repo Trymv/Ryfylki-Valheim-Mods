@@ -17,7 +17,7 @@ namespace RyfylkiBuildingTools.Geometry
 
         public static List<ConvexPolygon> Triangulate(IReadOnlyList<Vector2> boundary, EdgeKind boundaryKind)
         {
-            var triangles = new List<ConvexPolygon>();
+            List<ConvexPolygon> triangles = new List<ConvexPolygon>();
             List<Corner> corners = boundary
                 .Select(position => new Corner { Position = position, EdgeToNext = boundaryKind })
                 .ToList();
@@ -65,7 +65,7 @@ namespace RyfylkiBuildingTools.Geometry
                 EdgeKind closingEdge = corners.Count == 3
                     ? corners[(earIndex + 1) % corners.Count].EdgeToNext
                     : EdgeKind.Internal;
-                var edgeKinds = new[] { previous.EdgeToNext, corners[earIndex].EdgeToNext, closingEdge };
+                EdgeKind[] edgeKinds = new[] { previous.EdgeToNext, corners[earIndex].EdgeToNext, closingEdge };
                 triangles.Add(new ConvexPolygon(ear, edgeKinds));
                 previous.EdgeToNext = EdgeKind.Internal;
             }

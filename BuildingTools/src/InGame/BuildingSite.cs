@@ -105,7 +105,7 @@ namespace RyfylkiBuildingTools.InGame
 
         public BuildingSite(Vector3 centre)
         {
-            var pieces = new List<Piece>();
+            List<Piece> pieces = new List<Piece>();
             Piece.GetAllPiecesInRadius(centre, SearchRadius, pieces);
 
             // Pieces that were just removed stay in the list of the game until the end of the frame.

@@ -45,7 +45,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             try
             {
-                using (var scene = new SupportScene())
+                using (SupportScene scene = new SupportScene())
                 {
                     List<SolidPiece> solids = pieces
                         .Where(planned => SupportReader.MaterialOf(planned.Piece ?? heldPiece).HasValue)
@@ -66,11 +66,11 @@ namespace RyfylkiBuildingTools.InGame
         public SolidPiece Add(PlannedPiece planned, Piece prefab, int layer)
         {
             WearNTear wear = prefab.GetComponent<WearNTear>();
-            var root = new GameObject("planned");
+            GameObject root = new GameObject("planned");
             SceneManager.MoveGameObjectToScene(root, _scene);
             _objects.Add(root);
             root.transform.SetPositionAndRotation(planned.Position, planned.Rotation);
-            var piece = new SolidPiece(planned, SupportReader.MaterialOf(prefab).Value, planned.Position + (planned.Rotation * wear.m_comOffset), wear.m_forceCorrectCOMCalculation);
+            SolidPiece piece = new SolidPiece(planned, SupportReader.MaterialOf(prefab).Value, planned.Position + (planned.Rotation * wear.m_comOffset), wear.m_forceCorrectCOMCalculation);
             if (planned.SavedShape == null)
             {
                 AddWholeColliders(piece, prefab, root, layer);
@@ -87,7 +87,7 @@ namespace RyfylkiBuildingTools.InGame
         public SupportNetwork CreateNetwork(IReadOnlyList<SolidPiece> solids, int layer)
         {
             FinishAdding(solids);
-            var numbers = new Dictionary<SolidPiece, int>();
+            Dictionary<SolidPiece, int> numbers = new Dictionary<SolidPiece, int>();
             for (int i = 0; i < solids.Count; i++)
             {
                 numbers.Add(solids[i], i);
@@ -95,7 +95,7 @@ namespace RyfylkiBuildingTools.InGame
 
             List<SupportNode> nodes = solids.Select(solid =>
             {
-                var node = new SupportNode(solid.Material);
+                SupportNode node = new SupportNode(solid.Material);
                 AddStandingContacts(solid, node);
                 node.Contacts.AddRange(FindPlannedContacts(solid, layer)
                     .Select(contact => SupportContact.WithPiece(numbers[contact.Other], contact.Towards, contact.Distance)));
@@ -129,7 +129,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>The planned pieces that this one touches, with the place where they do.</summary>
         public IEnumerable<(SolidPiece Other, Vector3 Towards, float Distance)> FindPlannedContacts(SolidPiece piece, int layer)
         {
-            var contacts = new List<(SolidPiece, Vector3, float)>();
+            List<(SolidPiece, Vector3, float)> contacts = new List<(SolidPiece, Vector3, float)>();
             foreach ((Vector3 centre, Vector3 half, Quaternion rotation) in piece.Boxes)
             {
                 int count = _physics.OverlapBox(centre, half, Neighbours, rotation, 1 << layer, QueryTriggerInteraction.Ignore);
@@ -202,7 +202,7 @@ namespace RyfylkiBuildingTools.InGame
         private static Vector3 ContactPoint(Vector3 centre, Vector3 otherCentre, Collider other)
         {
             const float LongestDrop = 10f;
-            var mesh = other as MeshCollider;
+            MeshCollider mesh = other as MeshCollider;
             if (mesh == null || mesh.convex)
             {
                 return other.ClosestPoint(centre);
@@ -216,7 +216,7 @@ namespace RyfylkiBuildingTools.InGame
             foreach (Collider source in PieceGeometry.SolidColliders(prefab.gameObject).Where(source => IsActive(source, prefab)))
             {
                 Transform original = source.transform;
-                var child = new GameObject("solid") { layer = layer };
+                GameObject child = new GameObject("solid") { layer = layer };
                 child.transform.SetParent(root.transform, false);
                 child.transform.localPosition = prefab.transform.InverseTransformPoint(original.position);
                 child.transform.localRotation = Quaternion.Inverse(prefab.transform.rotation) * original.rotation;
@@ -288,7 +288,7 @@ namespace RyfylkiBuildingTools.InGame
                 _cutMeshes.Add(key, meshes);
             }
 
-            var child = new GameObject("solid") { layer = layer };
+            GameObject child = new GameObject("solid") { layer = layer };
             child.transform.SetParent(root.transform, false);
             child.transform.localRotation = Quaternion.Inverse(CutPiece.PieceToPlan(view));
             foreach (Mesh mesh in meshes)

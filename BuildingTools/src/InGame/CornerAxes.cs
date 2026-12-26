@@ -81,7 +81,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private Transform CreateArrow(Material material)
         {
-            var arrow = new GameObject("Arrow");
+            GameObject arrow = new GameObject("Arrow");
             arrow.transform.SetParent(_axes.transform, false);
             arrow.AddComponent<MeshFilter>().sharedMesh = _arrowMesh;
             MeshRenderer renderer = arrow.AddComponent<MeshRenderer>();
@@ -95,7 +95,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             // Unity's own shader for simple lines, and the only one here that can ignore what is in front.
             Shader shader = Shader.Find("Hidden/Internal-Colored");
-            var material = new Material(shader != null ? shader : Shader.Find("Sprites/Default")) { color = color, renderQueue = QueueAfterPreviews };
+            Material material = new Material(shader != null ? shader : Shader.Find("Sprites/Default")) { color = color, renderQueue = QueueAfterPreviews };
             material.SetInt("_ZTest", (int)CompareFunction.Always);
             material.SetInt("_ZWrite", 0);
             material.SetInt("_Cull", (int)CullMode.Off);
@@ -107,21 +107,21 @@ namespace RyfylkiBuildingTools.InGame
         {
             const float HeadStart = 0.7f;
             const float HeadWidth = 1.5f;
-            var corners = new[] { new Vector3(-0.5f, -0.5f), new Vector3(0.5f, -0.5f), new Vector3(0.5f, 0.5f), new Vector3(-0.5f, 0.5f) };
+            Vector3[] corners = new[] { new Vector3(-0.5f, -0.5f), new Vector3(0.5f, -0.5f), new Vector3(0.5f, 0.5f), new Vector3(-0.5f, 0.5f) };
             List<Vector3> vertices = corners
                 .Concat(corners.Select(corner => corner + (Vector3.forward * HeadStart)))
                 .Concat(corners.Select(corner => (corner * (2f * HeadWidth)) + (Vector3.forward * HeadStart)))
                 .Append(Vector3.forward)
                 .ToList();
             const int Tip = 12;
-            var triangles = new List<int> { 0, 1, 2, 0, 2, 3, 8, 9, 10, 8, 10, 11 };
+            List<int> triangles = new List<int> { 0, 1, 2, 0, 2, 3, 8, 9, 10, 8, 10, 11 };
             for (int i = 0; i < corners.Length; i++)
             {
                 int next = (i + 1) % corners.Length;
                 triangles.AddRange(new[] { i, next, next + 4, i, next + 4, i + 4, i + 8, next + 8, Tip });
             }
 
-            var mesh = new Mesh { name = "RyfylkiBuildingTools_Arrow" };
+            Mesh mesh = new Mesh { name = "RyfylkiBuildingTools_Arrow" };
             mesh.SetVertices(vertices);
             mesh.SetColors(vertices.ConvertAll(_ => Color.white));
             mesh.SetTriangles(triangles, 0);

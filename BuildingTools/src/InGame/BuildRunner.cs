@@ -55,7 +55,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <param name="paidByGame">The game takes the materials for one of these itself. Null when it does not.</param>
         public void Build(Player player, BuildPlan plan, Piece paidByGame)
         {
-            var job = new BuildJob
+            BuildJob job = new BuildJob
             {
                 Pieces = plan.Pieces,
                 ReplacedPieces = FromStrongToWeak(plan.ReplacedPieces).Select(piece => new ReplacedPiece(piece)).ToList(),
@@ -112,7 +112,7 @@ namespace RyfylkiBuildingTools.InGame
 
             List<int> remaining = Enumerable.Range(0, job.BuiltPieceIds.Count).Where(i => Exists(job.BuiltPieceIds[i])).ToList();
             List<ZDOID> remainingIds = remaining.ConvertAll(i => job.BuiltPieceIds[i]);
-            var balance = new MaterialBalance();
+            MaterialBalance balance = new MaterialBalance();
             foreach (PlannedPiece planned in remaining.Select(i => job.Pieces[i]).Where(planned => planned.IsPaid))
             {
                 balance.AddPieces(planned.Piece, -1);
@@ -196,7 +196,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static MaterialBalance CostOf(Player player, IReadOnlyList<PlannedPiece> pieces)
         {
-            var balance = new MaterialBalance();
+            MaterialBalance balance = new MaterialBalance();
             foreach (IGrouping<Piece, PlannedPiece> group in pieces.GroupBy(planned => planned.Piece))
             {
                 bool isPaid = !MaterialBalance.IsFree(player, group.Key);
@@ -212,7 +212,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static MaterialBalance RecoveredFrom(Player player, IEnumerable<ReplacedPiece> replacedPieces)
         {
-            var balance = new MaterialBalance();
+            MaterialBalance balance = new MaterialBalance();
             foreach (ReplacedPiece replaced in replacedPieces.Where(old => !MaterialBalance.IsFree(player, old.Placement.Piece)))
             {
                 balance.AddRemoval(replaced);

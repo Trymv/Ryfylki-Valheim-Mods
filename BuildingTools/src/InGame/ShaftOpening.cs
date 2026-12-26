@@ -71,7 +71,7 @@ namespace RyfylkiBuildingTools.InGame
             if (rest.Count > 0)
             {
                 RoofShape roof = PieceShapeCatalog.ShapeOf(piece.gameObject).Roof;
-                var tile = new PlannedTile(rest, false, roof == null ? Vector2.zero : roof.Uphill * roof.Steepness);
+                PlannedTile tile = new PlannedTile(rest, false, roof == null ? Vector2.zero : roof.Uphill * roof.Steepness);
                 Vector3 centre = new Vector3(tile.Position.x, tile.Height, tile.Position.y);
                 _rests.Add(new PlannedPiece(piece.transform.TransformPoint(centre), piece.transform.rotation, tile.PartsRelativeToPosition())
                 {
