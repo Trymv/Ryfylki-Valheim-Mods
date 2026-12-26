@@ -81,6 +81,13 @@ namespace RyfylkiBuildingTools.InGame
         }
     }
 
+    /// <summary>The camera would zoom while the player scrolls in the settings.</summary>
+    [HarmonyPatch(typeof(ZInput), "Internal_GetMouseScrollWheel")]
+    internal static class KeepWheelFromGamePatch
+    {
+        private static void Postfix(ref float __result) => __result = BuildingToolsPlugin.Instance.Settings.IsBlockingInput ? 0f : __result;
+    }
+
     /// <summary>
     /// The game frees the mouse and ignores the keys while its own text window is open, so the settings menu
     /// pretends to be one.

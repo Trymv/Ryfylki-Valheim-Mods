@@ -5,6 +5,7 @@ A collection of mods for Valheim. Each mod has its own folder and can be used wi
 | Mod | What it does |
 | --- | --- |
 | [Ryfylki - Building Tools](BuildingTools/README.md) | Builds whole floors, roofs, walls and rooms at once, in the style of The Sims 4. Also copy and paste, precise rotation, a world grid and a better hoe. |
+| [Ryfylki - Creative](Creative/README.md) | Flying, god mode, free building, every item with its recipe, monsters, time and weather. Has a white list for servers. |
 
 > Unofficial fan project. It is not made by or affiliated with Iron Gate, Coffee Stain or Electronic Arts. The code was written with Claude.
 

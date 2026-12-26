@@ -5,10 +5,10 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>RyfylkiBuildingTools</AssemblyName>
     <RootNamespace>RyfylkiBuildingTools</RootNamespace>
-    <Version>0.9.3</Version>
+    <Version>0.9.4</Version>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <DebugType>embedded</DebugType>
-    <PathMap>$(MSBuildProjectDirectory)=RyfylkiBuildingTools</PathMap>
+    <PathMap>$(MSBuildProjectDirectory)=RyfylkiBuildingTools,$(MSBuildProjectDirectory)\..\Shared=Shared</PathMap>
     <GameFolder Condition="'$(GameFolder)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Valheim</GameFolder>
     <ProfileFolder Condition="'$(ProfileFolder)' == ''">$(AppData)\r2modmanPlus-local\Valheim\profiles\Default</ProfileFolder>
     <ManagedFolder>$(GameFolder)\valheim_Data\Managed</ManagedFolder>
@@ -16,6 +16,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src\**\*.cs" />
+    <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
     <Reference Include="BepInEx" HintPath="$(BepInExFolder)\BepInEx.dll" Private="false" />
     <Reference Include="0Harmony" HintPath="$(BepInExFolder)\0Harmony.dll" Private="false" />
     <Reference Include="assembly_valheim" HintPath="$(ManagedFolder)\assembly_valheim.dll" Private="false" />

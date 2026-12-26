@@ -4,10 +4,12 @@ using System.Linq;
 using BepInEx.Configuration;
 using UnityEngine;
 
-namespace RyfylkiBuildingTools.InGame
+namespace Ryfylki.Shared
 {
-    /// <summary>A window with every setting of the mod: keys, features that can be turned off, and numbers.</summary>
-    internal sealed class SettingsMenu
+    /// <summary>
+    /// A window with every setting: keys, features that can be turned off, and numbers. Each Ryfylki mod has a tab in it.
+    /// </summary>
+    internal sealed class SettingsMenu : IDisposable
     {
         private const float WindowWidth = 760f;
         private const float WindowHeight = 860f;
@@ -17,18 +19,29 @@ namespace RyfylkiBuildingTools.InGame
         private const float DesignHeight = 1080f;
         private const int WindowId = 740311;
 
-        private readonly ConfigFile _config;
-        private readonly ConfigEntry<KeyCode> _openKey;
+        private const string KeySection = "1. Keys";
+        private const string OpenKeyName = "Settings menu";
+        private const string InternalSectionStart = "9";
+        private const float TabHeight = 38f;
+
+        private readonly ConfigFile _ownConfig;
+        private readonly string _modName;
+        private readonly Func<Player, bool> _canTakeInput;
+        private ConfigFile _config;
         private ConfigEntryBase _entryWaitingForKey;
         private KeyCode[] _choosableKeys;
         private Vector2 _scrollPosition;
         private bool _isOpen;
         private int _closedFrame = -1;
 
-        public SettingsMenu(ConfigFile config, ConfigEntry<KeyCode> openKey)
+        public SettingsMenu(string modName, ConfigFile config, Func<Player, bool> canTakeInput)
         {
+            _modName = modName;
+            _ownConfig = config;
             _config = config;
-            _openKey = openKey;
+            _canTakeInput = canTakeInput;
+            config.Bind(KeySection, OpenKeyName, KeyCode.F7, "Opens and closes this menu.");
+            SettingsTabs.Add(modName, config);
         }
 
         /// <summary>
@@ -39,7 +52,7 @@ namespace RyfylkiBuildingTools.InGame
 
         public void HandleKeys()
         {
-            if (Player.m_localPlayer == null)
+            if (Player.m_localPlayer == null || !SettingsTabs.IsShownBy(_ownConfig))
             {
                 _isOpen = false;
                 _entryWaitingForKey = null;
@@ -50,11 +63,11 @@ namespace RyfylkiBuildingTools.InGame
             {
                 ReadNewKey();
             }
-            else if (_isOpen && (ZInput.GetKeyDown(KeyCode.Escape, false) || ZInput.GetKeyDown(_openKey.Value, false)))
+            else if (_isOpen && (ZInput.GetKeyDown(KeyCode.Escape, false) || IsPressingOpenKey()))
             {
                 Close();
             }
-            else if (!_isOpen && ZInput.GetKeyDown(_openKey.Value, false) && FillController.CanTakeInput(Player.m_localPlayer))
+            else if (!_isOpen && IsPressingOpenKey() && _canTakeInput(Player.m_localPlayer))
             {
                 _isOpen = true;
             }
@@ -71,9 +84,27 @@ namespace RyfylkiBuildingTools.InGame
             float scale = Screen.height / DesignHeight;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             Rect area = new Rect(((Screen.width / scale) - WindowWidth) * 0.5f, (DesignHeight - WindowHeight) * 0.5f, WindowWidth, WindowHeight);
-            GuiPainter.Fill(area, new Color(0.08f, 0.07f, 0.06f, 0.96f));
-            GUI.Window(WindowId, area, _ => DrawContent(), BuildingToolsPlugin.PluginName);
+            Fill(area, new Color(0.08f, 0.07f, 0.06f, 0.96f));
+            GUI.Window(WindowId, area, _ => DrawContent(), SettingsTabs.InOrder.Count > 1 ? "Ryfylki - Settings" : _modName);
             GUI.matrix = normalMatrix;
+        }
+
+        public void Dispose()
+        {
+            _isOpen = false;
+            SettingsTabs.Remove(_ownConfig);
+        }
+
+        private static bool IsPressingOpenKey() => SettingsTabs.InOrder.Exists(tab => ZInput.GetKeyDown((KeyCode)OpenKeyOf(tab.Value).BoxedValue, false));
+
+        private static ConfigEntryBase OpenKeyOf(ConfigFile config) => config[new ConfigDefinition(KeySection, OpenKeyName)];
+
+        private static void Fill(Rect area, Color color)
+        {
+            Color normalColor = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(area, Texture2D.whiteTexture);
+            GUI.color = normalColor;
         }
 
         private void Close()
@@ -126,6 +157,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private void DrawContent()
         {
+            DrawTabs();
             _scrollPosition = GUILayout.BeginScrollView(_scrollPosition);
             foreach (IGrouping<string, ConfigEntryBase> section in EntriesBySection())
             {
@@ -152,15 +184,47 @@ namespace RyfylkiBuildingTools.InGame
             GUILayout.EndHorizontal();
         }
 
+        private void DrawTabs()
+        {
+            List<KeyValuePair<string, ConfigFile>> tabs = SettingsTabs.InOrder;
+            if (tabs.Count < 2)
+            {
+                return;
+            }
+
+            GUILayout.BeginHorizontal();
+            foreach (KeyValuePair<string, ConfigFile> tab in tabs)
+            {
+                bool isChosen = tab.Value == _config;
+                GUIStyle style = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold, fontSize = 16 };
+                Color color = isChosen ? new Color(1f, 0.85f, 0.35f).gamma : Color.white;
+                foreach (GUIStyleState state in new[] { style.normal, style.hover, style.active, style.onNormal, style.onHover, style.onActive })
+                {
+                    state.textColor = color;
+                }
+
+                if (GUILayout.Toggle(isChosen, tab.Key, style, GUILayout.Height(TabHeight)) && !isChosen)
+                {
+                    _config = tab.Value;
+                    _entryWaitingForKey = null;
+                    _scrollPosition = Vector2.zero;
+                }
+            }
+
+            GUILayout.EndHorizontal();
+        }
+
         private IEnumerable<IGrouping<string, ConfigEntryBase>> EntriesBySection()
         {
-            return _config.Keys.Where(key => !key.Section.StartsWith("9")).Select(key => _config[key]).GroupBy(entry => entry.Definition.Section).OrderBy(section => section.Key);
+            return VisibleKeys().Select(key => _config[key]).GroupBy(entry => entry.Definition.Section).OrderBy(section => section.Key);
         }
+
+        private IEnumerable<ConfigDefinition> VisibleKeys() => _config.Keys.Where(key => !key.Section.StartsWith(InternalSectionStart, StringComparison.Ordinal));
 
         private void ResetAll()
         {
             _entryWaitingForKey = null;
-            foreach (ConfigDefinition key in _config.Keys.ToList())
+            foreach (ConfigDefinition key in VisibleKeys().ToList())
             {
                 _config[key].BoxedValue = _config[key].DefaultValue;
             }
@@ -243,7 +307,7 @@ namespace RyfylkiBuildingTools.InGame
         private static GUIStyle ColoredButton(bool isOn)
         {
             GUIStyle style = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
-            Color color = isOn ? new Color(0.5f, 1f, 0.5f) : new Color(1f, 0.55f, 0.5f);
+            Color color = isOn ? new Color(0.5f, 1f, 0.5f) : new Color(1f, 0.5f, 0.45f).gamma;
             style.normal.textColor = color;
             style.hover.textColor = color;
             return style;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.4
+
+- F7: when Ryfylki - Creative is installed too, both mods share one window with a tab for each. Neither needs the other.
+- Scrolling in the F7 window no longer zooms the camera.
+
 ## 0.9.3
 
 - Copy selection and Draw square: the box stays on the same side of the point you look at, instead of jumping to the other side.

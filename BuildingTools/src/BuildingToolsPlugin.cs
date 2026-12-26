@@ -3,6 +3,7 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
+using Ryfylki.Shared;
 using RyfylkiBuildingTools.Geometry;
 using RyfylkiBuildingTools.InGame;
 using UnityEngine;
@@ -14,7 +15,7 @@ namespace RyfylkiBuildingTools
     {
         public const string PluginId = "trym.valheim.ryfylki.buildingtools";
         public const string PluginName = "Ryfylki - Building Tools";
-        public const string PluginVersion = "0.9.3";
+        public const string PluginVersion = "0.9.4";
 
         private const string KeySection = "1. Keys";
         private const string FeatureSection = "2. Features";
@@ -38,8 +39,6 @@ namespace RyfylkiBuildingTools
         public ConfigEntry<KeyCode> SimKey { get; private set; }
 
         public ConfigEntry<KeyCode> UndoKey { get; private set; }
-
-        public ConfigEntry<KeyCode> SettingsKey { get; private set; }
 
         public ConfigEntry<KeyCode> RotationKey { get; private set; }
 
@@ -171,10 +170,10 @@ namespace RyfylkiBuildingTools
             TerrainLimit.Set(LargestHeightChange.Value);
             LargestHeightChange.SettingChanged += (_, __) => TerrainLimit.Set(LargestHeightChange.Value);
             HasHoeTools.SettingChanged += (_, __) => HoePieces.ShowOrHide();
-            Settings = new SettingsMenu(Config, SettingsKey);
+            Settings = new SettingsMenu(PluginName, Config, FillController.CanTakeInput);
             _harmony = new Harmony(PluginId);
             _harmony.PatchAll();
-            Logger.LogInfo($"{PluginName} {PluginVersion} is ready. Hold {SimKey.Value} with a building piece selected. {SettingsKey.Value} opens the settings.");
+            Logger.LogInfo($"{PluginName} {PluginVersion} is ready. Hold {SimKey.Value} with a building piece selected. F7 opens the settings, unless you changed the key.");
         }
 
         /// <summary>The first settings files have the old defaults written in them, which are too low now.</summary>
@@ -199,7 +198,6 @@ namespace RyfylkiBuildingTools
             GridKey = Config.Bind(KeySection, "World grid", KeyCode.G, "Together with the build key, with the hammer or hoe in hand: shows and hides the grid. With Shift as well: pieces snap to it.");
             CornerKey = Config.Bind(KeySection, "Show only the corner", KeyCode.N, "While pasting with the hammer: shows only the corner that snaps, or the whole copy again.");
             MoveBoxKey = Config.Bind(KeySection, "Move selection or room", KeyCode.M, "While changing the size of a copy selection or a drawn room: picks it up with the size it has, so it can be put down somewhere else.");
-            SettingsKey = Config.Bind(KeySection, "Settings menu", KeyCode.F7, "Opens and closes this menu.");
         }
 
         private void BindFeatures()
@@ -305,6 +303,7 @@ namespace RyfylkiBuildingTools
 
         private void OnDestroy()
         {
+            Settings?.Dispose();
             Filling?.Dispose();
             Hammer?.Dispose();
             Hoe?.Dispose();

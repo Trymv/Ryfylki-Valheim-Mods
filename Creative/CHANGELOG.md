@@ -1,0 +1,26 @@
+# Changelog
+
+## 0.1.4
+
+- "Walk through walls" is now called "Fly through walls", because it only works while flying. It is off again until you turn it on.
+
+## 0.1.3
+
+- Space no longer plays the jump animation while flying.
+- The menu covers the whole crafting panel, also the strip at the bottom.
+
+## 0.1.2
+
+- Ctrl no longer makes you crouch while flying.
+- Monsters without a trophy get a picture of their model.
+- A button in Items removes all items on the ground nearby.
+- Text is brighter, long names fit on their line, and names no longer show codes such as `<color=orange>`.
+- Scrolling in the F7 window no longer zooms the camera, and the chosen tab is easier to see.
+
+## 0.1.1
+
+- The text in the Creative menu is lighter and larger, on a darker background.
+
+## 0.1.0
+
+- First version: cheats, item list with recipes, monsters, time, weather, map, skills, and a white list for servers.
