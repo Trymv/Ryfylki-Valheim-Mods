@@ -153,4 +153,4 @@ build/tests/GeometryTests.exe build/pictures
 ## License
 
 Copyright (C) 2026 Trymv. Free software under the GNU General Public License, version 3, without any warranty. The full text is in the
-`LICENSE` file. The source code is at https://github.com/Trymv/Ryfylki-Valheim-Mods
+`LICENSE` file. `LICENSE-EXCEPTION.md` allows the mod to be combined with Valheim and the Unity engine, which are not open source. The source code is at https://github.com/Trymv/Ryfylki-Valheim-Mods

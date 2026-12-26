@@ -14,3 +14,6 @@ Copyright (C) 2026 Trymv
 
 The mods are free software under the [GNU General Public License, version 3](LICENSE). You may use, change and share them. If you
 share a mod, or your own version of it, you must do so under the same license and make the source code available. They come without any warranty.
+
+An [additional permission](LICENSE-EXCEPTION.md) allows the mods to be combined with
+Valheim and the Unity engine, which are not open source.
