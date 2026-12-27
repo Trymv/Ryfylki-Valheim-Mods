@@ -4,6 +4,7 @@
 
 - On a server that is not yours, F7 shows the limits of the server in grey: maximum items, maximum monsters and nearby distance. Your own come back when you leave. Not tested on a server yet.
 - The F7 window has categories and a search field.
+- The server checks the white list against the real connection of a player, so a changed mod can no longer pretend to be the host or an admin. Not tested on a server yet.
 
 ## 0.1.7
 
