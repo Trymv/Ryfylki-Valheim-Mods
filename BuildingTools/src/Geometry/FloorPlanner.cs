@@ -41,17 +41,33 @@ namespace RyfylkiBuildingTools.Geometry
                 return FloorPlan.WithoutTiles(FloorPlanStatus.TooLarge, room);
             }
 
-            List<ConvexPolygon> roomTriangles =
-                PolygonTriangulator.Triangulate(room.Boundary, EdgeKind.RoomBoundary);
-            List<ConvexPolygon> blockedAreas = room.InnerRooms
-                .SelectMany(innerRoom => PolygonTriangulator.Triangulate(innerRoom, EdgeKind.Internal))
-                .Concat(existingFloors)
-                .ToList();
-            List<PlannedTile> tiles = CoverAreas(roomTriangles, blockedAreas);
+            List<PlannedTile> tiles = CoverAreas(TrianglesOf(room), BlockedAreasIn(room, existingFloors));
             FloorPlanStatus status = StatusFor(tiles.Count);
             return status == FloorPlanStatus.Ready
                 ? new FloorPlan(status, tiles, room)
                 : FloorPlan.WithoutTiles(status, room);
+        }
+
+        /// <summary>The parts of the room where no floor lies and no inner room stands.</summary>
+        public static List<ConvexPolygon> FindUncoveredAreas(WalledRoom room, IReadOnlyList<ConvexPolygon> existingFloors)
+        {
+            return BlockedAreasIn(room, existingFloors)
+                .Aggregate(TrianglesOf(room), (areas, blocked) =>
+                    areas.SelectMany(area => area.Without(blocked, SmallestPartArea)).ToList())
+                .FindAll(IsLargeEnough);
+        }
+
+        private static List<ConvexPolygon> TrianglesOf(WalledRoom room)
+        {
+            return PolygonTriangulator.Triangulate(room.Boundary, EdgeKind.RoomBoundary);
+        }
+
+        private static List<ConvexPolygon> BlockedAreasIn(WalledRoom room, IReadOnlyList<ConvexPolygon> existingFloors)
+        {
+            return room.InnerRooms
+                .SelectMany(innerRoom => PolygonTriangulator.Triangulate(innerRoom, EdgeKind.Internal))
+                .Concat(existingFloors)
+                .ToList();
         }
 
         /// <summary>Covers areas that do not overlap each other, without checking the largest number of tiles.</summary>
@@ -196,7 +212,7 @@ namespace RyfylkiBuildingTools.Geometry
                 SharedSideLength(firstPart.Polygon, secondPart.Polygon)));
         }
 
-        private static float SharedSideLength(ConvexPolygon first, ConvexPolygon second)
+        public static float SharedSideLength(ConvexPolygon first, ConvexPolygon second)
         {
             float sharedLength = 0f;
             for (int i = 0; i < first.Points.Count; i++)

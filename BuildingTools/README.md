@@ -30,7 +30,8 @@ hidden meanwhile, so it does not cover the preview ("Always show the ghost piece
 | Door or window | Put it in a wall, Copy a room |
 | Pole | Poles down, Poles up, Supports, Copy a room |
 
-- **Fill floor** fills the closed room, cut to shape along the walls.
+- **Fill floor** fills the closed room, cut to shape along the walls. Holes in a floor are filled level and in line with the floor around
+  them, and trapdoors stay free.
 - **Build roof** covers a closed loop of walls. Look at the top of a wall. Scroll turns the roof, Shift + scroll changes the style.
   A round room always gets a hip roof when a gable is chosen, because a circle has no ends. Poles are added only where the roof
   would fall without them, and they are strong enough for the material: stone roofs get iron poles if you know them.
