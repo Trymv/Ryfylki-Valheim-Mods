@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8
+
+- On a server that is not yours, F7 shows the limits of the server in grey: maximum items, maximum monsters and nearby distance. Your own come back when you leave. Not tested on a server yet.
+- The F7 window has categories and a search field.
+
 ## 0.1.7
 
 - The Creative menu no longer covers the game's own windows, such as active effects, skills and trophies.

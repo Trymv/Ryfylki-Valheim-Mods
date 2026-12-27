@@ -14,9 +14,10 @@ namespace RyfylkiCreative
     {
         public const string PluginId = "trym.valheim.ryfylki.creative";
         public const string PluginName = "Ryfylki - Creative";
-        public const string PluginVersion = "0.1.7";
+        public const string PluginVersion = "0.1.8";
 
         private Harmony _harmony;
+        private ServerSettings _serverSettings;
 
         public static CreativePlugin Instance { get; private set; }
 
@@ -42,6 +43,7 @@ namespace RyfylkiCreative
         {
             Instance = this;
             Options = new CreativeSettings(Config);
+            _serverSettings = new ServerSettings(PluginId, Config, Logger, NothingToRefresh);
             World = new WorldControl();
             Cheats = new PlayerCheats(Options, World);
             Teleporter = new Teleporter();
@@ -53,8 +55,14 @@ namespace RyfylkiCreative
             Logger.LogInfo($"{PluginName} {PluginVersion} is ready. Open the inventory to find the Creative button.");
         }
 
+        private static void NothingToRefresh()
+        {
+            // All settings are read when they are needed, so nothing has to be calculated again.
+        }
+
         private void Update()
         {
+            _serverSettings.Update();
             Settings.HandleKeys();
             World.Update();
             Cheats.Update();
@@ -72,6 +80,7 @@ namespace RyfylkiCreative
 
         private void OnDestroy()
         {
+            _serverSettings?.Dispose();
             Settings?.Dispose();
             _harmony?.UnpatchSelf();
         }

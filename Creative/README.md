@@ -38,7 +38,11 @@ Cheats are off each time you enter a world. The switches for each cheat are reme
 - **The map:** right-click the large map for a menu with Teleport, Teleport back and Remove marker. Without cheats, a right-click removes
   a marker as usual.
 
-F7 shows all settings, also the keys and the largest number of items and monsters for one click.
+F7 shows all settings, also the keys and the largest number of items and monsters for one click. They are sorted in categories, and
+the search field looks through all Ryfylki mods.
+
+On a server that is not yours, the server decides "Maximum items", "Maximum monsters" and "Nearby distance". They are grey in F7, and
+your own come back when you leave. Keys, cheats and flying speed are always your own choice.
 
 ## Servers
 

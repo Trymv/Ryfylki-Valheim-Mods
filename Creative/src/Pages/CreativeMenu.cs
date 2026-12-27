@@ -35,6 +35,12 @@ namespace RyfylkiCreative.Pages
             bool canBeOpen = Player.m_localPlayer != null && InventoryGui.instance != null && InventoryGui.IsVisible();
             bool hasJustOpened = canBeOpen && !_wasInventoryVisible;
             _wasInventoryVisible = canBeOpen;
+            if (hasJustOpened)
+            {
+                // The search field in the settings window may still have the keyboard, which would keep the inventory from closing.
+                GUIUtility.keyboardControl = 0;
+            }
+
             _isOpen = hasJustOpened ? ShouldOpenWithInventory() : _isOpen && canBeOpen;
             _isBehindGameWindow = _isOpen && IsGameWindowOpen(InventoryGui.instance);
             IsTyping = IsTyping && _isOpen && !_isBehindGameWindow;
