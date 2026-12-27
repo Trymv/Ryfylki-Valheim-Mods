@@ -1,0 +1,34 @@
+using HarmonyLib;
+
+namespace RyfylkiBuildables.Building
+{
+    /// <summary>Lets the mod use the wheel without the game zooming or turning the piece at the same time.</summary>
+    [HarmonyPatch(typeof(ZInput), "Internal_GetMouseScrollWheel")]
+    internal static class ScrollWheel
+    {
+        private static float s_turned;
+
+        private static bool IsTakenByMod => BuildablesPlugin.Settings.IsBlockingInput || ScaffoldMenu.IsOpen || HeightControl.IsActive;
+
+        /// <summary>1 or -1 when the wheel was turned in this frame, otherwise 0.</summary>
+        public static int ReadStep()
+        {
+            ZInput.GetMouseScrollWheel();
+            if (s_turned > 0f)
+            {
+                return 1;
+            }
+
+            return s_turned < 0f ? -1 : 0;
+        }
+
+        private static void Postfix(ref float __result)
+        {
+            s_turned = __result;
+            if (IsTakenByMod)
+            {
+                __result = 0f;
+            }
+        }
+    }
+}
