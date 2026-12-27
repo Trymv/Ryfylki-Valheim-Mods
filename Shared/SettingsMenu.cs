@@ -61,8 +61,11 @@ namespace Ryfylki.Shared
         {
             if (Player.m_localPlayer == null || !SettingsTabs.IsShownBy(_ownConfig))
             {
-                _isOpen = false;
-                _entryWaitingForKey = null;
+                if (_isOpen)
+                {
+                    Close();
+                }
+
                 return;
             }
 
@@ -120,6 +123,9 @@ namespace Ryfylki.Shared
             _isTyping = false;
             _entryWaitingForKey = null;
             _closedFrame = Time.frameCount;
+
+            // Otherwise the search field keeps the keyboard, and other windows think that the player is still typing.
+            GUIUtility.keyboardControl = 0;
         }
 
         private void ReadNewKey()
