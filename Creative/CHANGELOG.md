@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.10
+
+- Cheats turn on by themselves if they were on when you left the world. Remembered for each character and world. The setting "Remember that cheats are on" replaces "Start with cheats on".
+
 ## 0.1.9
 
 - Click a heading in the F7 window to close or open that category. What you close is remembered.
