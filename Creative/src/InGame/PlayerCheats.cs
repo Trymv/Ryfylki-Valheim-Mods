@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using BepInEx.Configuration;
 using UnityEngine;
@@ -10,6 +11,7 @@ namespace RyfylkiCreative.InGame
     {
         private const float SpeedStep = 1.25f;
         private const int NormalFlyingSpeed = 20;
+        private const string RememberedKeyStart = "RyfylkiCreative_CheatsOn_";
 
         private readonly CreativeSettings _options;
         private readonly WorldControl _world;
@@ -42,6 +44,7 @@ namespace RyfylkiCreative.InGame
                 Game.instance.GetPlayerProfile().m_usedCheats = true;
             }
 
+            RememberChoice(Player.m_localPlayer);
             Player.m_localPlayer.Message(MessageHud.MessageType.TopLeft, _isSwitchedOn ? "Cheats are on" : "Cheats are off");
         }
 
@@ -67,7 +70,7 @@ namespace RyfylkiCreative.InGame
                 _durabilities.Clear();
             }
 
-            StartIfWanted();
+            StartIfRemembered(player);
             ReadKeys(player);
             Apply(player);
             KeepItemsWhole(player);
@@ -77,7 +80,22 @@ namespace RyfylkiCreative.InGame
             }
         }
 
-        private void StartIfWanted()
+        /// <summary>Saved with the character for each world, so cheats never start by themselves in a world where you play without them.</summary>
+        private void RememberChoice(Player player)
+        {
+            if (_isSwitchedOn)
+            {
+                player.m_customData[RememberedKey()] = bool.TrueString;
+            }
+            else
+            {
+                player.m_customData.Remove(RememberedKey());
+            }
+        }
+
+        private static string RememberedKey() => RememberedKeyStart + ZNet.instance.GetWorldUID().ToString(CultureInfo.InvariantCulture);
+
+        private void StartIfRemembered(Player player)
         {
             if (_hasCheckedStart || !_world.IsAllowed)
             {
@@ -85,7 +103,7 @@ namespace RyfylkiCreative.InGame
             }
 
             _hasCheckedStart = true;
-            if (_options.StartsWithCheats.Value && !NeedsConfirmation)
+            if (_options.RemembersCheats.Value && !NeedsConfirmation && player.m_customData.ContainsKey(RememberedKey()))
             {
                 Switch(true);
             }
