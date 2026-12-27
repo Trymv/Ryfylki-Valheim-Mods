@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using RyfylkiQualityOfLife.Chests;
-using TMPro;
+using RyfylkiQualityOfLife.Common;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace RyfylkiQualityOfLife.Slots
@@ -58,11 +57,11 @@ namespace RyfylkiQualityOfLife.Slots
                 UnityEngine.Object.Destroy(s_sortChest.gameObject);
             }
 
-            s_buttons.Add(new InventoryButton(Copy(window.m_takeAllButton, window.m_player, "Sort", () => ItemSorter.SortPlayer(Player.m_localPlayer)), () => options.SortButtons.Value, 0, 0f, 1f));
-            s_buttons.Add(new InventoryButton(Copy(window.m_takeAllButton, window.m_player, "Put away", () => ChestMover.PutAway(Player.m_localPlayer)), () => options.QuickStack.Value, 1, 0f, 1f));
-            s_buttons.Add(new InventoryButton(Copy(window.m_takeAllButton, window.m_player, "Restock", () => ChestMover.Restock(Player.m_localPlayer)), () => options.Restock.Value, 2, 0f, 1f));
-            s_buttons.Add(new InventoryButton(Copy(window.m_takeAllButton, window.m_player, "Search", ChestSearch.Toggle), () => options.ChestSearch.Value, 3, 0f, 0.5f));
-            s_buttons.Add(new InventoryButton(Copy(window.m_takeAllButton, window.m_player, "Trash", TrashCan.Use), () => options.TrashCan.Value, 3, 0.5f, 0.5f));
+            s_buttons.Add(new InventoryButton(GamePanels.CopyButton(window.m_takeAllButton, window.m_player, "Sort", () => ItemSorter.SortPlayer(Player.m_localPlayer)), () => options.SortButtons.Value, 0, 0f, 1f));
+            s_buttons.Add(new InventoryButton(GamePanels.CopyButton(window.m_takeAllButton, window.m_player, "Put away", () => ChestMover.PutAway(Player.m_localPlayer)), () => options.QuickStack.Value, 1, 0f, 1f));
+            s_buttons.Add(new InventoryButton(GamePanels.CopyButton(window.m_takeAllButton, window.m_player, "Restock", () => ChestMover.Restock(Player.m_localPlayer)), () => options.Restock.Value, 2, 0f, 1f));
+            s_buttons.Add(new InventoryButton(GamePanels.CopyButton(window.m_takeAllButton, window.m_player, "Search", ChestSearch.Toggle), () => options.ChestSearch.Value, 3, 0f, 0.5f));
+            s_buttons.Add(new InventoryButton(GamePanels.CopyButton(window.m_takeAllButton, window.m_player, "Trash", TrashCan.Use), () => options.TrashCan.Value, 3, 0.5f, 0.5f));
             MakeChestButton(window);
         }
 
@@ -71,7 +70,7 @@ namespace RyfylkiQualityOfLife.Slots
         {
             RectTransform takeAll = (RectTransform)window.m_takeAllButton.transform;
             RectTransform stackAll = (RectTransform)window.m_stackAllButton.transform;
-            s_sortChest = Copy(window.m_stackAllButton, stackAll.parent, "Sort", SortOpenChest);
+            s_sortChest = GamePanels.CopyButton(window.m_stackAllButton, stackAll.parent, "Sort", SortOpenChest);
             RectTransform area = (RectTransform)s_sortChest.transform;
             Vector2 step = stackAll.anchoredPosition - takeAll.anchoredPosition;
             bool isInRow = step.magnitude > 1f && takeAll.parent == stackAll.parent;
@@ -85,26 +84,6 @@ namespace RyfylkiQualityOfLife.Slots
             {
                 ItemSorter.SortChest(chest);
             }
-        }
-
-        private static Button Copy(Button original, Transform parent, string text, UnityAction onClick)
-        {
-            Button button = UnityEngine.Object.Instantiate(original, parent);
-            button.name = "Ryfylki " + text;
-            foreach (UIGamePad gamepadHint in button.GetComponentsInChildren<UIGamePad>(true))
-            {
-                UnityEngine.Object.Destroy(gamepadHint);
-            }
-
-            button.onClick = new Button.ButtonClickedEvent();
-            button.onClick.AddListener(onClick);
-            TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
-            label.text = text;
-            label.enableAutoSizing = true;
-            label.fontSizeMin = 7f;
-            label.fontSizeMax = 17f;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            return button;
         }
 
         private static void PlaceInGearPanel()

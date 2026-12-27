@@ -79,6 +79,12 @@ namespace RyfylkiBuildingTools.InGame
                 return new PieceShape { Floor = FloorShapeReader.Read(source) };
             }
 
+            FloorShape trapdoor = prefab.GetComponent<Door>() == null ? null : FloorShapeReader.Read(source);
+            if (trapdoor != null)
+            {
+                return new PieceShape { Trapdoor = trapdoor };
+            }
+
             // Pointed walls under a roof are tagged or named as roof too, so try the sloping shape first.
             RoofShape roof = HasUsage(piece, Piece.UsageTagFlags.Roof) || name.Contains("roof")
                 ? RoofShapeReader.Read(source)
@@ -127,6 +133,11 @@ namespace RyfylkiBuildingTools.InGame
             {
                 return $"floor covering {shape.Floor.Area}, snap heights {string.Join(" and ", shape.Floor.SnapHeights)}, "
                     + $"solid from {shape.Floor.Bottom} to {shape.Floor.Top}";
+            }
+
+            if (shape.Trapdoor != null)
+            {
+                return $"trapdoor covering {shape.Trapdoor.Area}, solid from {shape.Trapdoor.Bottom} to {shape.Trapdoor.Top}";
             }
 
             if (shape.Pole != null)

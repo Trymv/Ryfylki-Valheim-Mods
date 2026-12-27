@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.12
+
+- Fill floor in a room that has some floor already: the new pieces get the height of that floor. They could end up higher, level with the edge of a wall.
+- Every hole is filled with as few pieces as possible, lined up with the floor around it. A hole of 2 x 2 m gets one whole piece of 2 x 2 m,
+  wherever the piece in your hand is. Cracks smaller than about 10 x 10 cm are left alone.
+- Fill floor no longer covers trapdoors, such as those of Ryfylki - Buildables.
+
 ## 0.9.11
 
 - Fill no longer makes the game stutter close to a house. The text says "Looking for walls..." for a moment, until it knows how much it will add.

@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>RyfylkiQualityOfLife</AssemblyName>
     <RootNamespace>RyfylkiQualityOfLife</RootNamespace>
-    <Version>0.7.0</Version>
+    <Version>0.9.0</Version>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <DebugType>embedded</DebugType>
     <PathMap>$(MSBuildProjectDirectory)=RyfylkiQualityOfLife,$(MSBuildProjectDirectory)\..\Shared=Shared</PathMap>
@@ -33,6 +33,7 @@
     <Reference Include="UnityEngine.ParticleSystemModule" HintPath="$(ManagedFolder)\UnityEngine.ParticleSystemModule.dll" Private="false" />
     <Reference Include="UnityEngine.AnimationModule" HintPath="$(ManagedFolder)\UnityEngine.AnimationModule.dll" Private="false" />
     <Reference Include="Unity.TextMeshPro" HintPath="$(ManagedFolder)\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="MagicaClothV2" HintPath="$(ManagedFolder)\MagicaClothV2.dll" Private="false" />
     <Reference Include="Splatform" HintPath="$(ManagedFolder)\Splatform.dll" Private="false" />
     <Reference Include="gui_framework" HintPath="$(ManagedFolder)\gui_framework.dll" Private="false" />
   </ItemGroup>

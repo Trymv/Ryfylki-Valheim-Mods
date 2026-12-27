@@ -37,6 +37,8 @@ namespace RyfylkiQualityOfLife
         public static readonly AccessTools.FieldRef<InventoryGui, Container> OpenChest = Field<InventoryGui, Container>("m_currentContainer");
         public static readonly AccessTools.FieldRef<InventoryGrid, List<InventoryElement>> ElementsOf = Field<InventoryGrid, List<InventoryElement>>("m_elements");
         public static readonly AccessTools.FieldRef<Container, ZNetView> ViewOf = Field<Container, ZNetView>("m_nview");
+        public static readonly Action<ArmorStand> UpdateStandSupports = Method<Action<ArmorStand>>(typeof(ArmorStand), "UpdateSupports");
+        public static readonly AccessTools.FieldRef<ArmorStand, ZNetView> ViewOfStand = Field<ArmorStand, ZNetView>("m_nview");
         public static readonly AccessTools.FieldRef<Player, GameObject> HeldPiece = Field<Player, GameObject>("m_placementGhost");
         public static readonly AccessTools.FieldRef<Player, PieceTable> HeldPieces = Field<Player, PieceTable>("m_buildPieces");
         public static readonly AccessTools.FieldRef<Character, Rigidbody> Body = Field<Character, Rigidbody>("m_body");

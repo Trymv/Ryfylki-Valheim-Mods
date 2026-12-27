@@ -43,8 +43,8 @@ namespace RyfylkiCreative
                 new ConfigDescription("Most monsters spawned with one click. Many at once make the game slow.", new AcceptableValueRange<int>(1, 100)));
             RemoveRadius = config.Bind(LimitSection, "Nearby distance", 30f,
                 new ConfigDescription("How many metres around you 'Remove monsters', 'Remove items' and 'Repair everything' reach.", new AcceptableValueRange<float>(5f, 100f)));
-            StartsWithCheats = config.Bind(LimitSection, "Start with cheats on", false,
-                new ConfigDescription("Turns cheats on when you enter a world, for characters that have used cheats before.", null, ServerSettings.OwnChoice));
+            RemembersCheats = config.Bind(LimitSection, "Remember that cheats are on", true,
+                new ConfigDescription("Turns cheats on when you enter a world, if they were on when this character left it.", null, ServerSettings.OwnChoice));
 
             FavouriteItems = config.Bind(InternalSection, "Favourite items", string.Empty, "Chosen in the item list.");
             RecentItems = config.Bind(InternalSection, "Recent items", string.Empty, "The last items taken from the item list.");
@@ -84,7 +84,7 @@ namespace RyfylkiCreative
 
         public ConfigEntry<float> RemoveRadius { get; }
 
-        public ConfigEntry<bool> StartsWithCheats { get; }
+        public ConfigEntry<bool> RemembersCheats { get; }
 
         public ConfigEntry<string> FavouriteItems { get; }
 

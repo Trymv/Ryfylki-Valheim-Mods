@@ -14,7 +14,7 @@ namespace RyfylkiCreative
     {
         public const string PluginId = "trym.valheim.ryfylki.creative";
         public const string PluginName = "Ryfylki - Creative";
-        public const string PluginVersion = "0.1.9";
+        public const string PluginVersion = "0.1.10";
 
         private Harmony _harmony;
         private ServerSettings _serverSettings;

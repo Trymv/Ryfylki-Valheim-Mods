@@ -30,7 +30,8 @@ good.** Items and buildings made with cheats are marked too. The mod asks before
 | Player | The forsaken power and the level of each skill. |
 | White list | Who may use cheats on the server. Only for the host and admins. |
 
-Cheats are off each time you enter a world. The switches for each cheat are remembered, except flying.
+Cheats are off until you turn them on. After that they turn on by themselves when the same character enters the same world, until you
+turn them off. "Remember that cheats are on" in F7 stops this. The switches for each cheat are remembered too, except flying.
 
 - **Free building** needs no materials and no crafting station, and unlocks everything. It also counts for Building Tools.
 - **Flying** stops at once when you let go of the keys. O starts and stops it, Page Up and Page Down change the speed, Space goes up and

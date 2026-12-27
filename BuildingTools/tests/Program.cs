@@ -59,6 +59,8 @@ namespace RyfylkiBuildingTools.Tests
             CheckCutViews();
             CheckFillUpToWalls();
             CheckRaisingWithSmallSquares();
+            CheckHolesInFloor(arguments[0]);
+            CheckRandomHoles();
             Console.WriteLine(_failureCount == 0 ? "ALL PASSED" : _failureCount + " FAILED");
             return _failureCount;
         }
@@ -89,6 +91,118 @@ namespace RyfylkiBuildingTools.Tests
             List<ConvexPolygon> filled = plan.Tiles.SelectMany(t => t.Parts).Select(part => part.Polygon).Concat(existing).ToList();
             FloorPlan second = new FloorPlanner(OneMetreTile, 200).Plan(room, filled);
             Expect($"second fill finds nothing to do ({second.Status}, {second.Tiles.Sum(t => t.Area):F4})", second.Status == FloorPlanStatus.AlreadyCovered);
+        }
+
+        /// <summary>A house of 6 x 6 m with floors of 2 x 2 m, seen from a held piece that is not lined up with it.</summary>
+        private static void CheckHolesInFloor(string outputFolder)
+        {
+            List<Vector2> grid = (from x in new[] { 1f, 3f, 5f } from y in new[] { 1f, 3f, 5f } select new Vector2(x, y)).ToList();
+            Vector2[] holes = new[] { new Vector2(1f, 5f), new Vector2(5f, 3f) };
+            List<ConvexPolygon> floors = grid.Except(holes).Select(place => Square(place, 2f, 0f)).ToList();
+            foreach (float angle in new[] { 0f, 22.5f, 90f, 200f })
+            {
+                FittedFloor plan = PlanHouse(6f, floors, floors, TwoMetreTile, angle);
+                Expect($"two holes of 2x2, turned {angle}: {CountOf(plan)} pieces", CountOf(plan) == 2 && TilesOf(plan).All(tile => tile.IsWhole));
+                Expect($"two holes of 2x2, turned {angle}: closest quarter turn", plan.Groups.All(group => group.Grid.Right.x > 0.7f));
+            }
+
+            FittedFloor smallPieces = PlanHouse(6f, floors, floors, OneMetreTile, 22.5f);
+            Expect($"two holes of 2x2 with 1x1: {CountOf(smallPieces)} pieces", CountOf(smallPieces) == 8 && TilesOf(smallPieces).All(tile => tile.IsWhole));
+
+            // The holes are half a piece apart from each other, so one grid cannot fit both.
+            List<ConvexPolygon> shifted = new List<ConvexPolygon>
+            {
+                Square(new Vector2(1f, 1f), 2f, 0f), Square(new Vector2(1f, 3f), 2f, 0f), Square(new Vector2(3f, 1f), 2f, 0f), Square(new Vector2(5f, 5f), 2f, 0f),
+                Square(new Vector2(3f, 4f), 2f, 0f), Square(new Vector2(2.5f, 5.5f), 1f, 0f), Square(new Vector2(3.5f, 5.5f), 1f, 0f), Square(new Vector2(2.5f, 2.5f), 1f, 0f),
+                Square(new Vector2(3.5f, 2.5f), 1f, 0f), Square(new Vector2(4.5f, 0.5f), 1f, 0f), Square(new Vector2(5.5f, 0.5f), 1f, 0f), Square(new Vector2(4.5f, 3.5f), 1f, 0f), Square(new Vector2(5.5f, 3.5f), 1f, 0f)
+            };
+            FittedFloor differentGrids = PlanHouse(6f, shifted, shifted, TwoMetreTile, 10f);
+            Expect($"holes on different grids: {CountOf(differentGrids)} pieces", CountOf(differentGrids) == 2 && TilesOf(differentGrids).All(tile => tile.IsWhole));
+
+            FittedFloor thinHouse = PlanHouse(5.92f, floors, floors, TwoMetreTile, 22.5f);
+            Expect($"walls 8 cm off the grid: {CountOf(thinHouse)} pieces", CountOf(thinHouse) == 2 && TilesOf(thinHouse).All(tile => tile.IsWhole));
+
+            List<ConvexPolygon> withTrapdoor = floors.Append(Square(new Vector2(0.5f, 5.5f), 1f, 0f)).ToList();
+            FittedFloor aroundTrapdoor = PlanHouse(6f, withTrapdoor, withTrapdoor, TwoMetreTile, 22.5f);
+            Expect($"trapdoor stays free: {TilesOf(aroundTrapdoor).Sum(tile => tile.Area):F2} of 7.00", Mathf.Abs(TilesOf(aroundTrapdoor).Sum(tile => tile.Area) - 7f) < 0.02f);
+            Expect($"around a trapdoor: {CountOf(aroundTrapdoor)} pieces", CountOf(aroundTrapdoor) == 2);
+            List<ConvexPolygon> filled = withTrapdoor.Concat(holes.Select(hole => Square(hole, 2f, 0f))).ToList();
+            Expect("holes are filled only once", PlanHouse(6f, filled, filled, TwoMetreTile, 22.5f).Status == FloorPlanStatus.AlreadyCovered);
+        }
+
+        private static FittedFloor PlanHouse(float size, List<ConvexPolygon> blocked, List<ConvexPolygon> outlines, Rect tile, float heldAngle)
+        {
+            ConvexPolygon ToHeld(ConvexPolygon polygon) => new ConvexPolygon(polygon.Points.Select(point => TurnedPoint(point - new Vector2(2.63f, 3.41f), heldAngle)).ToList(), polygon.EdgeKinds);
+            List<WallSegment> walls = Loop((0, 0), (size, 0), (size, size), (0, size))
+                .ConvertAll(wall => new WallSegment(TurnedPoint(wall.Start - new Vector2(2.63f, 3.41f), heldAngle), TurnedPoint(wall.End - new Vector2(2.63f, 3.41f), heldAngle)));
+            WalledRoom room = RoomFinder.FindRoomAround(walls, new[] { Vector2.zero }, JoinDistance);
+            return new FloorFitter(tile, 200).Plan(room, blocked.ConvertAll(ToHeld), outlines.ConvertAll(ToHeld));
+        }
+
+        private static Vector2 TurnedPoint(Vector2 point, float degrees)
+        {
+            float angle = degrees * Mathf.PI / 180f;
+            return new Vector2((point.x * Mathf.Cos(angle)) - (point.y * Mathf.Sin(angle)), (point.x * Mathf.Sin(angle)) + (point.y * Mathf.Cos(angle)));
+        }
+
+        private static IEnumerable<PlannedTile> TilesOf(FittedFloor plan) => plan.Groups.SelectMany(group => group.Tiles);
+
+        private static int CountOf(FittedFloor plan) => TilesOf(plan).Count();
+
+        private static List<ConvexPolygon> PolygonsInPlan(FittedFloor plan)
+        {
+            return plan.Groups.SelectMany(group => group.Tiles.SelectMany(tile => tile.Parts)
+                .Select(part => new ConvexPolygon(part.Polygon.Points.Select(group.Grid.ToPlan).ToList(), part.Polygon.EdgeKinds))).ToList();
+        }
+
+        /// <summary>Without holes of their own, one piece could be spread over two holes that do not touch each other.</summary>
+        private static int LoosePartsOf(PlannedTile tile)
+        {
+            List<ConvexPolygon> remaining = tile.Parts.ConvertAll(part => part.Polygon);
+            int count = 0;
+            while (remaining.Count > 0)
+            {
+                List<ConvexPolygon> connected = new List<ConvexPolygon> { remaining[0] };
+                for (int i = 0; i < connected.Count; i++)
+                {
+                    connected.AddRange(remaining.Where(other => !connected.Contains(other) && FloorPlanner.SharedSideLength(connected[i], other) > 0.05f).ToList());
+                }
+
+                remaining.RemoveAll(connected.Contains);
+                count++;
+            }
+
+            return count;
+        }
+
+        private static void CheckRandomHoles()
+        {
+            System.Random random = new System.Random(11);
+            int wrongCount = 0;
+            int worseCount = 0;
+            for (int i = 0; i < 200; i++)
+            {
+                List<WallSegment> walls = RegularPolygon(random.Next(4, 14), 2f, Vector2.zero, (float)random.NextDouble());
+                WalledRoom room = RoomFinder.FindRoomAround(walls, new[] { Vector2.zero }, JoinDistance);
+                List<ConvexPolygon> floors = Enumerable.Range(0, random.Next(1, 6))
+                    .Select(_ => Square(new Vector2(random.Next(-2, 3), random.Next(-2, 3)) * 0.75f, 1f, random.Next(3) * 30f)).ToList();
+                FittedFloor plan = new FloorFitter(TwoMetreTile, 200).Plan(room, floors, floors);
+                FloorPlan heldOnly = new FloorPlanner(TwoMetreTile, 200).Plan(room, floors);
+                List<ConvexPolygon> built = PolygonsInPlan(plan);
+                float overlap = built.Sum(part => floors.Sum(floor => part.IntersectedWith(floor)?.Area ?? 0f));
+                float expected = heldOnly.Tiles.Sum(tile => tile.Area);
+                bool isRight = plan.Status == heldOnly.Status && overlap < 0.05f && Mathf.Abs(built.Sum(part => part.Area) - expected) < 0.05f + (0.12f * CountOf(plan));
+                wrongCount += isRight ? 0 : 1;
+                worseCount += CountOf(plan) > heldOnly.Tiles.Sum(LoosePartsOf) ? 1 : 0;
+            }
+
+            Expect($"200 random rooms with floors, {wrongCount} wrong", wrongCount == 0);
+            Expect($"200 random rooms with floors, {worseCount} with more pieces than on the grid of the held piece", worseCount == 0);
+            System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+            List<ConvexPolygon> large = (from x in Enumerable.Range(0, 10) from y in Enumerable.Range(0, 10) where (x + y) % 3 != 0 select Square(new Vector2(1f + (2f * x), 1f + (2f * y)), 2f, 0f)).ToList();
+            FittedFloor many = PlanHouse(20f, large, large, TwoMetreTile, 22.5f);
+            Console.WriteLine($"     hall of 20 x 20 m with 34 holes: {CountOf(many)} pieces, {watch.ElapsedMilliseconds} ms");
+            Expect("hall with many holes: whole pieces only", CountOf(many) == 34 && TilesOf(many).All(tile => tile.IsWhole));
         }
 
         private static void CheckOpenCircle(List<WallSegment> circle)
