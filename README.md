@@ -8,7 +8,7 @@ A collection of mods for Valheim. Each mod has its own folder and can be used wi
 | [Ryfylki - Creative](Creative/README.md) | Flying, god mode, free building, every item with its recipe, monsters, time and weather. Has a white list for servers. |
 | [Ryfylki - Quality of Life+](QualityOfLife/README.md) | Crafting from chests, sorting, slots for armour, potions and arrows, planting in rows, a portal map, diving, faster roads and much more. Every feature can be switched off. |
 
-The [Skills](Skills/README.md) folder has the Claude Code skills used to make the mods.
+The [Claude Skills](Claude%20Skills/README.md) folder has the Claude Code skills used to make the mods.
 
 > Unofficial fan project. It is not made by or affiliated with Iron Gate, Coffee Stain or Electronic Arts. The code was written with Claude.
 

@@ -66,3 +66,17 @@ Visitors and clones of the last 14 days: `gh api repos/Trymv/<Name>/traffic/view
   `Creative/` is the second (`creative-v0.1.4`, 26 December 2026, with `building-tools-v0.9.4` for the shared F7 window). Links to the other
   mod's README become full GitHub links in the zip.
   `QualityOfLife/` is the third (`quality-of-life-v0.7.0`, 27 December 2026).
+
+## Keep the uploaded skills up to date
+
+`Claude Skills/` in `Trymv/Ryfylki-Valheim-Mods` holds copies of the skills `valheim-mod`, `coding-standards` and `github` (the user's wish,
+27 December 2026). They do not follow the skills in `.claude/skills` by themselves, and the user wants changes merged and uploaded now and then.
+
+- When: together with a push or release of a Ryfylki mod, or after a skill got much new knowledge. Not after every small change.
+  Name the skill update when asking for the push; the rule to ask first also counts here.
+- Fetch first, then compare both ways with `diff -r --strip-trailing-cr`. Several sessions change the skills, so merge: never let an older copy
+  overwrite newer text, and bring changes that were made only on GitHub back to `.claude/skills` after reading them.
+- Clean only the copies: folders of this PC (`D:\...`, `C:\Users\<name>`, use `$(USERPROFILE)` in `decompile.csproj`), names of scratch sessions,
+  email addresses, employers and tokens. Search again after copying. These cleaned lines are the only differences that should remain.
+- The repository is public: leave out or ask about security holes that are not fixed in a release yet, and anything private the user said.
+- Skills for other projects (`mom-narrator`, `settlers-4-mod`) do not belong there.

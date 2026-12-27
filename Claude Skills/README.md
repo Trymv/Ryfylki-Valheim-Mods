@@ -1,4 +1,4 @@
-# Skills
+# Claude Skills
 
 The [Claude Code](https://claude.com/claude-code) skills used to make these mods. They are working notes, so some parts are only about the author's own setup.
 Folders of the author's PC have been removed or replaced.
