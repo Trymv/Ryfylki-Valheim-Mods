@@ -10,6 +10,7 @@ using RyfylkiQualityOfLife.Common;
 using RyfylkiQualityOfLife.Farming;
 using RyfylkiQualityOfLife.Sizes;
 using RyfylkiQualityOfLife.Slots;
+using RyfylkiQualityOfLife.Stands;
 using RyfylkiQualityOfLife.Travel;
 using RyfylkiQualityOfLife.Water;
 using UnityEngine;
@@ -21,7 +22,7 @@ namespace RyfylkiQualityOfLife
     {
         public const string PluginId = "trym.valheim.ryfylki.qualityoflife";
         public const string PluginName = "Ryfylki - Quality of Life+";
-        public const string PluginVersion = "0.8.0";
+        public const string PluginVersion = "0.9.0";
 
         private Harmony _harmony;
         private ServerSettings _serverSettings;
@@ -51,6 +52,7 @@ namespace RyfylkiQualityOfLife
             BuildingStrength.Update();
             Settings.HandleKeys();
             Player player = Player.m_localPlayer;
+            StandWindow.Update(player);
             if (player == null || player.IsDead())
             {
                 Diving.Stop();

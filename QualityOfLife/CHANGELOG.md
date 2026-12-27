@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0
+
+- New: E on an armour stand opens a window with the gear of the stand, your own gear and your inventory. Left-click puts an item from the
+  inventory on the stand, takes a piece off the stand, or swaps a piece you wear. Right-click shows all choices. You can also swap or remove everything at once. "Swap All" leaves gear alone that you marked as "Never put away" or as
+  favourite. The number keys no longer put things on the stand.
+- New: armour stands hold a main hand and an off hand weapon, a belt and a trinket, and get wooden arms.
+- New: 18 poses for armour stands. "Default" is the stand as in the game, with weapons on the back. In "Guard" it holds the weapon upright beside it,
+  and in "Sword in ground" it has both hands on the handle.
+- The male and female armour stands of the game work the same way, for example when another mod adds them to the hammer. They can also sit.
+- Fixed: the picture of you beside the inventory no longer shows armour stands and others that stand close to you.
+
 ## 0.8.0
 
 - New: stronger buildings, with a number for each material. Wood, core wood and stave wood are 50 % stronger, and stone, black marble and

@@ -59,6 +59,7 @@ namespace RyfylkiQualityOfLife
         }
 
         public ConfigEntry<bool> StrongerBuildings { get; private set; }
+        public ConfigEntry<bool> StandWindow { get; private set; }
         public IReadOnlyList<BuildingMaterial> BuildingMaterials { get; private set; }
         public ConfigEntry<KeyCode> StackKey { get; private set; }
         public ConfigEntry<KeyCode> RestockKey { get; private set; }
@@ -285,6 +286,7 @@ namespace RyfylkiQualityOfLife
             ArrowSlots = OwnSwitch(Chests, "Arrow slots", "Three places for arrows or bolts, each with a key.");
             TrashCan = Switch(Chests, "Trash can", "Destroys the item you hold, after a warning.");
             PlayerPicture = OwnSwitch(Chests, "Picture of you", "Shows your character between the armour slots.");
+            StandWindow = OwnSwitch(Chests, "Armour stand window", "The use key on an armour stand opens a window with its gear and yours. Swap or take single pieces or everything, give it weapons, and choose a pose. Off gives the game's own way with the number keys.");
             AreaPickup = Switch(Chests, "Pick up all of a type", "Shift while picking up an item takes all of the same type nearby.");
             AreaPickupRadius = Decimal(Chests, "Pick up distance", 10f, 2f, 20f, "How far the setting above reaches, in metres.");
             ChestRange = Decimal(Chests, "Chest distance", 20f, 5f, 60f, "How far away a chest can be and still count as nearby, in metres.");

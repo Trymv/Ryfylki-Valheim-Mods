@@ -1,5 +1,6 @@
 using HarmonyLib;
 using RyfylkiQualityOfLife.Chests;
+using RyfylkiQualityOfLife.Stands;
 
 namespace RyfylkiQualityOfLife.Common
 {
@@ -7,7 +8,7 @@ namespace RyfylkiQualityOfLife.Common
     [HarmonyPatch(typeof(TextInput), nameof(TextInput.IsVisible))]
     internal static class WritingPatch
     {
-        private static void Postfix(ref bool __result) => __result |= QualityOfLifePlugin.Settings.IsBlockingInput || ChestSearch.IsTyping;
+        private static void Postfix(ref bool __result) => __result |= QualityOfLifePlugin.Settings.IsBlockingInput || ChestSearch.IsTyping || StandWindow.IsBlockingInput;
     }
 
     /// <summary>E, I and Tab would close the inventory in the middle of a word.</summary>
@@ -15,5 +16,12 @@ namespace RyfylkiQualityOfLife.Common
     internal static class KeepInventoryOpenPatch
     {
         private static bool Prefix() => !ChestSearch.IsTyping;
+    }
+
+    /// <summary>The key that closes the window of an armour stand must not open the inventory at the same time.</summary>
+    [HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.Show))]
+    internal static class KeepInventoryClosedPatch
+    {
+        private static bool Prefix() => !StandWindow.IsBlockingInput;
     }
 }

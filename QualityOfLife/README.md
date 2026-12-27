@@ -65,6 +65,10 @@ All keys can be changed in the F7 window.
 - **World:** fires that never need fuel, doors, gates and drawbridges that close, double doors that open together, no intro, smaller buff icons, no weather damage, building at the start,
   rested after 10 seconds by a fire, comfort from further away, tools that last twice as long, and a three times larger area without mist around
   Wisplights and wisp torches.
+- **Armour stands:** E opens a window with the gear of the stand, your own and your inventory. Left-click puts an item on the stand, takes it off or swaps what you wear,
+  and right-click shows all choices. Or use
+  "Swap All" and "Remove All". Gear marked as "Never put away" or favourite stays on you in "Swap All". Stands can hold weapons in their hands or on the back, with wooden arms and 18 poses. "Default" is the stand as in the game.
+  The male and female stands work too, when another mod adds them to the hammer.
 - **Stronger buildings:** wood can be built 50 % higher and further out before it falls, and stone, black marble and grausten 300 %. Iron
   poles and beams get 25 %. Each material has its own number.
 - **Copper and silver** can be mined from one spot. The rock gives ore on the way and breaks when it is empty. It shows how much is left,
@@ -72,6 +76,8 @@ All keys can be changed in the F7 window.
 
 ## Before you remove the mod
 
+- Everything on armour stands is saved by the game itself, so nothing is lost. A stand that holds weapons in its hands may show them twice, until you
+  build it again. Choose "Weapons: on the back" first to avoid that.
 - Buildings that are higher or reach further out than the game allows **fall down** without the mod, or when you choose lower numbers and
   load the world again. Add supports first.
 - Stacks that are larger than the game allows **are cut** when the world or character is loaded without the mod. Split them first.
