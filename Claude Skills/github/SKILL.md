@@ -9,12 +9,15 @@ Project skills (`mom-narrator`, `valheim-mod`) hold what is special for one proj
 
 ## Rules from the user
 
+- Two people use this skill: Trym (`Trymv`, owner) and Exerian (`Exerian`, collaborator on the Ryfylki repository only, since 27 December 2026).
+  Find out who the user is with `gh api user --jq .login`. Never commit, push or answer a pull request in the name of the other.
 - **Never push, tag on GitHub, make a repository public or publish a release without asking first, every time.** A yes covers that
   one upload. Say exactly what will be uploaded: repository name, public or private, and whether a release comes with it.
 - Local commits are fine once the user has said that the project should go to GitHub.
-- Account `Trymv`. `gh` is installed and signed in on the Windows PC, and git uses it for https.
-- Commit as name `Trymv`, email `48278116+Trymv@users.noreply.github.com` (set with `git config` in the repository, because there
-  is no global identity). Never use the email address from the conversation. Follow the attribution rules in the conversation.
+- Trym: account `Trymv`. `gh` is installed and signed in on the Windows PC, and git uses it for https.
+- Trym commits as name `Trymv`, email `48278116+Trymv@users.noreply.github.com` (set with `git config` in the repository, because there
+  is no global identity). Exerian commits as `Exerian`, email
+  `28529166+Exerian@users.noreply.github.com`. Never use the email address from the conversation. Follow the attribution rules in the conversation.
 - The user is asked about licence and visibility for a new project. MoM Narrator is public with the MIT License, "Copyright (c) <year> Trymv".
   The Valheim mods are GPL 3.0 with `LICENSE-EXCEPTION.md` (a section 7 permission to combine them with Valheim and Unity). Keep it in
   a file of its own, so GitHub still recognises `LICENSE`, and put both files in every release zip. The text comes from `gh api licenses/gpl-3.0 --jq .body`.
@@ -80,3 +83,60 @@ Visitors and clones of the last 14 days: `gh api repos/Trymv/<Name>/traffic/view
   email addresses, employers and tokens. Search again after copying. These cleaned lines are the only differences that should remain.
 - The repository is public: leave out or ask about security holes that are not fixed in a release yet, and anything private the user said.
 - Skills for other projects (`mom-narrator`, `settlers-4-mod`) do not belong there.
+
+## Working together on the Ryfylki repository
+
+Trym and Exerian both push to `Trymv/Ryfylki-Valheim-Mods`. Each works on own branches, and `main` only changes when they decide to merge.
+
+### Own branches
+
+- Name: `trym/<mod>-<topic>` or `exerian/<mod>-<topic>`, such as `exerian/creative-fly-speed`. One topic per branch, and short-lived: the longer a
+  branch lives, the harder the merge.
+- Start: `git fetch --prune`, then `git switch -c <branch> --no-track origin/main`. First push: `git push -u origin <branch>`.
+- Before starting, look at `git branch -r --no-merged origin/main` and the open pull requests. Tell the user if the other person is changing the same mod
+  or `Shared/`, so they can agree on who does what.
+- Never commit straight to `main`. Never push to, rebase, force-push or delete a branch of the other person. Never force-push `main`.
+- Several Claude sessions of one person use own clones or worktrees and own branches too.
+- Do not raise the version on a branch. Write changes in the changelog under `## Unreleased`. The version is chosen at the release, or both branches use the same number.
+
+### Merging, only when the user asks for it
+
+Ask for what is missing in this list before starting:
+
+1. Which branches, and whether the result goes to `main` or is only a trial.
+2. Whether the other person agrees and is finished: all work committed and pushed. Work that is only on the other PC cannot be seen.
+3. What has been tested in the game, by whom, and what has not.
+4. Which behaviour wins, if both changed the same feature. This is their choice, so show both versions in plain words and never guess.
+
+Then:
+
+1. `git fetch --prune`. Read what each side changed since they parted: `git log --oneline origin/main..origin/<branch>` and
+   `git diff origin/main...origin/<branch>`. Read code and scripts from the other branch before building or running them.
+2. Merge on a new branch `<name>/merge-<topic>` from `origin/main`, with `git merge --no-ff origin/<branch>`, one branch at a time. No squash or rebase of shared work.
+3. Conflicts: keep the purpose of both sides. In changelogs, READMEs and skills keep the text of both. Never take a whole file with `--ours` or `--theirs` without reading it.
+4. Look for conflicts that git does not see: two Harmony patches on the same game method, the same key or setting name, a changed method in `Shared/` that
+   the other branch calls, and `WindowVersion` or `CurrentSettingsVersion` raised to the same number on both sides.
+   Never change prefab names, ZDO keys or saved formats (listed in `valheim-mod`), or buildings in saved worlds break.
+5. Build EVERY mod, as `Shared/` is compiled into all of them, and run the geometry tests. Search for `<<<<<<<`.
+6. Install the result and let the user test it in the game. Give a short list of what to try, from both sides.
+7. Ask before the push. Tell what comes in from whom, how conflicts were solved and what is untested. Then push the merge branch and make a pull request with
+   `gh pr create`, so both can look at it. `gh pr merge --merge` after a yes.
+8. Afterwards the other branches take in the new `main` with `git merge origin/main`. Ask before deleting merged branches.
+
+If a merge goes wrong before the push: `git merge --abort`, or make the merge branch again. After the push: `git revert -m 1 <merge commit>`, never a force-push.
+
+### Releases
+
+Only from `main`, after a merge, and only when both know about it. The one who releases raises the version and turns `## Unreleased` into the version number.
+
+### Skills for two people
+
+- Each has an own copy in `.claude/skills`. `Claude Skills/` on `main` is the shared one. Compare with it at the start of a work period and take in what is new.
+- Write in a status line who tested and on which branch: "Trym tested ...". "The user" in older text is always Trym.
+- What is special for one PC goes in `valheim-mod/this-pc.md`, which is never uploaded.
+
+### Not decided yet, ask when it matters
+
+- Whether pushes to one's own branch may happen without asking each time. Until then: ask.
+- Whether `main` should be protected on GitHub (no force-push, pull request needed).
+- Whether both may publish releases, or only Trym.

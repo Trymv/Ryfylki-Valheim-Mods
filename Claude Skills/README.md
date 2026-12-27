@@ -9,4 +9,5 @@ Folders of the author's PC have been removed or replaced.
 | [coding-standards](coding-standards/SKILL.md) | The rules for how the code is written. |
 | [github](github/SKILL.md) | How the projects are uploaded and released. |
 
-To use a skill, copy its folder to `.claude/skills` in your user folder. Change names, accounts and folders to your own first.
+To use a skill, copy its folder to `.claude/skills` in your user folder. The skill `valheim-mod` tells Claude what to ask about a new PC; the answers go in
+`valheim-mod/this-pc.md`, which is not uploaded.

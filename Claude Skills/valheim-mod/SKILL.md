@@ -5,6 +5,22 @@ description: Background, game internals, build, install and test steps for Trym'
 
 # Valheim mods
 
+## Two people work on these mods
+
+Trym and Exerian (since 27 December 2026). "The user" in the notes below is Trym, unless a name is written. Read "Working together on the Ryfylki
+repository" in the `github` skill before changing code: everyone uses own branches, and merges only happen when they decide so.
+
+First time on another PC: the folders and profile names below are Trym's. If the user is Exerian and there is no `this-pc.md` beside this file, ask for or
+find these and write them there. Never upload that file. It counts instead of the section "Setup on this PC":
+
+- The game folder and version, the mod profile for testing and its BepInEx version, and whether Jotunn is installed (Buildables needs it).
+- The character and world for testing. Make new ones, never use a real save: "ModTest" is Trym's.
+- .NET 9 SDK or newer, Git, and `gh` signed in to the person's own account. The `.local.props` file for each mod, made from its `.example`.
+- For the decompiler: VS Code with the C# extension.
+
+Only one version of a mod can be installed in a profile. Say which branch is installed, and check it again before a test. To play together, both
+should have the same build.
+
 ## Rules from the user
 
 - Add new useful knowledge about Valheim modding to this skill whenever it is learned.
@@ -370,16 +386,24 @@ except "Show time left and contents". Balance settings follow the server from 0.
 - Armour stands (`src/Stands`, 0.9.0): the buildable `ArmorStand` has 14 slots, 7 types twice, and only uses the first of each. The second Utility holds the belt
   and the second BackLeft the trinket, weapons are in BackRight and BackLeft, so the game saves and drops all. It has a full skeleton with hands. Its animator has the
   poses 0 A, 1 T, 2 upright, 3 wave, 4 forge, 5 cooking, 6 to 8 equip back, mid, loop, 9 mast, 10 kick, 11 thumbs up, 12 roar, 13 warrior, 14 sitting (int `Pose`).
-  Own numbers 100 and 101 lend it the player's animator controller (same avatar): set `statef`, `statei`, `onGround`, `blocking`, run `Animator.Update`, then speed 0.
-  `VisEquipment` reads the look from ZDO keys (`s_rightItem`, ...), which outlive the mod. `ArmorStand_Male` and `_Female` exist but cannot be built.
-- Own windows: `Common/GamePanels` copies the board, buttons and cells of the inventory. `Portrait` can move its subject to layer 31 for its own camera only.
+  Own numbers 100 and 101 lend it the player's animator controller (same avatar): set `wakeup` to false first (its default is
+  TRUE: the player squats, getting up from bed), then `statef`, `statei`, `onGround`, `blocking`, run `Animator.Update` for 10 s, then speed 0. `unarmed_kick` is a trigger.
+  Poses 102 and 103 (`StandHands`) bend the arms with own maths and switch the animator off. All held weapons point along +z of the `_Attach` joint in the hand, in metres,
+  but atgeirs are tilted 22 degrees around the hand: take the longest side of the mesh bounds as their direction. Fingers close by turning `...HandIndex1` to `Pinky3` around
+  their x axis. `VisEquipment.m_helmet` points where the face looks; player animations leave the head turned aside (`StandHead`), as the game adds the look by IK.
+  Capes are `MagicaCloth` (MagicaClothV2.dll): a jump to another pose pulls them through the body, so call `ResetCloth()` a moment later.
+  `VisEquipment` reads the look from ZDO keys (`s_rightItem`, ...), which outlive the mod. `ArmorStand_Male` and `_Female` are only buildable with
+  another mod (the user has More Vanilla Build Prefabs): same skeleton, avatar and controller, 9 slots with HandLeft, HandRight, BackLeft (weapon) and BackRight (shield), a switch
+  per body part and one for the pose. There the belt is stored in BackLeft and the trinket in BackRight.
+- Own windows: `Common/GamePanels` copies the board, buttons and cells of the inventory. `Portrait` moves its subject to layer 31 for its own camera only.
+  Held items have colliders that are switched off, so check `Collider.enabled`, not only whether there is one.
 
 Status 27 December 2026: the user tested 0.4.0: ladder "very easy", gear window "great", water better but blocky, portals at least 20 FPS but slower.
 The user tested 0.5.0: portals "much faster" (log: 6 s, and 8 s to the base), water "looks great", planting area "works as expected". The server
 settings are untested. 0.6.1: the user confirmed that the portal choice on the map is remembered. 0.7.0 (columns and
 rows per container, categories in F7 can be closed): the user said "looks good", no errors in the log. Published 27 December 2026
 (`quality-of-life-v0.7.0`). 0.8.0 (stronger buildings: wood 50 %, stone kinds 300 %, iron 25 %): the user said "looks good", no errors in the log.
-0.8.0 is committed locally, not pushed or published yet. 0.9.0 (armour stand window) is installed, not tested or committed.
+0.8.0 is committed locally, not pushed or published yet. 0.9.0 (armour stand window) was tried once: the window works, poses and portrait were wrong and are fixed, the inventory was added. In the second test Guard worked with a sword but not with an atgeir. That fix and the male and female stands were tried after that: only the cape hung in front. Remove All, the cape fix and Swap All without marked gear are installed, not tested or committed.
 
 - Containers: `Inventory` drops items with x >= width while loading, but keeps too high rows (`Container.UpdateRows`). `ContainerSizes` therefore saves places
   counted in the game's own width, plus the ZDO int `RyfylkiColumns`. Never change that key. The chest window fits 8 columns. Boats and carts have a child container with
@@ -464,3 +488,6 @@ The user tried 0.9.12 in the game: "Seems to work well now."
 - Videos from the user: no ffmpeg on this PC. Windows can do it from PowerShell 5.1: `Windows.Media.Editing.MediaClip` in a `MediaComposition`, add the
   clip through `ICollection[MediaClip].GetMethod('Add').Invoke`, then `GetThumbnailAsync(time, 1280, 720, NearestFrame)`.
 - Buildables is made by another session, in its own clone. Only read there.
+- Creative 0.1.10 (not published): cheats turn on again if they were on when the character left that world. Saved in `Player.m_customData`
+  (string dictionary, saved with the character, harmless without the mod) with `ZNet.instance.GetWorldUID()` in the key: a good place for
+  anything remembered for each character and world. Not confirmed in the game yet.
