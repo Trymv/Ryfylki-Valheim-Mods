@@ -95,7 +95,8 @@ own branch -> `dev` -> `main`.
 
 ### Own branches
 
-- Name: `trym/<mod>-<topic>` or `exerian/<mod>-<topic>`, such as `exerian/creative-fly-speed`. One topic per branch, and short-lived: the longer a
+- Name: what is being worked on, `<mod>-<topic>`, such as `creative-fly-speed`. No names of people (Trym's wish). Check first that the name is not
+  in use: `git ls-remote --heads origin`. Whose branch it is shows in `git log -1 --format=%an origin/<branch>`; ask if in doubt. One topic per branch, and short-lived: the longer a
   branch lives, the harder the merge.
 - Start: `git fetch --prune`, then `git switch -c <branch> --no-track origin/dev`. First push: `git push -u origin <branch>`.
 - Before starting, look at `git branch -r --no-merged origin/dev` and the open pull requests. Tell the user if the other person is changing the same mod
@@ -117,7 +118,7 @@ Then:
 
 1. `git fetch --prune`. Read what each side changed since they parted: `git log --oneline origin/dev..origin/<branch>` and
    `git diff origin/dev...origin/<branch>`. Read code and scripts from the other branch before building or running them.
-2. Merge on a new branch `<name>/merge-<topic>` from `origin/dev`, with `git merge --no-ff origin/<branch>`, one branch at a time. No squash or rebase of shared work.
+2. Merge on a new branch `merge-<topic>` from `origin/dev`, with `git merge --no-ff origin/<branch>`, one branch at a time. No squash or rebase of shared work.
 3. Conflicts: keep the purpose of both sides. In changelogs, READMEs and skills keep the text of both. Never take a whole file with `--ours` or `--theirs` without reading it.
 4. Look for conflicts that git does not see: two Harmony patches on the same game method, the same key or setting name, a changed method in `Shared/` that
    the other branch calls, and `WindowVersion` or `CurrentSettingsVersion` raised to the same number on both sides.
