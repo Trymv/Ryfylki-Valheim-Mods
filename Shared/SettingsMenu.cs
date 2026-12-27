@@ -8,7 +8,7 @@ namespace Ryfylki.Shared
 {
     /// <summary>
     /// A window with every setting: keys, features that can be turned off, and numbers. Each Ryfylki mod has a tab in it,
-    /// each section is a category on the left, and the search field looks through all mods.
+    /// each section is a category on the left, and the search field looks through all mods. A click on a heading closes the category.
     /// </summary>
     internal sealed class SettingsMenu : IDisposable
     {
@@ -23,6 +23,8 @@ namespace Ryfylki.Shared
         private const string KeySection = "1. Keys";
         private const string OpenKeyName = "Settings menu";
         private const string InternalSection = "9. Internal";
+        private const string ClosedName = "Closed categories";
+        private const char ClosedSeparator = '|';
         private const string SearchFieldName = "RyfylkiSettingsSearch";
         private const string EverySection = "Everything";
         private const float CategoryWidth = 220f;
@@ -38,6 +40,9 @@ namespace Ryfylki.Shared
         private string _chosenSection = EverySection;
         private string _searchText = string.Empty;
         private bool _isTyping;
+
+        /// <summary>Closed among the search results. A new search opens all, or it would look as if nothing was found.</summary>
+        private readonly HashSet<string> _closedWhileSearching = new HashSet<string>();
         private bool _isOpen;
         private int _closedFrame = -1;
 
@@ -194,7 +199,13 @@ namespace Ryfylki.Shared
             GUILayout.BeginHorizontal(GUILayout.Height(RowHeight));
             GUILayout.Label("Search all settings", GUILayout.Width(CategoryWidth * 0.6f));
             GUI.SetNextControlName(SearchFieldName);
-            _searchText = GUILayout.TextField(_searchText, GUILayout.Height(RowHeight - 6f));
+            string newText = GUILayout.TextField(_searchText, GUILayout.Height(RowHeight - 6f));
+            if (newText != _searchText)
+            {
+                _searchText = newText;
+                _closedWhileSearching.Clear();
+            }
+
             _isTyping = GUIUtility.keyboardControl != 0;
             if (GUILayout.Button("Clear", GUILayout.Width(80f), GUILayout.Height(RowHeight - 6f)))
             {
@@ -237,19 +248,19 @@ namespace Ryfylki.Shared
             }
         }
 
-        private List<KeyValuePair<string, List<ConfigEntryBase>>> ChosenSections()
+        private List<Section> ChosenSections()
         {
             return SectionsOf(_config).Where(section => _chosenSection == EverySection || section.Key == _chosenSection)
-                .Select(section => new KeyValuePair<string, List<ConfigEntryBase>>(NameWithoutNumber(section.Key), section.ToList())).ToList();
+                .Select(section => new Section(_config, section.Key, NameWithoutNumber(section.Key), section.ToList())).ToList();
         }
 
-        private List<KeyValuePair<string, List<ConfigEntryBase>>> FoundSections()
+        private List<Section> FoundSections()
         {
             string[] words = _searchText.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             return SettingsTabs.InOrder
-                .SelectMany(tab => SectionsOf(tab.Value).Select(section => new KeyValuePair<string, List<ConfigEntryBase>>(
-                    $"{tab.Key} - {NameWithoutNumber(section.Key)}", section.Where(entry => HasAllWords(entry, words)).ToList())))
-                .Where(section => section.Value.Count > 0).ToList();
+                .SelectMany(tab => SectionsOf(tab.Value).Select(section => new Section(
+                    tab.Value, section.Key, $"{tab.Key} - {NameWithoutNumber(section.Key)}", section.Where(entry => HasAllWords(entry, words)).ToList())))
+                .Where(section => section.Entries.Count > 0).ToList();
         }
 
         private static bool HasAllWords(ConfigEntryBase entry, string[] words)
@@ -260,20 +271,83 @@ namespace Ryfylki.Shared
 
         private static string NameWithoutNumber(string section) => section.Substring(section.IndexOf(' ') + 1);
 
-        private void DrawSections(List<KeyValuePair<string, List<ConfigEntryBase>>> sections)
+        private void DrawSections(List<Section> sections)
         {
             if (sections.Count == 0)
             {
                 GUILayout.Label("No setting has these words.");
             }
 
-            foreach (KeyValuePair<string, List<ConfigEntryBase>> section in sections)
+            // One chosen category is always open, as closing it would leave an empty window.
+            bool canClose = IsSearching || _chosenSection == EverySection;
+            if (canClose && sections.Count > 1)
+            {
+                DrawOpenAndCloseAll(sections);
+            }
+
+            foreach (Section section in sections)
             {
                 GUILayout.Space(8f);
-                GUILayout.Label($"<b><size=18>{section.Key}</size></b>", RichLabel());
-                section.Value.ForEach(DrawRow);
+                bool isOpen = !canClose || !IsClosed(section);
+                DrawHeading(section, isOpen, canClose);
+                if (isOpen)
+                {
+                    section.Entries.ForEach(DrawRow);
+                }
             }
         }
+
+        private void DrawOpenAndCloseAll(List<Section> sections)
+        {
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Open all categories"))
+            {
+                sections.ForEach(section => SetClosed(section, false));
+            }
+
+            if (GUILayout.Button("Close all categories"))
+            {
+                sections.ForEach(section => SetClosed(section, true));
+            }
+
+            GUILayout.EndHorizontal();
+        }
+
+        private void DrawHeading(Section section, bool isOpen, bool canClose)
+        {
+            if (!canClose)
+            {
+                GUILayout.Label($"<b><size=18>{section.Title}</size></b>", RichLabel());
+                return;
+            }
+
+            GUIStyle style = new GUIStyle(GUI.skin.button) { richText = true, alignment = TextAnchor.MiddleLeft };
+            if (GUILayout.Button($"<b><size=18>{(isOpen ? "-" : "+")}  {section.Title}</size></b>", style, GUILayout.Height(RowHeight)))
+            {
+                SetClosed(section, isOpen);
+                _entryWaitingForKey = null;
+            }
+        }
+
+        private bool IsClosed(Section section) => IsSearching ? _closedWhileSearching.Contains(section.Title) : ClosedIn(section.Config).Contains(section.Name);
+
+        private void SetClosed(Section section, bool isClosed)
+        {
+            HashSet<string> closed = IsSearching ? _closedWhileSearching : ClosedIn(section.Config);
+            string name = IsSearching ? section.Title : section.Name;
+            bool isChanged = isClosed ? closed.Add(name) : closed.Remove(name);
+            if (isChanged && !IsSearching)
+            {
+                ClosedEntryOf(section.Config).Value = string.Join(ClosedSeparator.ToString(), closed);
+            }
+        }
+
+        private static HashSet<string> ClosedIn(ConfigFile config)
+        {
+            return new HashSet<string>(ClosedEntryOf(config).Value.Split(new[] { ClosedSeparator }, StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        private static ConfigEntry<string> ClosedEntryOf(ConfigFile config) => config.Bind(InternalSection, ClosedName, string.Empty, "Remembers what you closed in the settings window.");
 
         private void DrawButtonsBelow()
         {
@@ -436,6 +510,25 @@ namespace Ryfylki.Shared
             style.normal.textColor = color;
             style.hover.textColor = color;
             return style;
+        }
+
+        private sealed class Section
+        {
+            public Section(ConfigFile config, string name, string title, List<ConfigEntryBase> entries)
+            {
+                Config = config;
+                Name = name;
+                Title = title;
+                Entries = entries;
+            }
+
+            public ConfigFile Config { get; }
+
+            public string Name { get; }
+
+            public string Title { get; }
+
+            public List<ConfigEntryBase> Entries { get; }
         }
     }
 }

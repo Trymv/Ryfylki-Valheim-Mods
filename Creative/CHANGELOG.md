@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9
+
+- Click a heading in the F7 window to close or open that category. What you close is remembered.
+
 ## 0.1.8
 
 - On a server that is not yours, F7 shows the limits of the server in grey: maximum items, maximum monsters and nearby distance. Your own come back when you leave. Not tested on a server yet.
