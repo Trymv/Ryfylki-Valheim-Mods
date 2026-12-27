@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- The Creative menu no longer covers the game's own windows, such as active effects, skills and trophies.
+
 ## 0.1.6
 
 - The inventory opens in the Creative part again if you closed it there. Using a workbench still opens crafting.
