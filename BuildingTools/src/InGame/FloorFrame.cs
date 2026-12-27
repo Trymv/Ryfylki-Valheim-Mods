@@ -1,3 +1,4 @@
+using RyfylkiBuildingTools.Geometry;
 using UnityEngine;
 
 namespace RyfylkiBuildingTools.InGame
@@ -16,6 +17,13 @@ namespace RyfylkiBuildingTools.InGame
         public Quaternion Rotation { get; }
 
         public FloorFrame AtHeight(float height) => new FloorFrame(new Vector3(Origin.x, height, Origin.z), Rotation);
+
+        /// <summary>The same height, with the origin and direction of a grid in this plan.</summary>
+        public FloorFrame OnGrid(FloorGrid grid)
+        {
+            Vector3 forward = Rotation * new Vector3(grid.Up.x, 0f, grid.Up.y);
+            return new FloorFrame(ToWorld(grid.Origin), Quaternion.LookRotation(forward, Vector3.up));
+        }
 
         public Vector2 ToPlan(Vector3 worldPosition)
         {

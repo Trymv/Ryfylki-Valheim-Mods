@@ -87,6 +87,9 @@ namespace RyfylkiBuildingTools.InGame
 
         public FloorShape Floor { get; set; }
 
+        /// <summary>A door that lies in a floor. It takes the place of a floor, but is never filled with or swapped.</summary>
+        public FloorShape Trapdoor { get; set; }
+
         public RoofShape Roof { get; set; }
 
         public PoleShape Pole { get; set; }
