@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using RyfylkiBuildingTools.Geometry;
 using UnityEngine;
@@ -29,7 +30,8 @@ namespace RyfylkiBuildingTools.InGame
         private static bool _isWaitingForPiece;
         private static ZDOID _createdPieceId;
 
-        private readonly List<Mesh> _ownMeshes = new List<Mesh>();
+        private readonly List<SharedCutMesh> _usedMeshes = new List<SharedCutMesh>();
+        private string _shapeKey;
         private bool _isApplied;
 
         public IReadOnlyList<TilePart> Parts { get; private set; } = new List<TilePart>();
@@ -84,12 +86,13 @@ namespace RyfylkiBuildingTools.InGame
             List<TilePart> parts = shape == null ? null : FloorShapeSerializer.Deserialize(shape, out view);
             if (parts != null && parts.Count > 0)
             {
-                pieceObject.AddComponent<CutPiece>().Initialize(parts, view);
+                pieceObject.AddComponent<CutPiece>().Initialize(parts, view, Convert.ToBase64String(shape));
             }
         }
 
-        private void Initialize(List<TilePart> parts, CutView view)
+        private void Initialize(List<TilePart> parts, CutView view, string shapeKey)
         {
+            _shapeKey = shapeKey;
             Parts = parts;
             View = view;
 
@@ -104,10 +107,8 @@ namespace RyfylkiBuildingTools.InGame
 
         private void OnDestroy()
         {
-            foreach (Mesh mesh in _ownMeshes)
-            {
-                Destroy(mesh);
-            }
+            _usedMeshes.ForEach(SharedCutMeshes.Release);
+            _usedMeshes.Clear();
         }
 
         private void Apply()
@@ -118,6 +119,7 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             _isApplied = true;
+            Stopwatch cutting = Stopwatch.StartNew();
             try
             {
                 CutModels();
@@ -128,6 +130,8 @@ namespace RyfylkiBuildingTools.InGame
             {
                 BuildingToolsPlugin.Log.LogError($"Could not cut {name}, so it keeps its normal shape: {exception}");
             }
+
+            CutTimer.AddPiece(cutting.Elapsed.TotalMilliseconds);
         }
 
         /// <summary>Turns a piece so that it can be cut as if it was seen from above.</summary>
@@ -176,18 +180,32 @@ namespace RyfylkiBuildingTools.InGame
         {
             foreach (MeshFilter meshFilter in GetComponentsInChildren<MeshFilter>(true).Where(filter => filter.sharedMesh != null))
             {
-                Mesh mesh = CreateCutMesh(meshFilter.sharedMesh, meshFilter.transform);
-                meshFilter.sharedMesh = mesh;
+                meshFilter.sharedMesh = FindCutMesh(meshFilter.sharedMesh, meshFilter.transform);
                 meshFilter.GetComponent<Renderer>()?.ResetBounds();
             }
         }
 
-        private Mesh CreateCutMesh(Mesh source, Transform owner)
+        private Mesh FindCutMesh(Mesh source, Transform owner)
         {
             Matrix4x4 meshToPlan = ChildToPlan(owner, transform, View);
-            Mesh mesh = MeshReader.ToMesh(MeshCutter.Cut(MeshReader.Read(source, meshToPlan), Parts), source.name + "_cut");
-            _ownMeshes.Add(mesh);
-            return mesh;
+            return Share(CutMeshKey.ForModel(source, meshToPlan, _shapeKey), () => new List<Mesh>
+            {
+                MeshReader.ToMesh(MeshCutter.Cut(MeshReader.Read(source, meshToPlan), Parts), source.name + "_cut")
+            })[0];
+        }
+
+        private List<Mesh> FindCutSolidMeshes(Collider collider)
+        {
+            Matrix4x4 toPlan = ChildToPlan(collider.transform, transform, View);
+            return Share(CutMeshKey.ForCollider(collider, toPlan, _shapeKey), () => CutSolidMeshes(collider, toPlan, Parts).ToList());
+        }
+
+        /// <summary>The meshes belong to all pieces that are cut like this one, so they must not be changed.</summary>
+        private List<Mesh> Share(CutMeshKey key, Func<List<Mesh>> cut)
+        {
+            SharedCutMesh shared = SharedCutMeshes.Get(key, cut);
+            _usedMeshes.Add(shared);
+            return shared.Meshes;
         }
 
         private void ReplaceColliders()
@@ -199,9 +217,8 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             GameObject solidObject = CreateSolidObject(oldColliders[0]);
-            foreach (Mesh mesh in CutSolidMeshes(gameObject, Parts, View))
+            foreach (Mesh mesh in oldColliders.SelectMany(FindCutSolidMeshes))
             {
-                _ownMeshes.Add(mesh);
                 MeshCollider newCollider = solidObject.AddComponent<MeshCollider>();
                 newCollider.convex = true;
                 newCollider.sharedMaterial = oldColliders[0].sharedMaterial;

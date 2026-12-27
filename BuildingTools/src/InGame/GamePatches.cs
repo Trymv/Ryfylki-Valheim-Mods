@@ -28,6 +28,36 @@ namespace RyfylkiBuildingTools.InGame
         }
     }
 
+    /// <summary>
+    /// The game hides the ghost piece and refuses the click when a crop or a stone is in front of the ground, so the
+    /// outline would flicker on a planted field.
+    /// </summary>
+    [HarmonyPatch(typeof(Player), "PieceRayTest")]
+    internal static class AimAtGroundBehindPlantsPatch
+    {
+        private static void Postfix(
+            Player __instance, ref bool __result, ref Vector3 point, ref Vector3 normal, ref Piece piece, ref Heightmap heightmap, Collider waterSurface)
+        {
+            if (heightmap != null || waterSurface != null || __instance != Player.m_localPlayer || !BuildingToolsPlugin.Instance.HasHoeTools.Value)
+            {
+                return;
+            }
+
+            HoeTool tool = HoePieces.ToolInHand(__instance);
+            RaycastHit? ground = tool == null
+                ? null
+                : Aim.FindGroundBehindPlants(__instance, __instance.m_maxPlaceDistance + tool.Piece.m_extraPlacementDistance);
+            if (ground.HasValue)
+            {
+                __result = true;
+                point = ground.Value.point;
+                normal = ground.Value.normal;
+                piece = null;
+                heightmap = ground.Value.collider.GetComponent<Heightmap>();
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(Player), nameof(Player.PlacePiece))]
     internal static class UseHoeWithOtherShapesPatch
     {
@@ -38,6 +68,29 @@ namespace RyfylkiBuildingTools.InGame
 
         /// <summary>Also runs after an error, because the settings of the game's own hoe must always be put back.</summary>
         private static void Finalizer(HoeStroke __state) => __state?.Finish();
+    }
+
+    /// <summary>Remembers what is planted with the cultivator, so it can be undone.</summary>
+    [HarmonyPatch(typeof(Player), nameof(Player.PlacePiece))]
+    internal static class RememberPlantsPatch
+    {
+        private static void Prefix() => PlantRecorder.Start();
+
+        private static void Postfix(Player __instance, Piece piece, Vector3 pos, Quaternion rot, bool cheated)
+        {
+            ZDOID? newId = PlantRecorder.Stop();
+            HoeController hoe = BuildingToolsPlugin.Instance.Hoe;
+            if (newId.HasValue && !PlantRecorder.IsPlantingAgain && hoe.IsPlanting(__instance, piece))
+            {
+                hoe.RememberPlant(__instance, new PlantedPiece { Prefab = piece, Position = pos, Rotation = rot, Id = newId.Value }, cheated);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Piece), nameof(Piece.SetCreator))]
+    internal static class FindNewPlantPatch
+    {
+        private static void Postfix(Piece __instance) => PlantRecorder.OnPieceCreated(__instance);
     }
 
     [HarmonyPatch(typeof(Player), "Interact")]

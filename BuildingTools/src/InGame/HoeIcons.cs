@@ -66,9 +66,17 @@ namespace RyfylkiBuildingTools.InGame
                     return IsInArrow(across, up);
                 case HoeToolKind.FlattenByDigging:
                     return IsInArrow(across, 1f - up);
+                case HoeToolKind.FillToWalls:
+                    return IsInFilledTrough(across, up);
                 default:
                     return across < 0.8f && Math.Abs(up - 0.5f) < 0.12f;
             }
+        }
+
+        private static bool IsInFilledTrough(float across, float up)
+        {
+            bool isWall = across > 0.7f && across < 0.9f && up > 0.1f && up < 0.9f;
+            return isWall || (across < 0.6f && up > 0.1f && up < 0.6f);
         }
 
         private static bool IsInArrow(float across, float up)
@@ -86,6 +94,8 @@ namespace RyfylkiBuildingTools.InGame
                     return new Color(0.5f, 1f, 0.5f);
                 case HoeToolKind.FlattenByDigging:
                     return new Color(1f, 0.65f, 0.3f);
+                case HoeToolKind.FillToWalls:
+                    return new Color(0.55f, 0.8f, 1f);
                 default:
                     return Color.white;
             }

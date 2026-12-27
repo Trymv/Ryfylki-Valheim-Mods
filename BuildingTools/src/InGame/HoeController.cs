@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace RyfylkiBuildingTools.InGame
 {
-    /// <summary>Gives the hoe another size, shape and angle, and runs the new choices in its menu.</summary>
+    /// <summary>Gives the hoe and the cultivator another size, shape and angle, and runs the new choices in the menu of the hoe.</summary>
     internal sealed class HoeController : IDisposable
     {
         private const float SmallestRadius = 0.5f;
@@ -18,6 +18,7 @@ namespace RyfylkiBuildingTools.InGame
         private const float LargestTilt = 60f;
         private const float SecondsBetweenPlans = 0.1f;
         private const string StoneName = "Stone";
+        private const float SecondsWithUndoHint = 5f;
 
         private static readonly AccessTools.FieldRef<Player, GameObject> HeldPieceField =
             AccessTools.FieldRefAccess<Player, GameObject>("m_placementGhost");
@@ -39,7 +40,7 @@ namespace RyfylkiBuildingTools.InGame
             _plugin = plugin;
         }
 
-        /// <summary>True while a tool of the hoe is in hand, so Ctrl and Shift can be used with the wheel.</summary>
+        /// <summary>True while a tool of the hoe or the cultivator is in hand, so Ctrl and Shift can be used with the wheel.</summary>
         public bool IsActive => _tool != null;
 
         public bool IsUsingWheel => IsActive && (HeldKeys.IsShiftHeld || HeldKeys.IsControlHeld || HeldKeys.IsBuildKeyHeld);
@@ -49,7 +50,22 @@ namespace RyfylkiBuildingTools.InGame
         public string UndoOrRedo(Player player, bool isRedo)
         {
             _nextPlanTime = 0f;
-            return isRedo ? _history.Redo(player) : _history.Undo(player);
+            string result = isRedo ? _history.Redo(player) : _history.Undo(player);
+            WallFill.Forget();
+            LogDetails(result);
+            return result;
+        }
+
+        /// <summary>Seeds and saplings are planted by the game itself, so they are only remembered here.</summary>
+        public bool IsPlanting(Player player, Piece piece)
+        {
+            return player == Player.m_localPlayer && _plugin.HasUndo.Value && HoePieces.IsHoldingHoeOrCultivator(player) && piece.GetComponent<TerrainOp>() == null;
+        }
+
+        public void RememberPlant(Player player, PlantedPiece plant, bool isCheated)
+        {
+            plant.IsFree = MaterialBalance.IsFree(player, plant.Prefab);
+            _history.AddPlant(plant, isCheated);
         }
 
         public void UpdatePreview()
@@ -71,15 +87,22 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             _preview.HideNormalPreview(heldPiece);
+            if (_tool.Kind == HoeToolKind.FillToWalls)
+            {
+                Vector3 position = heldPiece.transform.position;
+                WallFill.WorkOnPreview(ShapeAt(_tool, position), position.y);
+            }
+
             if (Time.unscaledTime >= _nextPlanTime)
             {
-                _nextPlanTime = Time.unscaledTime + SecondsBetweenPlans;
                 Show(player, heldPiece.transform.position);
+                _nextPlanTime = Time.unscaledTime + SecondsBetweenPlans;
             }
         }
 
         public void Draw()
         {
+            DrawUndoHint();
             if (!IsActive)
             {
                 return;
@@ -94,8 +117,9 @@ namespace RyfylkiBuildingTools.InGame
             _painter.ShadowedText(new Rect(Screen.width * 0.15f, Screen.height * 0.56f, Screen.width * 0.7f, Screen.height * 0.2f), state + _label, 20);
         }
 
-        /// <summary>Returns null when the hoe can be used here. The game itself only looks at the middle.</summary>
-        public string FindProblem(Player player, bool flashesWard)
+        /// <summary>Returns null when the hoe or the cultivator can be used here. The game itself only looks at the middle.</summary>
+        /// <param name="isClicking">False for the preview, which does not flash wards or wait for a plan.</param>
+        public string FindProblem(Player player, bool isClicking)
         {
             HoeTool tool = HoePieces.ToolInHand(player);
             if (tool == null)
@@ -117,15 +141,21 @@ namespace RyfylkiBuildingTools.InGame
                 return "$msg_nobuildzone";
             }
 
-            if (!PrivateArea.CheckAccess(position, shape.Reach, flashesWard))
+            if (!PrivateArea.CheckAccess(position, shape.Reach, isClicking))
             {
                 return "$msg_privatezone";
             }
 
-            return FindCostProblem(player, tool, shape, position.y);
+            if (tool.Kind != HoeToolKind.FillToWalls)
+            {
+                return FindCostProblem(player, tool, shape, position.y, null);
+            }
+
+            IReadOnlyDictionary<(int X, int Y), float> fill = isClicking ? WallFill.Plan(shape, position.y) : WallFill.FindPreview(shape, position.y);
+            return fill == null ? null : FindCostProblem(player, tool, shape, position.y, fill);
         }
 
-        /// <summary>Prepares one use of the hoe. Finish it when the game has done its part. Null for anything else than the hoe.</summary>
+        /// <summary>Prepares one use of the hoe. Finish it when the game has done its part. Null for anything that does not change the ground.</summary>
         public HoeStroke Begin(Player player, ref Piece piece, Vector3 position, bool isCheated)
         {
             HoeTool tool = _plugin.HasHoeTools.Value && player == Player.m_localPlayer ? HoePieces.ToolInHand(player) : null;
@@ -136,7 +166,7 @@ namespace RyfylkiBuildingTools.InGame
 
             BrushShape shape = ShapeAt(tool, position);
             bool isFree = MaterialBalance.IsFree(player, piece);
-            MaterialBalance ownCost = isFree ? new MaterialBalance() : OwnCostOf(tool, shape, position.y);
+            MaterialBalance ownCost = isFree ? new MaterialBalance() : OwnCostOf(tool, shape, position.y, tool.Kind == HoeToolKind.FillToWalls ? WallFill.Plan(shape, position.y) : null);
             MaterialBalance totalCost = new MaterialBalance();
             totalCost.Add(ownCost);
             if (!isFree)
@@ -147,11 +177,15 @@ namespace RyfylkiBuildingTools.InGame
             // The game looks up the terrain change by name, so it must be one that it knows.
             piece = tool.BasePiece;
             _nextPlanTime = 0f;
+            string pieceName = tool.Piece.m_name;
             HoeStroke stroke = new HoeStroke(tool, shape, position, SettingsFor(tool), edit =>
             {
                 edit.Cost = totalCost;
                 edit.IsCheated = isCheated;
+                edit.PieceName = pieceName;
+                WallFill.Forget();
                 _history.AddNew(edit);
+                LogDetails($"{edit.Describe()} changed {edit.Zones.Sum(zone => zone.After.Count)} points of the ground");
             });
 
             // Last, so that nothing is paid if something goes wrong before.
@@ -177,7 +211,9 @@ namespace RyfylkiBuildingTools.InGame
             TerrainOp.Settings settings = HoeStroke.CopyOf(tool.Operation.m_settings);
             float factor = RadiusOf(tool) / NormalRadiusOf(tool);
             settings.m_levelRadius *= factor;
-            settings.m_raiseRadius *= factor;
+
+            // The game raises a bit less than it paints. A square should raise all that is inside the outline.
+            settings.m_raiseRadius = _plugin.IsHoeSquare.Value ? RadiusOf(tool) : settings.m_raiseRadius * factor;
             settings.m_smoothRadius *= factor;
             settings.m_paintRadius = tool.IsFlattening ? RadiusOf(tool) : settings.m_paintRadius * factor;
 
@@ -187,16 +223,17 @@ namespace RyfylkiBuildingTools.InGame
             settings.m_level &= changesHeight;
             settings.m_raise &= changesHeight;
             settings.m_smooth &= changesHeight;
+
+            // The game would also paint the ground on the other side of the wall.
+            settings.m_paintCleared &= tool.Kind != HoeToolKind.FillToWalls;
             return settings;
         }
 
-        private string FindCostProblem(Player player, HoeTool tool, BrushShape shape, float height)
+        private string FindCostProblem(Player player, HoeTool tool, BrushShape shape, float height, IReadOnlyDictionary<(int X, int Y), float> fill)
         {
-            if (tool.IsFlattening && TerrainEditor.MeasureFlattening(shape, height, tool.Kind).Volume <= 0f)
+            if (tool.IsFlattening && TerrainEditor.MeasureFlattening(shape, height, tool.Kind, fill).Volume <= 0f)
             {
-                return tool.Kind == HoeToolKind.FlattenWithStone
-                    ? "There is no lower ground to fill here."
-                    : "There is no higher ground to remove here.";
+                return FlatGroundProblem(tool.Kind);
             }
 
             if (MaterialBalance.IsFree(player, tool.Piece))
@@ -204,18 +241,31 @@ namespace RyfylkiBuildingTools.InGame
                 return null;
             }
 
-            MaterialBalance total = OwnCostOf(tool, shape, height);
+            MaterialBalance total = OwnCostOf(tool, shape, height, fill);
             total.AddPieces(tool.Piece, 1);
             return total.CanAfford(player) ? null : $"Not enough materials: {total.Describe(player)}";
         }
 
+        private static string FlatGroundProblem(HoeToolKind kind)
+        {
+            switch (kind)
+            {
+                case HoeToolKind.FillToWalls:
+                    return "There is no lower ground to fill here, or it would come through a wall or floor.";
+                case HoeToolKind.FlattenWithStone:
+                    return "There is no lower ground to fill here.";
+                default:
+                    return "There is no higher ground to remove here.";
+            }
+        }
+
         /// <summary>What this mod takes, on top of what the game takes for the piece.</summary>
-        private MaterialBalance OwnCostOf(HoeTool tool, BrushShape shape, float height)
+        private MaterialBalance OwnCostOf(HoeTool tool, BrushShape shape, float height, IReadOnlyDictionary<(int X, int Y), float> fill)
         {
             MaterialBalance cost = new MaterialBalance();
-            if (tool.Kind == HoeToolKind.FlattenWithStone)
+            if (tool.UsesStone)
             {
-                float volume = TerrainEditor.MeasureFlattening(shape, height, tool.Kind).Volume;
+                float volume = TerrainEditor.MeasureFlattening(shape, height, tool.Kind, fill).Volume;
                 ItemDrop stone = ObjectDB.instance.GetItemPrefab(StoneName).GetComponent<ItemDrop>();
                 cost.AddItem(stone, Mathf.CeilToInt(volume * _plugin.StonePerCubicMetre.Value));
             }
@@ -282,18 +332,24 @@ namespace RyfylkiBuildingTools.InGame
 
         private string Describe(Player player, BrushShape shape, float height)
         {
+            IReadOnlyDictionary<(int X, int Y), float> fill = _tool.Kind == HoeToolKind.FillToWalls ? WallFill.FindPreview(shape, height) : null;
+            if (fill == null && _tool.Kind == HoeToolKind.FillToWalls)
+            {
+                return "Looking for walls...";
+            }
+
             string limit = string.Empty;
             string volumeText = string.Empty;
             if (_tool.IsFlattening)
             {
-                (float volume, bool isLimited) = TerrainEditor.MeasureFlattening(shape, height, _tool.Kind);
-                volumeText = _tool.Kind == HoeToolKind.FlattenWithStone ? $"Adds {volume:0.#} m³, " : $"Removes {volume:0.#} m³";
+                (float volume, bool isLimited) = TerrainEditor.MeasureFlattening(shape, height, _tool.Kind, fill);
+                volumeText = _tool.UsesStone ? $"Adds {volume:0.#} m³, " : $"Removes {volume:0.#} m³";
                 limit = isLimited ? $"\nSome of it stops {TerrainLimit.Largest:0} m from the original ground" : string.Empty;
             }
 
-            MaterialBalance cost = OwnCostOf(_tool, shape, height);
+            MaterialBalance cost = OwnCostOf(_tool, shape, height, fill);
             cost.AddPieces(_tool.Piece, 1);
-            bool hasCost = _tool.Kind == HoeToolKind.FlattenWithStone || (IsUsingWheel && _tool.Piece.m_resources.Length > 0);
+            bool hasCost = _tool.UsesStone || (IsUsingWheel && _tool.Piece.m_resources.Length > 0);
             string costText = MaterialBalance.IsFree(player, _tool.Piece) ? "free" : cost.Describe(player);
             return volumeText + (hasCost ? costText : string.Empty) + limit;
         }
@@ -310,6 +366,25 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             return _plugin.IsHoeSquare.Value ? $"{size}, turned {_angle % 90f:0}°" : size;
+        }
+
+        private void DrawUndoHint()
+        {
+            Player player = Player.m_localPlayer;
+            bool isRecent = Time.unscaledTime - _history.LastChangeTime < SecondsWithUndoHint;
+            if (isRecent && _plugin.HasUndo.Value && player != null && HoePieces.IsHoldingHoeOrCultivator(player) && !Hud.IsPieceSelectionVisible())
+            {
+                Rect place = new Rect(Screen.width * 0.15f, Screen.height * 0.7f, Screen.width * 0.7f, 40f * GuiPainter.Scale);
+                _painter.ShadowedText(place, $"{_plugin.SimKey.Value} + {_plugin.UndoKey.Value}: undo", 18);
+            }
+        }
+
+        private void LogDetails(string text)
+        {
+            if (_plugin.IsLoggingDetails.Value)
+            {
+                BuildingToolsPlugin.Log.LogInfo($"Hoe or cultivator: {text}");
+            }
         }
 
         private void DrawPanel()
@@ -336,7 +411,7 @@ namespace RyfylkiBuildingTools.InGame
         }
     }
 
-    /// <summary>One use of the hoe: lets the game do what it can, does the rest, and remembers what changed.</summary>
+    /// <summary>One use of the hoe or the cultivator: lets the game do what it can, does the rest, and remembers what changed.</summary>
     internal sealed class HoeStroke
     {
         private static readonly Func<object, object> ShallowCopy =
@@ -358,7 +433,7 @@ namespace RyfylkiBuildingTools.InGame
             _position = position;
             _settings = settings;
             _onFinished = onFinished;
-            _zones = TerrainZone.FindForChanging(position, shape.Reach + 1f);
+            _zones = TerrainZone.FindForChanging(position, shape.Reach + TerrainEditor.FillMargin);
             _before = _zones.ConvertAll(zone => zone.TakeSnapshot());
             _normalSettings = tool.Operation.m_settings;
             UseSettings(IsDoneByMod ? WithoutChanges(settings) : settings);

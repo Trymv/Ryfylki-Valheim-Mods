@@ -13,7 +13,9 @@ namespace RyfylkiBuildingTools.Tests
         private const float JoinDistance = 0.3f;
         private static readonly Rect OneMetreTile = new Rect(-0.5f, -0.5f, 1f, 1f);
         private static readonly Rect TwoMetreTile = new Rect(-1f, -1f, 2f, 2f);
+        private static readonly object ResultLock = new object();
         private static int _failureCount;
+        private static int _unprotectedPoleCount;
 
         private static int Main(string[] arguments)
         {
@@ -55,6 +57,8 @@ namespace RyfylkiBuildingTools.Tests
             CheckBrushShapes();
             CheckHoleForDoor();
             CheckCutViews();
+            CheckFillUpToWalls();
+            CheckRaisingWithSmallSquares();
             Console.WriteLine(_failureCount == 0 ? "ALL PASSED" : _failureCount + " FAILED");
             return _failureCount;
         }
@@ -542,6 +546,182 @@ namespace RyfylkiBuildingTools.Tests
             Expect("a door larger than the wall leaves nothing", !wall.Without(whole, 0.01f).Any());
         }
 
+        /// <summary>A house with walls of different thickness and angle on a slope, with earth poured out beside it.</summary>
+        private static void CheckFillUpToWalls()
+        {
+            (float Height, bool CanDig)[] floors =
+            {
+                (float.NegativeInfinity, false), (0.2f, false), (0.2f, true), (0.5f, false), (0.5f, true), (5f, false)
+            };
+            var houses = from thickness in new[] { 0.1f, 0.2f, 0.3f, 1f }
+                         from angle in new[] { 0f, 17f, 45f, 80f }
+                         from floor in floors
+                         from spotsPerMetre in new[] { 4, 8 }
+                         from hasPoles in new[] { false, true }
+
+                         // With large spots the slope below a floor is too steep for the tip of a corner, so the game does not dig then.
+                         where (!floor.CanDig && !hasPoles) || (floor.CanDig && spotsPerMetre == 8)
+                         select (thickness, angle, floor, spotsPerMetre, hasPoles);
+            System.Threading.Tasks.Parallel.ForEach(houses, house => CheckFillBesideHouse(house.thickness, house.angle, house.floor.Height, house.floor.CanDig, house.spotsPerMetre, house.hasPoles));
+            Expect($"{_unprotectedPoleCount} poles would lose the ground without protection", _unprotectedPoleCount > 0);
+        }
+
+        private static void CheckPolesStandOnGround(
+            string name,
+            List<SupportBox> poles,
+            Dictionary<(int X, int Y), float> before,
+            Dictionary<(int X, int Y), float> after,
+            Dictionary<(int X, int Y), float> unprotectedPlan)
+        {
+            Dictionary<(int X, int Y), float> unprotected = before.ToDictionary(entry => entry.Key, entry => unprotectedPlan.TryGetValue(entry.Key, out float height) ? height : entry.Value);
+            System.Threading.Interlocked.Add(ref _unprotectedPoleCount, poles.Count(pole => !IsOnGround(pole, unprotected)));
+            Expect(name + ": every pole stood on the ground before", poles.TrueForAll(pole => IsOnGround(pole, before)));
+            Expect(name + ": every pole still stands on the ground", poles.TrueForAll(pole => IsOnGround(pole, after)));
+        }
+
+        private static bool IsOnGround(SupportBox pole, Dictionary<(int X, int Y), float> ground)
+        {
+            return Enumerable.Range(-20, 41).Any(x => Enumerable.Range(-20, 41).Any(y =>
+            {
+                Vector2 place = pole.Centre + (new Vector2(x, y) * 0.02f);
+                return pole.Contains(new Vector3(place.x, GroundAt(ground, place), place.y));
+            }));
+        }
+
+        private static void CheckFillBesideHouse(float thickness, float angle, float floorHeight, bool canDig, int spotsPerMetre, bool hasPoles)
+        {
+            const int Metres = 12;
+            const float Target = 2f;
+            const float HalfHouse = 2.3f;
+            Vector2 middle = new Vector2(6.2f, 5.9f);
+            float turn = angle * Mathf.Deg2Rad;
+            float OutsideOf(Vector2 place)
+            {
+                Vector2 offset = place - middle;
+                float across = Mathf.Abs((offset.x * Mathf.Cos(turn)) + (offset.y * Mathf.Sin(turn)));
+                float along = Mathf.Abs((offset.y * Mathf.Cos(turn)) - (offset.x * Mathf.Sin(turn)));
+                return Mathf.Max(across, along) - HalfHouse;
+            }
+
+            bool IsInWall(Vector2 place) => OutsideOf(place) <= 0f && OutsideOf(place) >= -thickness;
+            Vector2 PlaceOf(int x, int y) => new Vector2(x, y) / spotsPerMetre;
+            bool IsNearWall(Vector2 place)
+            {
+                return Enumerable.Range(-13, 27).Any(x => Enumerable.Range(-13, 27).Any(y => IsInWall(place + (new Vector2(x, y) * 0.01f))));
+            }
+
+            bool IsClear((int X, int Y) from, (int X, int Y) to)
+            {
+                return Enumerable.Range(0, 41).All(i => !IsInWall(Vector2.Lerp(PlaceOf(from.X, from.Y), PlaceOf(to.X, to.Y), i / 40f)));
+            }
+
+            FillSpot SpotAt(Vector2 place)
+            {
+                bool isOnFloor = OutsideOf(place) < -thickness && !float.IsNegativeInfinity(floorHeight);
+                if (isOnFloor)
+                {
+                    return new FillSpot(FillSpotKind.InsideBuilding, floorHeight < Target ? floorHeight : float.PositiveInfinity, canDig);
+                }
+
+                FillSpotKind free = IsNearWall(place) ? FillSpotKind.BesideBuilding : FillSpotKind.Open;
+                return new FillSpot(IsInWall(place) ? FillSpotKind.InsideBuilding : free);
+            }
+
+            int count = (Metres * spotsPerMetre) + 1;
+            FillSpot[,] spots = new FillSpot[count, count];
+            for (int x = 0; x < count; x++)
+            {
+                for (int y = 0; y < count; y++)
+                {
+                    spots[x, y] = SpotAt(PlaceOf(x, y));
+                }
+            }
+
+            Dictionary<(int X, int Y), float> before = Enumerable.Range(0, Metres + 1)
+                .SelectMany(x => Enumerable.Range(0, Metres + 1).Select(y => (x, y)))
+                .ToDictionary(point => point, point => 0.1f * Mathf.Sin(point.x * 1.3f) * Mathf.Cos(point.y));
+            Dictionary<(int X, int Y), float> wanted = before.ToDictionary(entry => entry.Key, _ => Target);
+            FillBoundary boundary = new FillBoundary(spots, IsClear);
+            int stepCount = boundary.SpreadInSteps((1, 1)).Count();
+            FillArea limits = boundary.FindArea(spotsPerMetre);
+            Expect($"spots along the walls are found in {stepCount} steps", stepCount > 0);
+            Vector3[] axes = { new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)), Vector3.up, new Vector3(-Mathf.Sin(turn), 0f, Mathf.Cos(turn)) };
+            float[] poleSides = { -HalfHouse + thickness + 0.1f, 0f, HalfHouse - thickness - 0.1f };
+            List<Vector2> poles = poleSides.SelectMany(across => poleSides.Select(along =>
+                middle + (new Vector2(axes[0].x, axes[0].z) * across) + (new Vector2(axes[2].x, axes[2].z) * along))).ToList();
+            List<SupportBox> boxes = hasPoles
+                ? poles.ConvertAll(pole => new SupportBox(new Vector3(pole.x, GroundAt(before, pole) + 0.5f, pole.y), axes, new Vector3(0.25f, 0.65f, 0.25f)))
+                : new List<SupportBox>();
+            System.Diagnostics.Stopwatch planning = System.Diagnostics.Stopwatch.StartNew();
+            Dictionary<(int X, int Y), float> raised = GroundSupport.PlanFill(before, wanted, limits, (0, 0), boxes);
+            long milliseconds = planning.ElapsedMilliseconds;
+            Dictionary<(int X, int Y), float> after = before.ToDictionary(entry => entry.Key, entry => raised.TryGetValue(entry.Key, out float height) ? height : entry.Value);
+
+            string name = $"fill beside house, walls {thickness} m, turned {angle}, floor {floorHeight}{(canDig ? ", dug" : "")}, {spotsPerMetre} spots{(hasPoles ? ", poles" : "")}";
+            if (hasPoles)
+            {
+                CheckPolesStandOnGround(name, boxes, before, after, GroundFill.Plan(before, wanted, limits, (0, 0), new List<(int X, int Y)>()));
+            }
+
+            float deepestHole = 0f;
+            float worst = 0f;
+            for (float x = 0f; x < Metres; x += 0.05f)
+            {
+                for (float y = 0f; y < Metres; y += 0.05f)
+                {
+                    Vector2 place = new Vector2(x, y);
+                    float allowed = Mathf.Max(GroundAt(before, place), floorHeight);
+                    bool isInside = OutsideOf(place) < -thickness;
+                    deepestHole = OutsideOf(place) > 0f ? Mathf.Max(deepestHole, GroundAt(before, place) - GroundAt(after, place)) : deepestHole;
+                    worst = isInside ? Mathf.Max(worst, Mathf.Min(GroundAt(after, place), Target) - allowed) : worst;
+                }
+            }
+
+            Expect($"{name}: {worst:F3} m through the wall", worst < 0.01f);
+            Expect($"{name}: hole of {deepestHole:F3} m outside", deepestHole < 0.03f);
+            Expect(name + ": never above the target", after.Values.Max() <= Target + 0.001f);
+            Expect(name + ": full 1.5 m from the walls", before.Keys.Where(point => OutsideOf(new Vector2(point.X, point.Y)) > 1.5f).All(point => after[point] > Target - 0.001f));
+            float missing = Enumerable.Range(0, 240).SelectMany(x => Enumerable.Range(0, 240).Select(y => new Vector2(x, y) * 0.05f))
+                .Where(place => OutsideOf(place) > 0f && OutsideOf(place) < 0.5f).Average(place => Target - GroundAt(after, place));
+            Console.WriteLine($"     {name}: on average {missing:F2} m missing within 0.5 m of the wall, planned in {milliseconds} ms");
+        }
+
+        private static float GroundAt(IReadOnlyDictionary<(int X, int Y), float> heights, Vector2 place)
+        {
+            int x = Mathf.FloorToInt(place.x);
+            int y = Mathf.FloorToInt(place.y);
+            float right = place.x - x;
+            float up = place.y - y;
+            return right + up <= 1f
+                ? (heights[(x, y)] * (1f - right - up)) + (heights[(x + 1, y)] * right) + (heights[(x, y + 1)] * up)
+                : (heights[(x + 1, y + 1)] * (right + up - 1f)) + (heights[(x, y + 1)] * (1f - right)) + (heights[(x + 1, y)] * (1f - up));
+        }
+
+        /// <summary>One click must always add something, on level ground and on the steep side of a mound.</summary>
+        private static void CheckRaisingWithSmallSquares()
+        {
+            const float Delta = 1f;
+            foreach (float steepness in new[] { 0f, 0.5f, 2f, 6f })
+            {
+                Dictionary<(int X, int Y), float> before = Enumerable.Range(0, 11)
+                    .SelectMany(x => Enumerable.Range(0, 11).Select(y => (x, y)))
+                    .ToDictionary(point => point, point => steepness * ((point.x * 0.8f) + (point.y * 0.6f)));
+                float smallestRise = float.PositiveInfinity;
+                float highest = float.NegativeInfinity;
+                for (int i = 0; i < 400; i++)
+                {
+                    Vector2 aim = new Vector2(4f + ((i % 20) * 0.05f), 4f + ((i / 20) * 0.05f));
+                    float height = GroundAt(before, aim);
+                    Dictionary<(int X, int Y), float> after = GroundRaise.Plan(before, new BrushShape(aim, 0.5f, true, i % 90), 0.5f, height, Delta);
+                    smallestRise = Mathf.Min(smallestRise, after.Count == 0 ? 0f : after.Max(entry => entry.Value - before[entry.Key]));
+                    highest = after.Aggregate(highest, (most, entry) => Mathf.Max(most, entry.Value - height));
+                }
+
+                Expect($"raise 1 x 1 m, steepness {steepness}: every click adds at least {smallestRise:F2} m", smallestRise >= Delta / 2f);
+                Expect($"raise 1 x 1 m, steepness {steepness}: ends at most {highest:F2} m above the aim", highest <= Delta + 0.001f);
+            }
+        }
+
         private static void CheckBrushShapes()
         {
             BrushShape circle = new BrushShape(new Vector2(3f, 4f), 2f, false, 30f);
@@ -924,8 +1104,12 @@ namespace RyfylkiBuildingTools.Tests
 
         private static void Expect(string name, bool isTrue)
         {
-            Console.WriteLine((isTrue ? "ok   " : "FAIL ") + name);
-            _failureCount += isTrue ? 0 : 1;
+            // Some checks run at the same time.
+            lock (ResultLock)
+            {
+                Console.WriteLine((isTrue ? "ok   " : "FAIL ") + name);
+                _failureCount += isTrue ? 0 : 1;
+            }
         }
 
         private static void Draw(string path, List<WallSegment> walls, FloorPlan plan, List<ConvexPolygon> existing)

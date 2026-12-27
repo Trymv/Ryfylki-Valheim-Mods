@@ -100,7 +100,7 @@ namespace RyfylkiBuildingTools.InGame
                 new Vector3((corner & 1) == 0 ? -1f : 1f, (corner & 2) == 0 ? -1f : 1f, (corner & 4) == 0 ? -1f : 1f)));
         }
 
-        private static Bounds? LocalBounds(Collider collider)
+        public static Bounds? LocalBounds(Collider collider)
         {
             switch (collider)
             {

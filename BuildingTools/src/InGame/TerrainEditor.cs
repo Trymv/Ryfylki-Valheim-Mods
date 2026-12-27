@@ -13,8 +13,13 @@ namespace RyfylkiBuildingTools.InGame
         private const float EdgeTolerance = 1.001f;
         private const float SmallestStep = 0.01f;
 
+        /// <summary>How far outside the shape Fill lowers the ground under a floor, in metres.</summary>
+        public const float FillMargin = 2f;
+
         /// <summary>The cubic metres that would be added or removed, and whether the limit of the game stops it.</summary>
-        public static (float Volume, bool IsLimited) MeasureFlattening(BrushShape shape, float targetHeight, HoeToolKind kind)
+        /// <param name="fill">The plan from WallFill. Null for the other tools.</param>
+        public static (float Volume, bool IsLimited) MeasureFlattening(
+            BrushShape shape, float targetHeight, HoeToolKind kind, IReadOnlyDictionary<(int X, int Y), float> fill)
         {
             float volume = 0f;
             bool isLimited = false;
@@ -23,10 +28,13 @@ namespace RyfylkiBuildingTools.InGame
             {
                 foreach ((int x, int y) in PointsWithin(zone, shape, shape.Radius))
                 {
-                    float wanted = WantedStep(zone, x, y, targetHeight + RiseAt(zone, shape, x, y), kind);
+                    float wanted = WantedStep(zone, x, y, shape, targetHeight, kind, fill);
                     float change = zone.ChangeAt(x, y);
                     float possible = Mathf.Clamp(change + wanted, -TerrainLimit.Largest, TerrainLimit.Largest) - change;
                     isLimited |= Mathf.Abs(wanted - possible) > SmallestStep;
+
+                    // Digging below a floor costs nothing.
+                    possible = kind == HoeToolKind.FillToWalls ? Mathf.Max(0f, possible) : possible;
 
                     // The last row belongs to the next zone too, and should only be paid for once.
                     bool isShared = x == zone.PointsPerSide - 1 || y == zone.PointsPerSide - 1;
@@ -39,15 +47,44 @@ namespace RyfylkiBuildingTools.InGame
 
         public static void Flatten(IEnumerable<TerrainZone> zones, BrushShape shape, float targetHeight, HoeToolKind kind)
         {
+            // Found before anything changes, because it depends on the ground around too.
+            IReadOnlyDictionary<(int X, int Y), float> fill = kind == HoeToolKind.FillToWalls ? WallFill.Plan(shape, targetHeight) : null;
             foreach (TerrainZone zone in zones)
             {
-                foreach ((int x, int y) in PointsWithin(zone, shape, shape.Radius))
+                IEnumerable<(int X, int Y)> points = fill == null
+                    ? PointsWithin(zone, shape, shape.Radius)
+                    : PointsAround(zone, shape.Centre, shape.Reach + FillMargin);
+                foreach ((int x, int y) in points)
                 {
-                    float step = WantedStep(zone, x, y, targetHeight + RiseAt(zone, shape, x, y), kind);
+                    float step = WantedStep(zone, x, y, shape, targetHeight, kind, fill);
                     if (step != 0f)
                     {
                         zone.SetChange(x, y, zone.ChangeAt(x, y) + step);
                     }
+                }
+
+                if (fill != null)
+                {
+                    PaintFilled(zone, shape, fill);
+                }
+            }
+
+        }
+
+        /// <summary>Makes dirt of every square metre with a corner that was raised.</summary>
+        private static void PaintFilled(TerrainZone zone, BrushShape shape, IReadOnlyDictionary<(int X, int Y), float> fill)
+        {
+            HashSet<(int X, int Y)> raised = new HashSet<(int X, int Y)>(PointsAround(zone, shape.Centre, shape.Reach + 1f)
+                .Where(point => fill.TryGetValue(WallFill.KeyOf(zone.PointAt(point.X, point.Y)), out float height) && height > zone.HeightAt(point.X, point.Y))
+                .Select(point => WallFill.KeyOf(zone.PointAt(point.X, point.Y))));
+            foreach ((int x, int y) in PointsAround(zone, shape.Centre, shape.Reach + 1f))
+            {
+                (int pointX, int pointY) = WallFill.KeyOf(zone.PointAt(x, y));
+                bool isFilled = raised.Contains((pointX, pointY)) || raised.Contains((pointX + 1, pointY))
+                    || raised.Contains((pointX, pointY + 1)) || raised.Contains((pointX + 1, pointY + 1));
+                if (isFilled)
+                {
+                    zone.Paint(x, y, Heightmap.m_paintMaskDirt, 1f);
                 }
             }
         }
@@ -56,17 +93,17 @@ namespace RyfylkiBuildingTools.InGame
         public static void Apply(IReadOnlyList<TerrainZone> zones, BrushShape shape, Vector3 position, TerrainOp.Settings settings)
         {
             float levelHeight = position.y + settings.m_levelOffset;
+            if (settings.m_raise)
+            {
+                Raise(zones, shape, position.y, settings);
+            }
+
             foreach (TerrainZone zone in zones)
             {
                 if (settings.m_level)
                 {
                     ForEachPoint(zone, shape, settings.m_levelRadius, (x, y, _) =>
                         zone.SetChange(x, y, zone.ChangeAt(x, y) + levelHeight + RiseAt(zone, shape, x, y) - zone.HeightAt(x, y)));
-                }
-
-                if (settings.m_raise)
-                {
-                    ForEachPoint(zone, shape, settings.m_raiseRadius, (x, y, _) => Raise(zone, x, y, position.y + RiseAt(zone, shape, x, y), settings.m_raiseDelta));
                 }
 
                 if (settings.m_smooth)
@@ -84,28 +121,49 @@ namespace RyfylkiBuildingTools.InGame
 
         private static float RiseAt(TerrainZone zone, BrushShape shape, int x, int y) => shape.RiseAt(zone.PointAt(x, y));
 
-        private static float WantedStep(TerrainZone zone, int x, int y, float targetHeight, HoeToolKind kind)
-        {
-            float step = targetHeight - zone.HeightAt(x, y);
-            bool isWanted = kind == HoeToolKind.FlattenWithStone ? step > SmallestStep : step < -SmallestStep;
-            return isWanted ? step : 0f;
-        }
-
-        private static void Raise(TerrainZone zone, int x, int y, float height, float delta)
+        private static float WantedStep(TerrainZone zone, int x, int y, BrushShape shape, float targetHeight, HoeToolKind kind,
+            IReadOnlyDictionary<(int X, int Y), float> fill)
         {
             float current = zone.HeightAt(x, y);
-            float wanted = height + delta;
-            bool isWanted = delta > 0f ? wanted > current : wanted < current;
-            if (isWanted)
+            float height = targetHeight + RiseAt(zone, shape, x, y);
+            if (fill != null)
             {
-                float step = delta > 0f ? Mathf.Min(wanted - current, delta) : wanted - current;
-                zone.SetChange(x, y, zone.ChangeAt(x, y) + step);
+                height = fill.TryGetValue(WallFill.KeyOf(zone.PointAt(x, y)), out float filled) ? filled : current;
+            }
+
+            float step = height - current;
+            bool isRaised = step > SmallestStep && kind != HoeToolKind.FlattenByDigging;
+            bool isLowered = step < -SmallestStep && kind != HoeToolKind.FlattenWithStone;
+            return isRaised || isLowered ? step : 0f;
+        }
+
+        /// <summary>All zones together, because the points at the border belong to both.</summary>
+        private static void Raise(IReadOnlyList<TerrainZone> zones, BrushShape shape, float height, TerrainOp.Settings settings)
+        {
+            float reach = shape.Reach + 1f;
+            Dictionary<(int X, int Y), float> before = new Dictionary<(int X, int Y), float>();
+            foreach (TerrainZone zone in zones)
+            {
+                foreach ((int x, int y) in PointsAround(zone, shape.Centre, reach))
+                {
+                    before[WallFill.KeyOf(zone.PointAt(x, y))] = zone.HeightAt(x, y);
+                }
+            }
+
+            Dictionary<(int X, int Y), float> raised = GroundRaise.Plan(before, shape, settings.m_raiseRadius, height, settings.m_raiseDelta);
+            foreach (TerrainZone zone in zones)
+            {
+                foreach ((int x, int y) in PointsAround(zone, shape.Centre, reach).Where(point => raised.ContainsKey(WallFill.KeyOf(zone.PointAt(point.X, point.Y)))))
+                {
+                    zone.SetChange(x, y, zone.ChangeAt(x, y) + raised[WallFill.KeyOf(zone.PointAt(x, y))] - zone.HeightAt(x, y));
+                }
             }
         }
 
         private static void Paint(TerrainZone zone, BrushShape shape, float height, TerrainOp.Settings settings)
         {
             Color color = ColorOf(settings.m_paintType);
+            bool isChangingSnow = settings.m_paintType == TerrainModifier.PaintType.Cultivate && WorldGenerator.IsDeepnorth(shape.Centre.x, shape.Centre.y);
             for (int y = 0; y < zone.PointsPerSide; y++)
             {
                 for (int x = 0; x < zone.PointsPerSide; x++)
@@ -114,9 +172,21 @@ namespace RyfylkiBuildingTools.InGame
                     bool isTooHigh = settings.m_paintHeightCheck && zone.HeightAt(x, y) > height + RiseAt(zone, shape, x, y);
                     if (share < 1f && !isTooHigh)
                     {
-                        zone.Paint(x, y, color, StrengthAt(share, settings));
+                        PaintPoint(zone, x, y, color, StrengthAt(share, settings), isChangingSnow);
                     }
                 }
+            }
+        }
+
+        private static void PaintPoint(TerrainZone zone, int x, int y, Color color, float strength, bool isChangingSnow)
+        {
+            if (isChangingSnow)
+            {
+                zone.ChangeSnow(x, y, strength);
+            }
+            else
+            {
+                zone.Paint(x, y, color, strength);
             }
         }
 
@@ -124,7 +194,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             bool hasCurve = settings.m_paintCurve != null && settings.m_paintCurve.length > 0;
             float strength = hasCurve ? settings.m_paintCurve.Evaluate(share) : Mathf.Pow(1f - share, settings.m_paintExp);
-            return Mathf.Clamp01(strength * settings.m_paintStrength);
+            return strength * settings.m_paintStrength;
         }
 
         private static Color ColorOf(TerrainModifier.PaintType type)
@@ -154,16 +224,21 @@ namespace RyfylkiBuildingTools.InGame
             }
         }
 
-        private static IEnumerable<(int X, int Y)> PointsWithin(TerrainZone zone, BrushShape shape, float radius)
+        public static IEnumerable<(int X, int Y)> PointsWithin(TerrainZone zone, BrushShape shape, float radius)
         {
             // Only looks at the points around the shape, because the preview does this many times per second.
+            return PointsAround(zone, shape.Centre, radius * Mathf.Sqrt(2f) * EdgeTolerance)
+                .Where(point => shape.ShareAt(zone.PointAt(point.X, point.Y), radius) <= EdgeTolerance);
+        }
+
+        /// <summary>All points of the zone in a square around a place.</summary>
+        public static IEnumerable<(int X, int Y)> PointsAround(TerrainZone zone, Vector2 centre, float reach)
+        {
             Vector2 first = zone.PointAt(0, 0);
             float spacing = zone.PointAt(1, 0).x - first.x;
-            float reach = radius * Mathf.Sqrt(2f) * EdgeTolerance;
-            return from y in IndexesAround((shape.Centre.y - first.y) / spacing, reach / spacing, zone.PointsPerSide)
-                   from x in IndexesAround((shape.Centre.x - first.x) / spacing, reach / spacing, zone.PointsPerSide)
-                   where shape.ShareAt(zone.PointAt(x, y), radius) <= EdgeTolerance
-                   select (x, y);
+            return from y in IndexesAround((centre.y - first.y) / spacing, reach / spacing, zone.PointsPerSide)
+                   from x in IndexesAround((centre.x - first.x) / spacing, reach / spacing, zone.PointsPerSide)
+                   select (X: x, Y: y);
         }
 
         private static IEnumerable<int> IndexesAround(float middle, float reach, int count)

@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.9.11
+
+- Fill no longer makes the game stutter close to a house. The text says "Looking for walls..." for a moment, until it knows how much it will add.
+- Raise Ground with a square: everything inside the outline is raised, and every click adds something. A small square could miss all points of
+  the ground, and on a steep side the closest point was often too high already.
+- The categories in the settings window can be closed and opened, and stay that way.
+
+## 0.9.10
+
+- On a server of somebody else that has this mod, the limits, costs and features of the server count. F7 shows them in grey, and your own come
+  back when you leave. Keys, looks and choices such as the roof style are still your own. Not tested on a server yet.
+- The settings window has a search field and categories.
+
+## 0.9.9
+
+- Fill comes closer to walls. Where a wooden or iron floor hides the ground, it is lowered a little below the floor to make room for the slope. Pieces that stand on the ground keep it.
+
+## 0.9.8
+
+- Bases with many cut roofs, floors and walls load faster. Pieces that are cut in the same way now share one model, also when you come back.
+
+## 0.9.7
+
+- New choice for the hoe: Fill. It fills low ground up to the walls, but never through walls or floors.
+- Undo also works for what you plant with the cultivator, and gives the seeds back. Everything planted with one click is undone together.
+- The hoe and the cultivator: the key for undo is shown for a few seconds after each use, and the message tells what was undone.
+
+## 0.9.6
+
+- The hoe and the cultivator: the outline no longer disappears when a crop, a bush, a tree or a stone is in front of the ground. You can
+  also click there. Floors and other built things still stop the aim.
+
+## 0.9.5
+
+- The cultivator has the same choices as the hoe: circle or square, size, angle, slope and undo. Planting seeds works as before.
+
 ## 0.9.4
 
 - F7: when Ryfylki - Creative is installed too, both mods share one window with a tab for each. Neither needs the other.
