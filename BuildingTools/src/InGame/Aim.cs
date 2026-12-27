@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace RyfylkiBuildingTools.InGame
@@ -33,6 +34,26 @@ namespace RyfylkiBuildingTools.InGame
             bool isHit = Physics.Raycast(
                 camera.position, camera.forward, out RaycastHit hit, LongestLook, GroundLayer, QueryTriggerInteraction.Ignore);
             return isHit ? hit.point : (Vector3?)null;
+        }
+
+        /// <summary>
+        /// The ground that the player looks at, through plants, trees and stones, but not through anything that is built.
+        /// Null when it is out of reach.
+        /// </summary>
+        public static RaycastHit? FindGroundBehindPlants(Player player, float reach)
+        {
+            Transform camera = GameCamera.instance.transform;
+            bool isGround = Physics.Raycast(
+                camera.position, camera.forward, out RaycastHit ground, LongestLook, GroundLayer, QueryTriggerInteraction.Ignore);
+            if (!isGround || Vector3.Distance(player.m_eye.position, ground.point) >= reach)
+            {
+                return null;
+            }
+
+            RaycastHit[] hitsBefore = Physics.RaycastAll(
+                camera.position, camera.forward, ground.distance, SolidLayers, QueryTriggerInteraction.Ignore);
+            bool isBehindBuilding = Array.Exists(hitsBefore, hit => hit.collider.GetComponentInParent<WearNTear>() != null);
+            return isBehindBuilding ? (RaycastHit?)null : ground;
         }
 
         /// <summary>The ground, or whatever stands on it, below a point. A point inside the ground gives the surface.</summary>

@@ -15,7 +15,7 @@ namespace RyfylkiBuildingTools
     {
         public const string PluginId = "trym.valheim.ryfylki.buildingtools";
         public const string PluginName = "Ryfylki - Building Tools";
-        public const string PluginVersion = "0.9.4";
+        public const string PluginVersion = "0.9.11";
 
         private const string KeySection = "1. Keys";
         private const string FeatureSection = "2. Features";
@@ -31,6 +31,7 @@ namespace RyfylkiBuildingTools
         private const string SettingsVersionName = "Settings version";
 
         private Harmony _harmony;
+        private ServerSettings _serverSettings;
 
         public static BuildingToolsPlugin Instance { get; private set; }
 
@@ -171,6 +172,7 @@ namespace RyfylkiBuildingTools
             LargestHeightChange.SettingChanged += (_, __) => TerrainLimit.Set(LargestHeightChange.Value);
             HasHoeTools.SettingChanged += (_, __) => HoePieces.ShowOrHide();
             Settings = new SettingsMenu(PluginName, Config, FillController.CanTakeInput);
+            _serverSettings = new ServerSettings(PluginId, Config, Logger, HoePieces.ShowOrHide);
             _harmony = new Harmony(PluginId);
             _harmony.PatchAll();
             Logger.LogInfo($"{PluginName} {PluginVersion} is ready. Hold {SimKey.Value} with a building piece selected. F7 opens the settings, unless you changed the key.");
@@ -212,43 +214,43 @@ namespace RyfylkiBuildingTools
             HasChimney = BindFeature("Chimney", "With a wall in hand: builds a chimney through the roof, with a small roof on top that keeps the rain out.");
             HasFoundation = BindFeature("Foundation", "Extends walls down to uneven ground, also when a room is drawn.");
             HasSupports = BindFeature("Supports", "With a pole in hand: places poles where a ceiling needs them.");
-            HasAutomaticSupports = BindFeature("Supports under new roofs", "Adds poles where a new roof would fall down without them.");
+            HasAutomaticSupports = BindFeature("Supports under new roofs", "Adds poles where a new roof would fall down without them.", ServerSettings.OwnChoice);
             HasCopyRoom = BindFeature("Copy a room", "Copies a room and places it somewhere else.");
             HasHammerMenu = BindFeature("Hammer menu", "With the hammer on Repair: build key + Ctrl + scroll chooses between repairing, copying what is inside a box or circle, and pasting.");
             HasDoors = BindFeature("Doors and windows", "With a door or window in hand: puts it in a wall.");
             HasRemover = BindFeature("Remove tool", "Removes a whole floor, roof or row of walls.");
             HasPreciseRotation = BindFeature("Precise rotation", "Turns, tilts, rolls, raises and lowers the held piece in small steps with the scroll wheel.");
-            HasGrid = BindFeature("World grid", "Build key + G shows lines on the ground, or level with the floor you look at. With Shift as well: pieces snap to it.");
-            HasHoeTools = BindFeature("Hoe tools", "New choices for the hoe, and another size, shape and angle for all of them.");
+            HasGrid = BindFeature("World grid", "Build key + G shows lines on the ground, or level with the floor you look at. With Shift as well: pieces snap to it.", ServerSettings.OwnChoice);
+            HasHoeTools = BindFeature("Hoe tools", "New choices for the hoe, and another size, shape and angle for everything the hoe and the cultivator do to the ground.");
             HasPickupTools = BindFeature("Pick up tools", "Shift + use picks up everything close by. Build key + use picks something up so that it never grows back.");
             HasUndo = BindFeature("Undo and redo", "Undoes the last builds and gives the materials back.");
         }
 
-        private ConfigEntry<bool> BindFeature(string featureName, string description)
+        private ConfigEntry<bool> BindFeature(string featureName, string description, params object[] tags)
         {
-            return Config.Bind(FeatureSection, featureName, true, description);
+            return Config.Bind(FeatureSection, featureName, true, new ConfigDescription(description, null, tags));
         }
 
         private void BindBuildingSettings()
         {
             RoofStyle = Config.Bind(BuildingSection, "Roof style", Geometry.RoofStyle.Hip,
-                "Easier to choose while building: hold the build key and Shift, and scroll with a roof selected.");
+                new ConfigDescription("Easier to choose while building: hold the build key and Shift, and scroll with a roof selected.", null, ServerSettings.OwnChoice));
             RotationStep = Config.Bind(BuildingSection, "Rotation step", 1f,
-                new ConfigDescription("Degrees per scroll step in precise rotation. Ctrl + Shift + scroll changes it while building.", new AcceptableValueRange<float>(0.5f, 90f)));
+                new ConfigDescription("Degrees per scroll step in precise rotation. Ctrl + Shift + scroll changes it while building.", new AcceptableValueRange<float>(0.5f, 90f), ServerSettings.OwnChoice));
             GridSize = Config.Bind(BuildingSection, "Grid size", 2,
-                new ConfigDescription("Metres between the lines of the world grid. Every fifth line is yellow.", new AcceptableValueRange<int>(1, 8)));
+                new ConfigDescription("Metres between the lines of the world grid. Every fifth line is yellow.", new AcceptableValueRange<int>(1, 8), ServerSettings.OwnChoice));
             IsAlwaysShowingHeldPiece = Config.Bind(BuildingSection, "Always show the ghost piece", false,
-                "When this is off, the see-through piece that shows where you would build is hidden while you use a building tool, so it does not cover the preview.");
+                new ConfigDescription("When this is off, the see-through piece that shows where you would build is hidden while you use a building tool, so it does not cover the preview.", null, ServerSettings.OwnChoice));
             IsIgnoringCollisions = Config.Bind(BuildingSection, "Disable collision checks", false,
                 "Pieces can be built through other pieces, players and animals. Be careful not to build yourself into a wall.");
             RoofOverhang = Config.Bind(BuildingSection, "Roof overhang", 0.4f,
-                new ConfigDescription("How many metres roofs reach outside the walls.", new AcceptableValueRange<float>(0f, 1.5f)));
+                new ConfigDescription("How many metres roofs reach outside the walls.", new AcceptableValueRange<float>(0f, 1.5f), ServerSettings.OwnChoice));
             ChimneyHeight = Config.Bind(BuildingSection, "Chimney height", 0.5f,
-                new ConfigDescription("How many metres of a chimney stick out above the roof, below the holes for the smoke.", new AcceptableValueRange<float>(0f, 6f)));
+                new ConfigDescription("How many metres of a chimney stick out above the roof, below the holes for the smoke.", new AcceptableValueRange<float>(0f, 6f), ServerSettings.OwnChoice));
             SupportReach = Config.Bind(BuildingSection, "Distance between supports", 4f,
-                new ConfigDescription("Longest distance in metres from a wall or pole before a new pole is added.", new AcceptableValueRange<float>(2f, 10f)));
+                new ConfigDescription("Longest distance in metres from a wall or pole before a new pole is added.", new AcceptableValueRange<float>(2f, 10f), ServerSettings.OwnChoice));
             UndoLimit = Config.Bind(BuildingSection, "Undo steps", DefaultUndoSteps,
-                new ConfigDescription("How many builds can be undone. 100 large builds take about 10 MB of memory.", new AcceptableValueRange<int>(1, 200)));
+                new ConfigDescription("How many builds can be undone. 100 large builds take about 10 MB of memory.", new AcceptableValueRange<int>(1, 200), ServerSettings.OwnChoice));
             UndoDistance = Config.Bind(BuildingSection, "Undo distance", 50f,
                 new ConfigDescription("How many metres away you can be from something and still undo it.", new AcceptableValueRange<float>(10f, 60f)));
             MaximumPieceCount = Config.Bind(BuildingSection, "Maximum pieces", DefaultMaximumPieces,
@@ -256,15 +258,15 @@ namespace RyfylkiBuildingTools
             MaximumCopiedPieceCount = Config.Bind(BuildingSection, "Maximum copied pieces", 800,
                 new ConfigDescription("Largest number of pieces in a copy.", new AcceptableValueRange<int>(10, MostCopiedPieces)));
             WallJoinDistance = Config.Bind(BuildingSection, "Wall gap", 0.3f,
-                new ConfigDescription("Largest gap in metres between two walls that still count as connected.", new AcceptableValueRange<float>(0.05f, 1f)));
+                new ConfigDescription("Largest gap in metres between two walls that still count as connected.", new AcceptableValueRange<float>(0.05f, 1f), ServerSettings.OwnChoice));
             IsLoggingDetails = Config.Bind(BuildingSection, "Write details to the log", true,
-                "Writes the shapes of the pieces, and the result of every build, to the log.");
+                new ConfigDescription("Writes the shapes of the pieces, and the result of every build, to the log.", null, ServerSettings.OwnChoice));
         }
 
         private void BindHoeAndPickupSettings()
         {
             IsHoeSquare = Config.Bind(HoeSection, "Square hoe", false,
-                "Easier to choose while using the hoe: hold the build key and scroll.");
+                new ConfigDescription("Also for the cultivator. Easier to choose while using them: hold the build key and scroll.", null, ServerSettings.OwnChoice));
             LargestHeightChange = Config.Bind(HoeSection, "Largest height change", 20f,
                 new ConfigDescription("How many metres the ground can be raised or dug down from its original height. The normal game has 8. Players without this mod see anything beyond 8 m cut off.",
                     new AcceptableValueRange<float>(TerrainLimit.NormalLimit, 100f)));
@@ -276,8 +278,10 @@ namespace RyfylkiBuildingTools
 
         private void Update()
         {
+            _serverSettings.Update();
             Settings.HandleKeys();
             Filling.HandleUndoKeys();
+            CutTimer.Report();
             Rotating.HandleKeys();
             Grid.HandleKeys();
             TerrainLimit.RefreshWhenSettled();
@@ -303,6 +307,7 @@ namespace RyfylkiBuildingTools
 
         private void OnDestroy()
         {
+            _serverSettings?.Dispose();
             Settings?.Dispose();
             Filling?.Dispose();
             Hammer?.Dispose();

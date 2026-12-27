@@ -146,7 +146,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private bool CanBeUsed(Player player)
         {
-            return player != null && _plugin.HasPreciseRotation.Value && player.InPlaceMode() && !HoePieces.IsHoldingHoe(player);
+            return player != null && _plugin.HasPreciseRotation.Value && player.InPlaceMode() && HoePieces.ToolInHand(player) == null;
         }
 
         private void Toggle(Player player)

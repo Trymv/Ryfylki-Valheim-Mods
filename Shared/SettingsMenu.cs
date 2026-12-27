@@ -7,11 +7,12 @@ using UnityEngine;
 namespace Ryfylki.Shared
 {
     /// <summary>
-    /// A window with every setting: keys, features that can be turned off, and numbers. Each Ryfylki mod has a tab in it.
+    /// A window with every setting: keys, features that can be turned off, and numbers. Each Ryfylki mod has a tab in it,
+    /// each section is a category on the left, and the search field looks through all mods. A click on a heading closes the category.
     /// </summary>
     internal sealed class SettingsMenu : IDisposable
     {
-        private const float WindowWidth = 760f;
+        private const float WindowWidth = 1060f;
         private const float WindowHeight = 860f;
         private const float RowHeight = 34f;
         private const float NameWidth = 270f;
@@ -21,7 +22,12 @@ namespace Ryfylki.Shared
 
         private const string KeySection = "1. Keys";
         private const string OpenKeyName = "Settings menu";
-        private const string InternalSectionStart = "9";
+        private const string InternalSection = "9. Internal";
+        private const string ClosedName = "Closed categories";
+        private const char ClosedSeparator = '|';
+        private const string SearchFieldName = "RyfylkiSettingsSearch";
+        private const string EverySection = "Everything";
+        private const float CategoryWidth = 220f;
         private const float TabHeight = 38f;
 
         private readonly ConfigFile _ownConfig;
@@ -31,6 +37,12 @@ namespace Ryfylki.Shared
         private ConfigEntryBase _entryWaitingForKey;
         private KeyCode[] _choosableKeys;
         private Vector2 _scrollPosition;
+        private string _chosenSection = EverySection;
+        private string _searchText = string.Empty;
+        private bool _isTyping;
+
+        /// <summary>Closed among the search results. A new search opens all, or it would look as if nothing was found.</summary>
+        private readonly HashSet<string> _closedWhileSearching = new HashSet<string>();
         private bool _isOpen;
         private int _closedFrame = -1;
 
@@ -54,8 +66,11 @@ namespace Ryfylki.Shared
         {
             if (Player.m_localPlayer == null || !SettingsTabs.IsShownBy(_ownConfig))
             {
-                _isOpen = false;
-                _entryWaitingForKey = null;
+                if (_isOpen)
+                {
+                    Close();
+                }
+
                 return;
             }
 
@@ -63,7 +78,7 @@ namespace Ryfylki.Shared
             {
                 ReadNewKey();
             }
-            else if (_isOpen && (ZInput.GetKeyDown(KeyCode.Escape, false) || IsPressingOpenKey()))
+            else if (_isOpen && (ZInput.GetKeyDown(KeyCode.Escape, false) || (!_isTyping && IsPressingOpenKey())))
             {
                 Close();
             }
@@ -110,8 +125,12 @@ namespace Ryfylki.Shared
         private void Close()
         {
             _isOpen = false;
+            _isTyping = false;
             _entryWaitingForKey = null;
             _closedFrame = Time.frameCount;
+
+            // Otherwise the search field keeps the keyboard, and other windows think that the player is still typing.
+            GUIUtility.keyboardControl = 0;
         }
 
         private void ReadNewKey()
@@ -158,20 +177,182 @@ namespace Ryfylki.Shared
         private void DrawContent()
         {
             DrawTabs();
-            _scrollPosition = GUILayout.BeginScrollView(_scrollPosition);
-            foreach (IGrouping<string, ConfigEntryBase> section in EntriesBySection())
+            DrawSearchField();
+            DrawServerNote();
+            GUILayout.BeginHorizontal();
+            if (!IsSearching)
             {
-                GUILayout.Space(8f);
-                GUILayout.Label($"<b><size=18>{section.Key.Substring(section.Key.IndexOf(' ') + 1)}</size></b>", RichLabel());
-                foreach (ConfigEntryBase entry in section)
-                {
-                    DrawRow(entry);
-                }
+                DrawCategories();
             }
 
+            _scrollPosition = GUILayout.BeginScrollView(_scrollPosition);
+            DrawSections(IsSearching ? FoundSections() : ChosenSections());
             GUILayout.EndScrollView();
+            GUILayout.EndHorizontal();
+            DrawButtonsBelow();
+        }
+
+        private bool IsSearching => _searchText.Trim().Length > 0;
+
+        private void DrawSearchField()
+        {
+            GUILayout.BeginHorizontal(GUILayout.Height(RowHeight));
+            GUILayout.Label("Search all settings", GUILayout.Width(CategoryWidth * 0.6f));
+            GUI.SetNextControlName(SearchFieldName);
+            string newText = GUILayout.TextField(_searchText, GUILayout.Height(RowHeight - 6f));
+            if (newText != _searchText)
+            {
+                _searchText = newText;
+                _closedWhileSearching.Clear();
+            }
+
+            _isTyping = GUIUtility.keyboardControl != 0;
+            if (GUILayout.Button("Clear", GUILayout.Width(80f), GUILayout.Height(RowHeight - 6f)))
+            {
+                _searchText = string.Empty;
+                GUI.FocusControl(null);
+            }
+
+            GUILayout.EndHorizontal();
+        }
+
+        private void DrawServerNote()
+        {
+            bool isShown = SettingsTabs.InOrder.Exists(tab => (IsSearching || tab.Value == _config) && SettingsTabs.HasLocked(tab.Value));
+            if (isShown)
+            {
+                GUILayout.Label("<color=#ffd95a>You play on a server. The grey settings show what the server uses, and only the server can change them. Your own come back when you leave.</color>", RichLabel());
+            }
+        }
+
+        private void DrawCategories()
+        {
+            GUILayout.BeginVertical(GUILayout.Width(CategoryWidth));
+            DrawCategoryButton(EverySection, EverySection);
+            foreach (string section in SectionsOf(_config).Select(section => section.Key))
+            {
+                DrawCategoryButton(section, NameWithoutNumber(section));
+            }
+
+            GUILayout.EndVertical();
+        }
+
+        private void DrawCategoryButton(string section, string text)
+        {
+            bool isChosen = section == _chosenSection;
+            if (GUILayout.Toggle(isChosen, text, ChoiceButton(isChosen, 14), GUILayout.Height(RowHeight)) && !isChosen)
+            {
+                _chosenSection = section;
+                _entryWaitingForKey = null;
+                _scrollPosition = Vector2.zero;
+            }
+        }
+
+        private List<Section> ChosenSections()
+        {
+            return SectionsOf(_config).Where(section => _chosenSection == EverySection || section.Key == _chosenSection)
+                .Select(section => new Section(_config, section.Key, NameWithoutNumber(section.Key), section.ToList())).ToList();
+        }
+
+        private List<Section> FoundSections()
+        {
+            string[] words = _searchText.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            return SettingsTabs.InOrder
+                .SelectMany(tab => SectionsOf(tab.Value).Select(section => new Section(
+                    tab.Value, section.Key, $"{tab.Key} - {NameWithoutNumber(section.Key)}", section.Where(entry => HasAllWords(entry, words)).ToList())))
+                .Where(section => section.Entries.Count > 0).ToList();
+        }
+
+        private static bool HasAllWords(ConfigEntryBase entry, string[] words)
+        {
+            string text = $"{entry.Definition.Section} {entry.Definition.Key} {entry.Description.Description}";
+            return words.All(word => text.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
+        private static string NameWithoutNumber(string section) => section.Substring(section.IndexOf(' ') + 1);
+
+        private void DrawSections(List<Section> sections)
+        {
+            if (sections.Count == 0)
+            {
+                GUILayout.Label("No setting has these words.");
+            }
+
+            // One chosen category is always open, as closing it would leave an empty window.
+            bool canClose = IsSearching || _chosenSection == EverySection;
+            if (canClose && sections.Count > 1)
+            {
+                DrawOpenAndCloseAll(sections);
+            }
+
+            foreach (Section section in sections)
+            {
+                GUILayout.Space(8f);
+                bool isOpen = !canClose || !IsClosed(section);
+                DrawHeading(section, isOpen, canClose);
+                if (isOpen)
+                {
+                    section.Entries.ForEach(DrawRow);
+                }
+            }
+        }
+
+        private void DrawOpenAndCloseAll(List<Section> sections)
+        {
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Reset all to default", GUILayout.Height(RowHeight)))
+            if (GUILayout.Button("Open all categories"))
+            {
+                sections.ForEach(section => SetClosed(section, false));
+            }
+
+            if (GUILayout.Button("Close all categories"))
+            {
+                sections.ForEach(section => SetClosed(section, true));
+            }
+
+            GUILayout.EndHorizontal();
+        }
+
+        private void DrawHeading(Section section, bool isOpen, bool canClose)
+        {
+            if (!canClose)
+            {
+                GUILayout.Label($"<b><size=18>{section.Title}</size></b>", RichLabel());
+                return;
+            }
+
+            GUIStyle style = new GUIStyle(GUI.skin.button) { richText = true, alignment = TextAnchor.MiddleLeft };
+            if (GUILayout.Button($"<b><size=18>{(isOpen ? "-" : "+")}  {section.Title}</size></b>", style, GUILayout.Height(RowHeight)))
+            {
+                SetClosed(section, isOpen);
+                _entryWaitingForKey = null;
+            }
+        }
+
+        private bool IsClosed(Section section) => IsSearching ? _closedWhileSearching.Contains(section.Title) : ClosedIn(section.Config).Contains(section.Name);
+
+        private void SetClosed(Section section, bool isClosed)
+        {
+            HashSet<string> closed = IsSearching ? _closedWhileSearching : ClosedIn(section.Config);
+            string name = IsSearching ? section.Title : section.Name;
+            bool isChanged = isClosed ? closed.Add(name) : closed.Remove(name);
+            if (isChanged && !IsSearching)
+            {
+                ClosedEntryOf(section.Config).Value = string.Join(ClosedSeparator.ToString(), closed);
+            }
+        }
+
+        private static HashSet<string> ClosedIn(ConfigFile config)
+        {
+            return new HashSet<string>(ClosedEntryOf(config).Value.Split(new[] { ClosedSeparator }, StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        private static ConfigEntry<string> ClosedEntryOf(ConfigFile config) => config.Bind(InternalSection, ClosedName, string.Empty, "Remembers what you closed in the settings window.");
+
+        private void DrawButtonsBelow()
+        {
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Reset this mod to default", GUILayout.Height(RowHeight)))
             {
                 ResetAll();
             }
@@ -196,16 +377,11 @@ namespace Ryfylki.Shared
             foreach (KeyValuePair<string, ConfigFile> tab in tabs)
             {
                 bool isChosen = tab.Value == _config;
-                GUIStyle style = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold, fontSize = 16 };
-                Color color = isChosen ? new Color(1f, 0.85f, 0.35f).gamma : Color.white;
-                foreach (GUIStyleState state in new[] { style.normal, style.hover, style.active, style.onNormal, style.onHover, style.onActive })
-                {
-                    state.textColor = color;
-                }
-
-                if (GUILayout.Toggle(isChosen, tab.Key, style, GUILayout.Height(TabHeight)) && !isChosen)
+                if (GUILayout.Toggle(isChosen, tab.Key, ChoiceButton(isChosen, 16), GUILayout.Height(TabHeight)) && !isChosen)
                 {
                     _config = tab.Value;
+                    _chosenSection = EverySection;
+                    _searchText = string.Empty;
                     _entryWaitingForKey = null;
                     _scrollPosition = Vector2.zero;
                 }
@@ -214,17 +390,17 @@ namespace Ryfylki.Shared
             GUILayout.EndHorizontal();
         }
 
-        private IEnumerable<IGrouping<string, ConfigEntryBase>> EntriesBySection()
+        private static IEnumerable<IGrouping<string, ConfigEntryBase>> SectionsOf(ConfigFile config)
         {
-            return VisibleKeys().Select(key => _config[key]).GroupBy(entry => entry.Definition.Section).OrderBy(section => section.Key);
+            return VisibleKeysOf(config).Select(key => config[key]).GroupBy(entry => entry.Definition.Section).OrderBy(section => section.Key, StringComparer.Ordinal);
         }
 
-        private IEnumerable<ConfigDefinition> VisibleKeys() => _config.Keys.Where(key => !key.Section.StartsWith(InternalSectionStart, StringComparison.Ordinal));
+        private static IEnumerable<ConfigDefinition> VisibleKeysOf(ConfigFile config) => config.Keys.Where(key => key.Section != InternalSection);
 
         private void ResetAll()
         {
             _entryWaitingForKey = null;
-            foreach (ConfigDefinition key in VisibleKeys().ToList())
+            foreach (ConfigDefinition key in VisibleKeysOf(_config).Where(key => !SettingsTabs.IsLocked(_config[key])).ToList())
             {
                 _config[key].BoxedValue = _config[key].DefaultValue;
             }
@@ -234,7 +410,10 @@ namespace Ryfylki.Shared
         {
             GUILayout.BeginHorizontal(GUILayout.MinHeight(RowHeight));
             GUILayout.Label(entry.Definition.Key, GUILayout.Width(NameWidth * 0.75f));
+            bool wasEnabled = GUI.enabled;
+            GUI.enabled = wasEnabled && !SettingsTabs.IsLocked(entry);
             DrawControl(entry);
+            GUI.enabled = wasEnabled;
             GUILayout.Space(12f);
             GUILayout.Label(entry.Description.Description, RichLabel());
             GUILayout.EndHorizontal();
@@ -271,6 +450,14 @@ namespace Ryfylki.Shared
                     }
 
                     break;
+                case string text:
+                    string typed = GUILayout.TextField(text, width);
+                    if (typed != text)
+                    {
+                        entry.BoxedValue = typed;
+                    }
+
+                    break;
                 default:
                     GUILayout.Label(entry.BoxedValue.ToString(), width);
                     break;
@@ -280,7 +467,7 @@ namespace Ryfylki.Shared
         private void DrawKeyButton(ConfigEntryBase entry, KeyCode key, GUILayoutOption width)
         {
             bool isWaiting = _entryWaitingForKey == entry;
-            bool isUsedTwice = _config.Keys.Count(other => _config[other].BoxedValue is KeyCode otherKey && otherKey == key) > 1;
+            bool isUsedTwice = entry.ConfigFile.Keys.Count(other => entry.ConfigFile[other].BoxedValue is KeyCode otherKey && otherKey == key) > 1;
             string text = isWaiting ? "Press a key (Esc: cancel)" : key + (isUsedTwice ? "  (used twice!)" : string.Empty);
             if (GUILayout.Button(text, width))
             {
@@ -304,6 +491,18 @@ namespace Ryfylki.Shared
 
         private static GUIStyle RichLabel() => new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true };
 
+        private static GUIStyle ChoiceButton(bool isChosen, int fontSize)
+        {
+            GUIStyle style = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold, fontSize = fontSize };
+            Color color = isChosen ? new Color(1f, 0.85f, 0.35f).gamma : Color.white;
+            foreach (GUIStyleState state in new[] { style.normal, style.hover, style.active, style.onNormal, style.onHover, style.onActive })
+            {
+                state.textColor = color;
+            }
+
+            return style;
+        }
+
         private static GUIStyle ColoredButton(bool isOn)
         {
             GUIStyle style = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold };
@@ -311,6 +510,25 @@ namespace Ryfylki.Shared
             style.normal.textColor = color;
             style.hover.textColor = color;
             return style;
+        }
+
+        private sealed class Section
+        {
+            public Section(ConfigFile config, string name, string title, List<ConfigEntryBase> entries)
+            {
+                Config = config;
+                Name = name;
+                Title = title;
+                Entries = entries;
+            }
+
+            public ConfigFile Config { get; }
+
+            public string Name { get; }
+
+            public string Title { get; }
+
+            public List<ConfigEntryBase> Entries { get; }
         }
     }
 }

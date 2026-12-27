@@ -106,9 +106,17 @@ click of a drawing. The height stays as the game has it. Hold Shift to place a p
 - **Shift + scroll** changes the size, and **Ctrl + scroll** the angle of a square. **Left Alt + scroll** changes between circle and
   square. **Ctrl + Shift + scroll** makes a slope instead of level ground, rising in the direction of the angle. This works for all choices of the hoe. Choices that cost materials cost more for a larger area.
 - **Flatten with stone** fills low ground up to the height where you stand, with stone from your inventory (1 stone per cubic metre).
+- **Fill** also fills low ground up to the height where you stand, but stops at walls. Aim at the ground on the side you want to fill. It
+  never comes out behind a wall or up through a floor, also with a large size. The ground has only one height per metre, so beside a thin
+  wall there is still a slope down to the wall. A thick wall can be filled almost completely. To come closer, Fill lowers the ground a little
+  below wooden and iron floors, where nobody sees it. It does that for circles up to 9 m and squares up to about 6 m.
 - **Flatten by digging** removes high ground down to the height where you stand. Hold Shift for the height you look at instead.
 - **Pathen (Path)** and **Paved road (Path)** only paint the ground, and never change its height.
 - **Left Alt + Z** with the hoe in hand undoes the hoe, and not what was built with the hammer. Add Shift for redo.
+
+The **cultivator** has the same circle, square, size, angle and slope, with the same keys, for cultivating and for growing grass.
+Planting works as normal, and **Left Alt + Z** also undoes it and gives the seeds back, as long as the plant has not grown up yet.
+The hoe and the cultivator share the shape and the list of what can be undone, so the last thing you did with either is undone first.
 
 ## Picking things up
 
@@ -117,6 +125,10 @@ click of a drawing. The height stays as the game has it. Hold Shift to place a p
 - While a key is held, the text at the thing you look at tells what will happen.
 
 **F7** opens the settings: change the keys, turn features off, and set the limits.
+
+On a server of somebody else that has this mod, the server decides the limits, the costs and which features are on (**not tested yet**). Those
+settings are grey in the window, and your own come back when you leave. Your keys, and choices that only change what you see or plan yourself,
+stay your own. Nothing is locked when the server does not have the mod.
 
 **Disable collision checks** (off from the start) lets you build pieces through other pieces, players and animals. Wards, and rules such
 as "needs open ground", still count.

@@ -89,7 +89,7 @@ namespace RyfylkiBuildingTools.InGame
                 return;
             }
 
-            string message = HoePieces.IsHoldingHoe(player) ? _plugin.Hoe.UndoOrRedo(player, HeldKeys.IsShiftHeld) : UndoOrRedoBuild(player);
+            string message = HoePieces.IsHoldingHoeOrCultivator(player) ? _plugin.Hoe.UndoOrRedo(player, HeldKeys.IsShiftHeld) : UndoOrRedoBuild(player);
             _nextPlanTime = 0f;
             player.Message(MessageHud.MessageType.Center, message);
         }
@@ -278,7 +278,7 @@ namespace RyfylkiBuildingTools.InGame
 
             // The game hides the held piece when the player looks too far away for the hammer. Large tools reach further.
             BuildTool? tool = _tools.Current;
-            return tool.HasValue && !HoePieces.IsHoldingHoe(player) && (heldPiece.activeInHierarchy || _tools.IsDrawing || tool == BuildTool.CopyRoom)
+            return tool.HasValue && HoePieces.ToolInHand(player) == null && (heldPiece.activeInHierarchy || _tools.IsDrawing || tool == BuildTool.CopyRoom)
                 && (isToolKeyHeld || _tools.IsDrawing);
         }
 

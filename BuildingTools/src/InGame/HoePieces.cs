@@ -13,10 +13,13 @@ namespace RyfylkiBuildingTools.InGame
         Normal,
         FlattenWithStone,
         FlattenByDigging,
+
+        /// <summary>Fills low ground like FlattenWithStone, but not through walls and floors.</summary>
+        FillToWalls,
         PaintOnly
     }
 
-    /// <summary>One choice in the menu of the hoe.</summary>
+    /// <summary>One choice in the menu of the hoe or the cultivator that changes the ground.</summary>
     internal sealed class HoeTool
     {
         public HoeTool(Piece piece, HoeToolKind kind, Piece basePiece)
@@ -35,13 +38,17 @@ namespace RyfylkiBuildingTools.InGame
 
         public TerrainOp Operation => BasePiece.GetComponent<TerrainOp>();
 
-        public bool IsFlattening => Kind == HoeToolKind.FlattenWithStone || Kind == HoeToolKind.FlattenByDigging;
+        public bool IsFlattening => UsesStone || Kind == HoeToolKind.FlattenByDigging;
+
+        /// <summary>It adds ground, and that takes stone.</summary>
+        public bool UsesStone => Kind == HoeToolKind.FlattenWithStone || Kind == HoeToolKind.FillToWalls;
     }
 
-    /// <summary>Adds the new choices to the menu of the hoe.</summary>
+    /// <summary>Adds the new choices to the menu of the hoe, and knows which choice of the hoe or the cultivator is in hand.</summary>
     internal static class HoePieces
     {
         private const string HoeName = "Hoe";
+        private const string CultivatorName = "Cultivator";
         private const string LevelName = "mud_road";
         private const string PathName = "path";
         private const string PavedName = "paved_road";
@@ -52,17 +59,20 @@ namespace RyfylkiBuildingTools.InGame
             AccessTools.FieldRefAccess<Player, PieceTable>("m_buildPieces");
 
         private static PieceTable _table;
+        private static PieceTable _cultivatorTable;
         private static GameObject _holder;
 
         public static bool IsHoldingHoe(Player player)
         {
-            return _table != null && player.InPlaceMode() && PiecesInHand(player) == _table;
+            return IsHolding(player, _table);
         }
 
-        /// <summary>Null when something else than a normal hoe tool is chosen.</summary>
+        public static bool IsHoldingHoeOrCultivator(Player player) => IsHoldingHoe(player) || IsHolding(player, _cultivatorTable);
+
+        /// <summary>Null when something else than a change of the ground is chosen, such as a seed.</summary>
         public static HoeTool ToolInHand(Player player)
         {
-            Piece piece = IsHoldingHoe(player) ? player.GetSelectedPiece() : null;
+            Piece piece = IsHoldingHoeOrCultivator(player) ? player.GetSelectedPiece() : null;
             if (piece == null || piece.GetComponent<TerrainOp>() == null)
             {
                 return null;
@@ -74,19 +84,22 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>The list belongs to the game and lives until it closes, so this only has to happen once.</summary>
         public static void AddTo(ObjectDB database)
         {
-            PieceTable table = database.GetItemPrefab(HoeName)?.GetComponent<ItemDrop>().m_itemData.m_shared.m_buildPieces;
+            FindCultivator(database);
+            PieceTable table = FindTable(database, HoeName);
             if (table == null || table == _table)
             {
                 return;
             }
 
             _table = table;
-            LogPieces();
+            LogPieces(HoeName, table);
             Piece level = Find(LevelName);
             Add(level, HoeToolKind.FlattenWithStone, "Flatten with stone",
                 "Fills up low ground with stone from your inventory, until it is as high as where you stand. Hold Shift to use the height you look at.");
             Add(level, HoeToolKind.FlattenByDigging, "Flatten by digging",
                 "Removes high ground, until it is as low as where you stand. Hold Shift to use the height you look at.");
+            Add(level, HoeToolKind.FillToWalls, "Fill",
+                "Fills low ground up to the walls, but never through walls or floors, until it is as high as where you stand. Uses stone. Hold Shift to use the height you look at.");
             Add(Find(PathName), HoeToolKind.PaintOnly, null, "Makes a path without changing the height of the ground.");
             Add(Find(PavedName), HoeToolKind.PaintOnly, null, "Paves the ground without changing its height.");
             ShowOrHide();
@@ -97,6 +110,26 @@ namespace RyfylkiBuildingTools.InGame
             foreach (HoeTool tool in OwnTools.Values.Where(tool => tool.Piece != null))
             {
                 tool.Piece.m_enabled = BuildingToolsPlugin.Instance.HasHoeTools.Value;
+            }
+        }
+
+        private static bool IsHolding(Player player, PieceTable table)
+        {
+            return table != null && player.InPlaceMode() && PiecesInHand(player) == table;
+        }
+
+        private static PieceTable FindTable(ObjectDB database, string itemName)
+        {
+            return database.GetItemPrefab(itemName)?.GetComponent<ItemDrop>().m_itemData.m_shared.m_buildPieces;
+        }
+
+        private static void FindCultivator(ObjectDB database)
+        {
+            PieceTable table = FindTable(database, CultivatorName);
+            if (table != null && table != _cultivatorTable)
+            {
+                _cultivatorTable = table;
+                LogPieces(CultivatorName, table);
             }
         }
 
@@ -136,14 +169,14 @@ namespace RyfylkiBuildingTools.InGame
             _table.m_pieces.Add(piece.gameObject);
         }
 
-        private static void LogPieces()
+        private static void LogPieces(string itemName, PieceTable table)
         {
-            foreach (TerrainOp operation in _table.m_pieces.Where(piece => piece != null).Select(piece => piece.GetComponent<TerrainOp>()).Where(operation => operation != null))
+            foreach (TerrainOp operation in table.m_pieces.Where(piece => piece != null).Select(piece => piece.GetComponent<TerrainOp>()).Where(operation => operation != null))
             {
                 TerrainOp.Settings settings = operation.m_settings;
                 BuildingToolsPlugin.Log.LogInfo(
-                    $"Hoe: {operation.name}, level {settings.m_level} {settings.m_levelRadius}, raise {settings.m_raise} {settings.m_raiseRadius} by {settings.m_raiseDelta}, "
-                    + $"smooth {settings.m_smooth} {settings.m_smoothRadius}, paint {settings.m_paintCleared} {settings.m_paintType} {settings.m_paintRadius}, square {settings.m_square}");
+                    $"{itemName}: {operation.name}, level {settings.m_level} {settings.m_levelRadius}, raise {settings.m_raise} {settings.m_raiseRadius} by {settings.m_raiseDelta} power {settings.m_raisePower}, "
+                    + $"smooth {settings.m_smooth} {settings.m_smoothRadius}, paint {settings.m_paintCleared} {settings.m_paintType} {settings.m_paintRadius} strength {settings.m_paintStrength}, square {settings.m_square}");
             }
         }
     }

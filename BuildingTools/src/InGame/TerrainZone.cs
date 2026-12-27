@@ -91,11 +91,24 @@ namespace RyfylkiBuildingTools.InGame
 
         public void Paint(int x, int y, Color color, float strength)
         {
-            int index = IndexOf(x, y);
             Color old = _heightmap.GetPaintMask(x, y);
             Color mixed = Color.Lerp(old, color, strength);
             mixed.a = old.a;
-            Paints(_changes)[index] = mixed;
+            SetPaint(x, y, mixed);
+        }
+
+        /// <summary>In the Deep North the game keeps the depth of the snow where it keeps cultivated ground elsewhere.</summary>
+        public void ChangeSnow(int x, int y, float change)
+        {
+            Color paint = _heightmap.GetPaintMask(x, y);
+            paint.g = Mathf.Clamp01(paint.g + change);
+            SetPaint(x, y, paint);
+        }
+
+        private void SetPaint(int x, int y, Color paint)
+        {
+            int index = IndexOf(x, y);
+            Paints(_changes)[index] = paint;
             PaintFlags(_changes)[index] = true;
             SnowFlags(_changes)[index] = false;
         }

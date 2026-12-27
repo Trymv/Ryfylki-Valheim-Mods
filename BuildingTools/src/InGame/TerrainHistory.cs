@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace RyfylkiBuildingTools.InGame
 {
-    /// <summary>What one use of the hoe changed.</summary>
+    /// <summary>What one use of the hoe or the cultivator changed.</summary>
     internal sealed class TerrainEdit
     {
         public Vector3 Centre { get; set; }
@@ -16,7 +16,20 @@ namespace RyfylkiBuildingTools.InGame
 
         public bool IsCheated { get; set; }
 
-        public List<ZoneEdit> Zones { get; set; }
+        public List<ZoneEdit> Zones { get; set; } = new List<ZoneEdit>();
+
+        /// <summary>What was planted. Empty when the ground itself was changed.</summary>
+        public List<PlantedPiece> Plants { get; set; } = new List<PlantedPiece>();
+
+        public string PieceName { get; set; }
+
+        public int Frame { get; } = Time.frameCount;
+
+        public string Describe()
+        {
+            string name = Localization.instance.Localize(PieceName);
+            return Plants.Count > 1 ? $"{Plants.Count} x {name}" : name;
+        }
     }
 
     internal sealed class ZoneEdit
@@ -28,16 +41,43 @@ namespace RyfylkiBuildingTools.InGame
         public List<TerrainPoint> After { get; set; }
     }
 
-    /// <summary>Remembers the last uses of the hoe, apart from what was built with the hammer.</summary>
+    /// <summary>Remembers the last uses of the hoe and the cultivator, apart from what was built with the hammer.</summary>
     internal sealed class TerrainHistory
     {
         private readonly List<TerrainEdit> _done = new List<TerrainEdit>();
         private readonly List<TerrainEdit> _undone = new List<TerrainEdit>();
         private ZNet _world;
 
+        /// <summary>When the player last did something that can be undone.</summary>
+        public float LastChangeTime { get; private set; } = float.NegativeInfinity;
+
+        /// <summary>Everything planted with one click is undone together.</summary>
+        public void AddPlant(PlantedPiece plant, bool isCheated)
+        {
+            ForgetOtherWorlds();
+            TerrainEdit last = _done.LastOrDefault();
+            if (last != null && last.Plants.Count > 0 && last.Frame == Time.frameCount)
+            {
+                last.Plants.Add(plant);
+                last.Cost = PlantedPiece.CostOf(last.Plants);
+                return;
+            }
+
+            List<PlantedPiece> plants = new List<PlantedPiece> { plant };
+            AddNew(new TerrainEdit
+            {
+                Centre = plant.Position,
+                Plants = plants,
+                Cost = PlantedPiece.CostOf(plants),
+                IsCheated = isCheated,
+                PieceName = plant.Prefab.m_name
+            });
+        }
+
         public void AddNew(TerrainEdit edit)
         {
             ForgetOtherWorlds();
+            LastChangeTime = Time.unscaledTime;
             _undone.Clear();
             _done.Add(edit);
             int surplus = _done.Count - BuildingToolsPlugin.Instance.UndoLimit.Value;
@@ -48,10 +88,16 @@ namespace RyfylkiBuildingTools.InGame
         {
             ForgetOtherWorlds();
             TerrainEdit edit = _done.LastOrDefault();
-            string problem = edit == null ? "Nothing to undo with the hoe" : FindDistanceProblem(player, edit);
+            string problem = edit == null ? "Nothing to undo with the hoe or the cultivator" : FindDistanceProblem(player, edit);
             if (problem != null)
             {
                 return problem;
+            }
+
+            if (edit.Plants.Count > 0 && !RemovePlants(edit))
+            {
+                _done.Remove(edit);
+                return $"{edit.Describe()} has grown or is gone, and cannot be undone";
             }
 
             MaterialBalance refund = new MaterialBalance();
@@ -60,14 +106,14 @@ namespace RyfylkiBuildingTools.InGame
             Restore(edit, zone => zone.Before);
             _done.Remove(edit);
             _undone.Add(edit);
-            return "Undid the last use of the hoe";
+            return $"Undid: {edit.Describe()}";
         }
 
         public string Redo(Player player)
         {
             ForgetOtherWorlds();
             TerrainEdit edit = _undone.LastOrDefault();
-            string problem = edit == null ? "Nothing to redo with the hoe" : FindDistanceProblem(player, edit);
+            string problem = edit == null ? "Nothing to redo with the hoe or the cultivator" : FindDistanceProblem(player, edit);
             if (problem == null && !edit.Cost.CanAfford(player))
             {
                 problem = $"Not enough materials: {edit.Cost.Describe(player)}";
@@ -80,9 +126,25 @@ namespace RyfylkiBuildingTools.InGame
 
             edit.Cost.Settle(player, edit.IsCheated);
             Restore(edit, zone => zone.After);
+            edit.Plants.ForEach(plant => PlantRecorder.PlantAgain(player, plant, edit.IsCheated));
             _undone.Remove(edit);
             _done.Add(edit);
-            return "Did it again with the hoe";
+            return $"Did again: {edit.Describe()}";
+        }
+
+        /// <summary>Only plants that are still there are removed and paid back. Returns false when there are none.</summary>
+        private static bool RemovePlants(TerrainEdit edit)
+        {
+            List<PlantedPiece> remaining = edit.Plants.FindAll(plant => plant.FindObject() != null);
+            if (remaining.Count == 0)
+            {
+                return false;
+            }
+
+            remaining.ForEach(plant => plant.Remove());
+            edit.Plants = remaining;
+            edit.Cost = PlantedPiece.CostOf(remaining);
+            return true;
         }
 
         private static string FindDistanceProblem(Player player, TerrainEdit edit)
@@ -99,6 +161,11 @@ namespace RyfylkiBuildingTools.InGame
 
         private static void Restore(TerrainEdit edit, System.Func<ZoneEdit, List<TerrainPoint>> pointsOf)
         {
+            if (edit.Zones.Count == 0)
+            {
+                return;
+            }
+
             foreach (ZoneEdit zoneEdit in edit.Zones)
             {
                 TerrainZone.FindForChanging(zoneEdit.ZonePosition, 0f)

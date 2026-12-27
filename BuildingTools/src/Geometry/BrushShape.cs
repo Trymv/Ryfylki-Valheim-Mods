@@ -40,6 +40,13 @@ namespace RyfylkiBuildingTools.Geometry
 
         private Vector2 Forward => new Vector2(-_right.y, _right.x);
 
+        /// <summary>True for the same shape at almost the same place.</summary>
+        public bool IsAlmost(BrushShape other, float largestDistance)
+        {
+            return IsSquare == other.IsSquare && Mathf.Approximately(Radius, other.Radius) && Mathf.Approximately(_risePerMetre, other._risePerMetre)
+                && Vector2.Dot(_right, other._right) > 0.9999f && Vector2.Distance(Centre, other.Centre) <= largestDistance;
+        }
+
         /// <summary>0 in the middle, 1 at the edge of a shape with this radius, and more outside.</summary>
         public float ShareAt(Vector2 point, float radius)
         {
