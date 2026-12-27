@@ -3,6 +3,7 @@ using BepInEx.Logging;
 using HarmonyLib;
 using Ryfylki.Shared;
 using RyfylkiQualityOfLife.Animals;
+using RyfylkiQualityOfLife.Building;
 using RyfylkiQualityOfLife.Chests;
 using RyfylkiQualityOfLife.Combat;
 using RyfylkiQualityOfLife.Common;
@@ -20,7 +21,7 @@ namespace RyfylkiQualityOfLife
     {
         public const string PluginId = "trym.valheim.ryfylki.qualityoflife";
         public const string PluginName = "Ryfylki - Quality of Life+";
-        public const string PluginVersion = "0.7.0";
+        public const string PluginVersion = "0.8.0";
 
         private Harmony _harmony;
         private ServerSettings _serverSettings;
@@ -47,6 +48,7 @@ namespace RyfylkiQualityOfLife
         private void Update()
         {
             _serverSettings.Update();
+            BuildingStrength.Update();
             Settings.HandleKeys();
             Player player = Player.m_localPlayer;
             if (player == null || player.IsDead())

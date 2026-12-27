@@ -65,11 +65,15 @@ All keys can be changed in the F7 window.
 - **World:** fires that never need fuel, doors, gates and drawbridges that close, double doors that open together, no intro, smaller buff icons, no weather damage, building at the start,
   rested after 10 seconds by a fire, comfort from further away, tools that last twice as long, and a three times larger area without mist around
   Wisplights and wisp torches.
+- **Stronger buildings:** wood can be built 50 % higher and further out before it falls, and stone, black marble and grausten 300 %. Iron
+  poles and beams get 25 %. Each material has its own number.
 - **Copper and silver** can be mined from one spot. The rock gives ore on the way and breaks when it is empty. It shows how much is left,
   and gives as much as normal.
 
 ## Before you remove the mod
 
+- Buildings that are higher or reach further out than the game allows **fall down** without the mod, or when you choose lower numbers and
+  load the world again. Add supports first.
 - Stacks that are larger than the game allows **are cut** when the world or character is loaded without the mod. Split them first.
 - Items in the armour, potion and arrow slots fall to the ground where you enter the world.
 - Items in extra rows and columns of chests are kept, and the game shows them in rows at the bottom. The rows disappear when they are empty.
@@ -79,7 +83,7 @@ All keys can be changed in the F7 window.
 **Not tested.** When the server has the mod, its settings count for everyone. In the F7 window they are grey and show what the server uses.
 Your keys and settings that only change what you see are still your own, and your own settings come back when you leave. A server
 without the mod cannot do this, so then every player should have the same settings. Players without the mod can lose the extra part of
-large stacks. Sharing the map needs the mod for both, and the portal map may not know all portals on a server.
+large stacks. Tall buildings can fall when a player without the mod is near them. Sharing the map needs the mod for both, and the portal map may not know all portals on a server.
 
 ## Build
 

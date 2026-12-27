@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- New: stronger buildings, with a number for each material. Wood, core wood and stave wood are 50 % stronger, and stone, black marble and
+  grausten 300 %. Iron is 25 % stronger.
+- Higher numbers count at once. Lower numbers count the next time the world is loaded, so a wrong pull on a slider breaks nothing.
+
 ## 0.7.0
 
 - New: every type of chest, cart and boat has its own number of columns and rows in the settings. They replace the three size settings, take over

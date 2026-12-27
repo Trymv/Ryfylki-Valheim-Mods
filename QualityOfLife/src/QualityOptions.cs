@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using Ryfylki.Shared;
+using RyfylkiQualityOfLife.Building;
 using RyfylkiQualityOfLife.Sizes;
 using UnityEngine;
 
@@ -19,6 +20,7 @@ namespace RyfylkiQualityOfLife
         private const string Skill = "7. Skills and powers";
         private const string Travel = "8. Map and travel";
         private const string World = "9. World and comfort";
+        private const string Strength = "9b. Strength of buildings";
         private const string Internal = "9. Internal";
         private const int CurrentVersion = 4;
         private const int VersionWithNewRoads = 3;
@@ -31,6 +33,9 @@ namespace RyfylkiQualityOfLife
         private const float ChestFactor = 2f;
         private const float CartFactor = 2.5f;
         private const float BoatFactor = 3f;
+        private const float WoodIncrease = 0.5f;
+        private const float StoneIncrease = 3f;
+        private const float IronIncrease = 0.25f;
 
         private const string WhenLoaded = " Counts for what is loaded after the change.";
 
@@ -49,9 +54,12 @@ namespace RyfylkiQualityOfLife
             BindSkills();
             BindTravel();
             BindWorld();
+            BindStrength();
             UpdateOldSettings();
         }
 
+        public ConfigEntry<bool> StrongerBuildings { get; private set; }
+        public IReadOnlyList<BuildingMaterial> BuildingMaterials { get; private set; }
         public ConfigEntry<KeyCode> StackKey { get; private set; }
         public ConfigEntry<KeyCode> RestockKey { get; private set; }
         public ConfigEntry<KeyCode> KeepKey { get; private set; }
@@ -425,6 +433,16 @@ namespace RyfylkiQualityOfLife
             ToolDurabilityFactor = Decimal(World, "Tool durability", 2f, 1f, 10f, "Multiplies how long these tools last.");
             MistRange = Switch(World, "Clear more mist", "The Wisplight and wisp torches clear a larger area." + WhenLoaded);
             MistRangeFactor = Decimal(World, "Mist distance", 3f, 1f, 6f, "Multiplies how far the mist is cleared.");
+        }
+
+        private void BindStrength()
+        {
+            StrongerBuildings = Switch(Strength, "Stronger buildings", "Buildings can be higher and reach further out before they fall, by the numbers below. Higher numbers count at once. Lower numbers, or Off, count the next time the world is loaded, and then what is too high or too far out falls down.");
+            BuildingMaterials = BuildingMaterial.MakeAll(WoodIncrease, StoneIncrease, IronIncrease);
+            foreach (BuildingMaterial material in BuildingMaterials)
+            {
+                material.Increase = Decimal(Strength, $"{material.Name} strength", material.DefaultIncrease, 0f, 5f, $"{material.Examples} 0 is as in the game, 0.5 is 50 % stronger, 3 is 300 % stronger.");
+            }
         }
 
         private ConfigEntry<KeyCode> Key(string name, KeyCode key, string description) => _config.Bind(Keys, name, key, description);
