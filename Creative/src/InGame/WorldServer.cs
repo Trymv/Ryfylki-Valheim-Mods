@@ -16,7 +16,7 @@ namespace RyfylkiCreative.InGame
 
     /// <summary>
     /// The part that runs on the server, or on the PC of the host. It checks every request itself, because the
-    /// player who asks could have changed their mod.
+    /// player who asks could have changed their mod. A player is null for the host.
     /// </summary>
     internal sealed class WorldServer
     {
@@ -26,42 +26,42 @@ namespace RyfylkiCreative.InGame
         private string _weather = string.Empty;
 
         /// <returns>True when all players should hear about the change.</returns>
-        public bool Handle(long sender, WorldRequest request, string text, float number)
+        public bool Handle(ZNetPeer player, WorldRequest request, string text, float number)
         {
             switch (request)
             {
-                case WorldRequest.AllowPlayer when CanEditList(sender) && text.Length > 0:
+                case WorldRequest.AllowPlayer when CanEditList(player) && text.Length > 0:
                     _whiteList.Add(text);
-                    LogChange(sender, $"allowed {text} to use cheats");
+                    LogChange(player, $"allowed {text} to use cheats");
                     return true;
-                case WorldRequest.RemovePlayer when CanEditList(sender):
+                case WorldRequest.RemovePlayer when CanEditList(player):
                     _whiteList.Remove(text);
-                    LogChange(sender, $"removed {text} from the white list");
+                    LogChange(player, $"removed {text} from the white list");
                     return true;
-                case WorldRequest.SetTime when IsAllowed(sender) && !float.IsNaN(number):
+                case WorldRequest.SetTime when IsAllowed(player) && !float.IsNaN(number):
                     SetTime(Mathf.Repeat(number, 1f));
-                    LogChange(sender, $"changed the time to {number:0.00} of the day");
+                    LogChange(player, $"changed the time to {number:0.00} of the day");
                     return true;
-                case WorldRequest.FreezeTime when IsAllowed(sender):
+                case WorldRequest.FreezeTime when IsAllowed(player):
                     _isTimeFrozen = number > 0f;
                     _frozenSun = EnvMan.instance.GetDayFraction();
-                    LogChange(sender, _isTimeFrozen ? "stopped the time" : "started the time");
+                    LogChange(player, _isTimeFrozen ? "stopped the time" : "started the time");
                     return true;
-                case WorldRequest.SetWeather when IsAllowed(sender) && IsKnownWeather(text):
+                case WorldRequest.SetWeather when IsAllowed(player) && IsKnownWeather(text):
                     _weather = text;
-                    LogChange(sender, $"changed the weather to '{text}'");
+                    LogChange(player, $"changed the weather to '{text}'");
                     return true;
                 default:
                     return false;
             }
         }
 
-        public WorldState DescribeFor(long playerId)
+        public WorldState DescribeFor(ZNetPeer player)
         {
             WorldState state = new WorldState
             {
-                IsAllowed = IsAllowed(playerId),
-                CanEditList = CanEditList(playerId),
+                IsAllowed = IsAllowed(player),
+                CanEditList = CanEditList(player),
                 IsTimeFrozen = _isTimeFrozen,
                 FrozenSun = _frozenSun,
                 Weather = _weather
@@ -74,29 +74,20 @@ namespace RyfylkiCreative.InGame
             return state;
         }
 
-        private static bool IsHost(long playerId) => playerId == ZNet.GetUID();
-
         private static bool IsKnownWeather(string name) => name.Length == 0 || EnvMan.instance.m_environments.Exists(weather => weather.m_name == name);
 
-        private static string FindId(long playerId) => ZNet.instance.GetPeer(playerId)?.m_socket.GetHostName();
+        /// <summary>The account that Steam or the platform has confirmed, unlike the ID of the peer.</summary>
+        private static string AccountOf(ZNetPeer player) => player.m_socket.GetHostName();
 
-        private static bool CanEditList(long playerId)
-        {
-            string id = IsHost(playerId) ? null : FindId(playerId);
-            return IsHost(playerId) || (id != null && ZNet.instance.IsAdmin(id));
-        }
+        private static bool CanEditList(ZNetPeer player) => player == null || ZNet.instance.IsAdmin(AccountOf(player));
 
-        private static void LogChange(long sender, string change)
+        private static void LogChange(ZNetPeer player, string change)
         {
-            string name = IsHost(sender) ? "The host" : ZNet.instance.GetPeer(sender)?.m_playerName;
+            string name = player == null ? "The host" : player.m_playerName;
             CreativePlugin.Log.LogInfo($"{name} {change}.");
         }
 
-        private bool IsAllowed(long playerId)
-        {
-            string id = IsHost(playerId) ? null : FindId(playerId);
-            return IsHost(playerId) || (id != null && _whiteList.Contains(id));
-        }
+        private bool IsAllowed(ZNetPeer player) => player == null || _whiteList.Contains(AccountOf(player));
 
         /// <summary>Time only moves forward, or plants and smelters would get into trouble.</summary>
         private void SetTime(float dayFraction)

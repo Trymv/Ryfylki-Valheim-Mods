@@ -1,4 +1,5 @@
 using BepInEx.Configuration;
+using Ryfylki.Shared;
 using UnityEngine;
 
 namespace RyfylkiCreative
@@ -35,7 +36,7 @@ namespace RyfylkiCreative
             KeepsSkills = BindCheat("Keep skills", false, "You lose no skill levels when you die.");
 
             FlyingSpeed = config.Bind(LimitSection, "Flying speed", 20f,
-                new ConfigDescription("Metres per second. Running is 2.5 times faster.", new AcceptableValueRange<float>(SlowestFlying, FastestFlying)));
+                new ConfigDescription("Metres per second. Running is 2.5 times faster.", new AcceptableValueRange<float>(SlowestFlying, FastestFlying), ServerSettings.OwnChoice));
             MaximumItems = config.Bind(LimitSection, "Maximum items", 1000,
                 new ConfigDescription("Most items you can take with one click.", new AcceptableValueRange<int>(1, 5000)));
             MaximumMonsters = config.Bind(LimitSection, "Maximum monsters", 20,
@@ -43,7 +44,7 @@ namespace RyfylkiCreative
             RemoveRadius = config.Bind(LimitSection, "Nearby distance", 30f,
                 new ConfigDescription("How many metres around you 'Remove monsters', 'Remove items' and 'Repair everything' reach.", new AcceptableValueRange<float>(5f, 100f)));
             StartsWithCheats = config.Bind(LimitSection, "Start with cheats on", false,
-                "Turns cheats on when you enter a world, for characters that have used cheats before.");
+                new ConfigDescription("Turns cheats on when you enter a world, for characters that have used cheats before.", null, ServerSettings.OwnChoice));
 
             FavouriteItems = config.Bind(InternalSection, "Favourite items", string.Empty, "Chosen in the item list.");
             RecentItems = config.Bind(InternalSection, "Recent items", string.Empty, "The last items taken from the item list.");
@@ -89,9 +90,10 @@ namespace RyfylkiCreative
 
         public ConfigEntry<string> RecentItems { get; }
 
+        /// <summary>Every player turns their own cheats on and off. The server decides who may use them, with the white list.</summary>
         private ConfigEntry<bool> BindCheat(string name, bool isOnFromStart, string description)
         {
-            return _config.Bind(CheatSection, name, isOnFromStart, description);
+            return _config.Bind(CheatSection, name, isOnFromStart, new ConfigDescription(description, null, ServerSettings.OwnChoice));
         }
     }
 }

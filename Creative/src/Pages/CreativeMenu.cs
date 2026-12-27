@@ -15,6 +15,7 @@ namespace RyfylkiCreative.Pages
         private readonly MenuPage[] _pages;
         private MenuPage _page;
         private bool _isOpen;
+        private bool _isBehindGameWindow;
         private bool _wasChosenLast;
         private bool _wasInventoryVisible;
 
@@ -34,8 +35,15 @@ namespace RyfylkiCreative.Pages
             bool canBeOpen = Player.m_localPlayer != null && InventoryGui.instance != null && InventoryGui.IsVisible();
             bool hasJustOpened = canBeOpen && !_wasInventoryVisible;
             _wasInventoryVisible = canBeOpen;
+            if (hasJustOpened)
+            {
+                // The search field in the settings window may still have the keyboard, which would keep the inventory from closing.
+                GUIUtility.keyboardControl = 0;
+            }
+
             _isOpen = hasJustOpened ? ShouldOpenWithInventory() : _isOpen && canBeOpen;
-            IsTyping = IsTyping && _isOpen;
+            _isBehindGameWindow = _isOpen && IsGameWindowOpen(InventoryGui.instance);
+            IsTyping = IsTyping && _isOpen && !_isBehindGameWindow;
             if (canBeOpen)
             {
                 _button.Update(_isOpen);
@@ -44,7 +52,7 @@ namespace RyfylkiCreative.Pages
 
         public void Draw()
         {
-            if (!_isOpen || Player.m_localPlayer == null)
+            if (!_isOpen || _isBehindGameWindow || Player.m_localPlayer == null)
             {
                 return;
             }
@@ -69,6 +77,13 @@ namespace RyfylkiCreative.Pages
         {
             _isOpen = !_isOpen;
             _wasChosenLast = _isOpen;
+        }
+
+        /// <summary>The menu is drawn on top of everything in the game, so it must be hidden while a window covers the inventory.</summary>
+        private static bool IsGameWindowOpen(InventoryGui inventory)
+        {
+            return inventory.IsTextPanelOpen || inventory.IsSkillsPanelOpen || inventory.IsTrophisPanelOpen || inventory.IsAchievementsPanelOpen
+                || inventory.m_splitDialog.IsActive || inventory.m_variantDialog.gameObject.activeInHierarchy;
         }
 
         /// <summary>A click outside a text field, or Escape, gives the keys back to the game.</summary>

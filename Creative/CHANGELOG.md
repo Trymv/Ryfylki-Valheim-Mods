@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.9
+
+- Click a heading in the F7 window to close or open that category. What you close is remembered.
+
+## 0.1.8
+
+- On a server that is not yours, F7 shows the limits of the server in grey: maximum items, maximum monsters and nearby distance. Your own come back when you leave. Not tested on a server yet.
+- The F7 window has categories and a search field.
+- The server checks the white list against the real connection of a player, so a changed mod can no longer pretend to be the host or an admin. Not tested on a server yet.
+
+## 0.1.7
+
+- The Creative menu no longer covers the game's own windows, such as active effects, skills and trophies.
+
 ## 0.1.6
 
 - The inventory opens in the Creative part again if you closed it there. Using a workbench still opens crafting.

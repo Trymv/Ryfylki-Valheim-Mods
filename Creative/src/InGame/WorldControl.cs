@@ -10,6 +10,9 @@ namespace RyfylkiCreative.InGame
         private const string StateMessage = "RyfylkiCreative_State";
         private const float SecondsBetweenQuestions = 10f;
 
+        /// <summary>The game sends this number instead of the name.</summary>
+        public static readonly int StateMessageHash = StateMessage.GetStableHashCode();
+
         private WorldServer _server;
         private float _nextQuestionTime;
 
@@ -51,30 +54,33 @@ namespace RyfylkiCreative.InGame
 
         private void OnRequest(long sender, ZPackage package)
         {
-            if (_server == null)
+            ZNetPeer player = MessageOrigin.IsOtherPlayer ? MessageOrigin.FindPlayer() : null;
+            bool hasLeft = MessageOrigin.IsOtherPlayer && player == null;
+            if (_server == null || hasLeft)
             {
                 return;
             }
 
-            bool isForEveryone = _server.Handle(sender, (WorldRequest)package.ReadInt(), package.ReadString(), package.ReadSingle());
+            bool isForEveryone = _server.Handle(player, (WorldRequest)package.ReadInt(), package.ReadString(), package.ReadSingle());
             if (isForEveryone)
             {
                 foreach (ZNetPeer peer in ZNet.instance.GetPeers().Where(peer => peer.IsReady()).ToList())
                 {
-                    SendState(peer.m_uid);
+                    SendState(peer);
                 }
 
-                SendState(ZNet.GetUID());
+                SendState(null);
             }
             else
             {
-                SendState(sender);
+                SendState(player);
             }
         }
 
-        private void SendState(long receiver)
+        /// <param name="player">Null for the host.</param>
+        private void SendState(ZNetPeer player)
         {
-            ZRoutedRpc.instance.InvokeRoutedRPC(receiver, StateMessage, _server.DescribeFor(receiver).ToPackage());
+            ZRoutedRpc.instance.InvokeRoutedRPC(player?.m_uid ?? ZNet.GetUID(), StateMessage, _server.DescribeFor(player).ToPackage());
         }
 
         private void OnState(long sender, ZPackage package)
