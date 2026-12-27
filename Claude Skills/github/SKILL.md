@@ -86,33 +86,38 @@ Visitors and clones of the last 14 days: `gh api repos/Trymv/<Name>/traffic/view
 
 ## Working together on the Ryfylki repository
 
-Trym and Exerian both push to `Trymv/Ryfylki-Valheim-Mods`. Each works on own branches, and `main` only changes when they decide to merge.
+Trym and Exerian both push to `Trymv/Ryfylki-Valheim-Mods`. The way of a change:
+own branch -> `dev` -> `main`.
+
+- Own branches: work in progress.
+- `dev`: finished work of both, put together and tested while developing. It must always build.
+- `main`: what players see on GitHub, and what releases are made from. It only gets changes from `dev`, when both decide so.
 
 ### Own branches
 
 - Name: `trym/<mod>-<topic>` or `exerian/<mod>-<topic>`, such as `exerian/creative-fly-speed`. One topic per branch, and short-lived: the longer a
   branch lives, the harder the merge.
-- Start: `git fetch --prune`, then `git switch -c <branch> --no-track origin/main`. First push: `git push -u origin <branch>`.
-- Before starting, look at `git branch -r --no-merged origin/main` and the open pull requests. Tell the user if the other person is changing the same mod
+- Start: `git fetch --prune`, then `git switch -c <branch> --no-track origin/dev`. First push: `git push -u origin <branch>`.
+- Before starting, look at `git branch -r --no-merged origin/dev` and the open pull requests. Tell the user if the other person is changing the same mod
   or `Shared/`, so they can agree on who does what.
-- Never commit straight to `main`. Never push to, rebase, force-push or delete a branch of the other person. Never force-push `main`.
+- Never commit straight to `dev` or `main`. Never push to, rebase, force-push or delete a branch of the other person. Never force-push or delete `dev` or `main`.
 - Several Claude sessions of one person use own clones or worktrees and own branches too.
 - Do not raise the version on a branch. Write changes in the changelog under `## Unreleased`. The version is chosen at the release, or both branches use the same number.
 
-### Merging, only when the user asks for it
+### Merging own branches into `dev`, only when the user asks for it
 
 Ask for what is missing in this list before starting:
 
-1. Which branches, and whether the result goes to `main` or is only a trial.
+1. Which branches, and whether the result goes to `dev` or is only a trial. "Merge" without a target means `dev`, never `main`.
 2. Whether the other person agrees and is finished: all work committed and pushed. Work that is only on the other PC cannot be seen.
 3. What has been tested in the game, by whom, and what has not.
 4. Which behaviour wins, if both changed the same feature. This is their choice, so show both versions in plain words and never guess.
 
 Then:
 
-1. `git fetch --prune`. Read what each side changed since they parted: `git log --oneline origin/main..origin/<branch>` and
-   `git diff origin/main...origin/<branch>`. Read code and scripts from the other branch before building or running them.
-2. Merge on a new branch `<name>/merge-<topic>` from `origin/main`, with `git merge --no-ff origin/<branch>`, one branch at a time. No squash or rebase of shared work.
+1. `git fetch --prune`. Read what each side changed since they parted: `git log --oneline origin/dev..origin/<branch>` and
+   `git diff origin/dev...origin/<branch>`. Read code and scripts from the other branch before building or running them.
+2. Merge on a new branch `<name>/merge-<topic>` from `origin/dev`, with `git merge --no-ff origin/<branch>`, one branch at a time. No squash or rebase of shared work.
 3. Conflicts: keep the purpose of both sides. In changelogs, READMEs and skills keep the text of both. Never take a whole file with `--ours` or `--theirs` without reading it.
 4. Look for conflicts that git does not see: two Harmony patches on the same game method, the same key or setting name, a changed method in `Shared/` that
    the other branch calls, and `WindowVersion` or `CurrentSettingsVersion` raised to the same number on both sides.
@@ -120,23 +125,32 @@ Then:
 5. Build EVERY mod, as `Shared/` is compiled into all of them, and run the geometry tests. Search for `<<<<<<<`.
 6. Install the result and let the user test it in the game. Give a short list of what to try, from both sides.
 7. Ask before the push. Tell what comes in from whom, how conflicts were solved and what is untested. Then push the merge branch and make a pull request with
-   `gh pr create`, so both can look at it. `gh pr merge --merge` after a yes.
-8. Afterwards the other branches take in the new `main` with `git merge origin/main`. Ask before deleting merged branches.
+   `gh pr create --base dev` (without `--base` GitHub takes `main`), so both can look at it. `gh pr merge --merge` after a yes.
+8. Afterwards the other branches take in the new `dev` with `git merge origin/dev`. Ask before deleting merged branches.
 
 If a merge goes wrong before the push: `git merge --abort`, or make the merge branch again. After the push: `git revert -m 1 <merge commit>`, never a force-push.
 
+### Merging `dev` into `main`
+
+1. Only when the user asks for it and both agree that `dev` is ready. Show `git log --oneline --no-merges origin/main..origin/dev` in plain words, for each mod.
+2. Everything in it must have been tested in the game, as one build of `dev`. Name what has not. Something unfinished must be finished or
+   taken out of `dev` first, because all of `dev` comes along.
+3. Build every mod and run the tests on `dev`. Then `gh pr create --base main --head dev`, and `gh pr merge --merge` after a yes. No squash, or the
+   next merge gets false conflicts. Never use `--delete-branch` here, as it would delete `dev`.
+4. An urgent fix of a published version: branch from `origin/main`, pull request to `main`, and then at once `main` into `dev`, or the fix is lost in the next release.
+
 ### Releases
 
-Only from `main`, after a merge, and only when both know about it. The one who releases raises the version and turns `## Unreleased` into the version number.
+Only from `main`, after `dev` was merged into it, and only when both know about it. Before that merge, the one who releases raises the version on a small branch that goes into `dev`, and turns `## Unreleased` into the version number.
 
 ### Skills for two people
 
-- Each has an own copy in `.claude/skills`. `Claude Skills/` on `main` is the shared one. Compare with it at the start of a work period and take in what is new.
+- Each has an own copy in `.claude/skills`. `Claude Skills/` on `dev` is the shared and newest one, and `main` gets it with the next merge. Compare with it at the start of a work period and take in what is new.
 - Write in a status line who tested and on which branch: "Trym tested ...". "The user" in older text is always Trym.
 - What is special for one PC goes in `valheim-mod/this-pc.md`, which is never uploaded.
 
 ### Not decided yet, ask when it matters
 
 - Whether pushes to one's own branch may happen without asking each time. Until then: ask.
-- Whether `main` should be protected on GitHub (no force-push, pull request needed).
+- Whether `main` and `dev` should be protected on GitHub (no force-push, pull request needed).
 - Whether both may publish releases, or only Trym.
