@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- The inventory opens in the Creative part again if you closed it there. Using a workbench still opens crafting.
+
 ## 0.1.5
 
 - Flying stops all movement animations, so you no longer keep walking, running, falling or swimming in the air.

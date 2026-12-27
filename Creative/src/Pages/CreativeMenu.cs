@@ -15,11 +15,13 @@ namespace RyfylkiCreative.Pages
         private readonly MenuPage[] _pages;
         private MenuPage _page;
         private bool _isOpen;
+        private bool _wasChosenLast;
+        private bool _wasInventoryVisible;
 
         public CreativeMenu(CreativePlugin plugin)
         {
             _plugin = plugin;
-            _button = new InventoryButton(() => _isOpen = !_isOpen);
+            _button = new InventoryButton(SwitchBetweenMenuAndCrafting);
             _pages = new MenuPage[] { new CheatsPage(plugin), new ItemsPage(plugin), new MonstersPage(plugin), new WorldPage(plugin), new PlayerPage(plugin), new WhiteListPage(plugin) };
             _page = _pages[0];
         }
@@ -30,7 +32,9 @@ namespace RyfylkiCreative.Pages
         public void Update()
         {
             bool canBeOpen = Player.m_localPlayer != null && InventoryGui.instance != null && InventoryGui.IsVisible();
-            _isOpen = _isOpen && canBeOpen;
+            bool hasJustOpened = canBeOpen && !_wasInventoryVisible;
+            _wasInventoryVisible = canBeOpen;
+            _isOpen = hasJustOpened ? ShouldOpenWithInventory() : _isOpen && canBeOpen;
             IsTyping = IsTyping && _isOpen;
             if (canBeOpen)
             {
@@ -56,6 +60,15 @@ namespace RyfylkiCreative.Pages
             DrawPage(Rect.MinMaxRect(panel.x, panel.y + TabHeight + MenuStyle.Gap, panel.xMax, panel.yMax));
             GUI.matrix = normalMatrix;
             IsTyping = GUIUtility.keyboardControl != 0;
+        }
+
+        /// <summary>A player who uses a workbench wants to craft, so the menu stays closed there until the button is clicked.</summary>
+        private bool ShouldOpenWithInventory() => _wasChosenLast && Player.m_localPlayer.GetCurrentCraftingStation() == null;
+
+        private void SwitchBetweenMenuAndCrafting()
+        {
+            _isOpen = !_isOpen;
+            _wasChosenLast = _isOpen;
         }
 
         /// <summary>A click outside a text field, or Escape, gives the keys back to the game.</summary>
