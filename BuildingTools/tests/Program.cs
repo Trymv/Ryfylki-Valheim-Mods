@@ -48,6 +48,7 @@ namespace RyfylkiBuildingTools.Tests
             CheckSupportSpots();
             CheckStability();
             CheckDrawnRectangle();
+            CheckEvenRooms(arguments[0]);
             CheckGridSnapping();
             CheckChimney();
             CheckSelectionVolume();
@@ -507,6 +508,46 @@ namespace RyfylkiBuildingTools.Tests
                 List<CoursePiece> row = WallCoursePlanner.Plan(corners, new CourseSettings { PieceLength = 2f, CornerThickness = 1f, Shift = shift });
                 Expect($"stone row shifted {shift}: complete, no splinters", Mathf.Abs(row.Sum(p => p.Length) - 28f) < 0.01f && row.All(p => p.Length > 0.45f && p.Length < 2.02f) && !CourseOverlaps(row, 1f));
             }
+        }
+
+        private static void CheckEvenRooms(string outputFolder)
+        {
+            foreach (EvenSides sides in new[] { EvenSides.None, EvenSides.Width, EvenSides.Depth, EvenSides.Both })
+            {
+                DrawnRectangle rectangle = DrawnRectangle.FromCorner(new Vector2(-1f, 1f), new Vector2Int(6, 5));
+                List<Vector2> corners = rectangle.Corners(2f, DrawnRectangle.ExtraFor(sides, 1f));
+                Expect($"even {sides}: the first corner stays", corners.Contains(Vector2.zero));
+                foreach (float degrees in new[] { 0f, 22.5f, 90f, 180f, 270f })
+                {
+                    float cos = Mathf.Cos(degrees * Mathf.Deg2Rad);
+                    float sin = Mathf.Sin(degrees * Mathf.Deg2Rad);
+                    List<Vector2> turned = corners.ConvertAll(corner => new Vector2((corner.x * cos) - (corner.y * sin), (corner.x * sin) + (corner.y * cos)));
+                    CheckEvenRoom($"even {sides}, turned {degrees}", turned);
+                }
+
+                List<WallSegment> outline = Enumerable.Range(0, 4).Select(i => new WallSegment(corners[i], corners[(i + 1) % 4], 0.5f)).ToList();
+                DrawCourse(outputFolder, "even_room_" + sides, outline, WallCoursePlanner.Plan(corners, new CourseSettings { PieceLength = 2f, CornerThickness = 1f }), 1f);
+            }
+        }
+
+        private static void CheckEvenRoom(string name, List<Vector2> corners)
+        {
+            List<CoursePiece> RowFrom(int start, bool isSwapped) => WallCoursePlanner.Plan(
+                corners.Skip(start).Concat(corners.Take(start)).ToList(),
+                new CourseSettings { PieceLength = 2f, CornerThickness = 1f, IsCornerSwapped = isSwapped });
+            List<CoursePiece> row = RowFrom(0, false);
+            List<CoursePiece> next = RowFrom(0, true);
+            float outline = Enumerable.Range(0, corners.Count).Sum(i => Vector2.Distance(corners[i], corners[(i + 1) % corners.Count]));
+            foreach (List<CoursePiece> planned in new[] { row, next })
+            {
+                Expect($"{name}: whole stones only", planned.All(piece => Mathf.Abs(piece.Length - 2f) < 0.01f));
+                Expect($"{name}: closed without overlap", Mathf.Abs(planned.Sum(piece => piece.Length) - outline) < 0.05f && !CourseOverlaps(planned, 1f));
+            }
+
+            bool IsSamePlace(CoursePiece first, CoursePiece second) => Vector2.Distance(first.Centre, second.Centre) < 0.1f;
+            Expect($"{name}: the next row has other joints", !next.Any(piece => row.Any(below => IsSamePlace(piece, below))));
+            Expect($"{name}: the same row from every corner", Enumerable.Range(1, 3)
+                .All(start => RowFrom(start, false).All(piece => row.Any(other => IsSamePlace(piece, other)))));
         }
 
         private static void CheckThickCorners()

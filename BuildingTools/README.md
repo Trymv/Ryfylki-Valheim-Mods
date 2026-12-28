@@ -42,13 +42,15 @@ hidden meanwhile, so it does not cover the preview ("Always show the ghost piece
 - **Remove** takes away the whole floor, roof or wall row you look at, and gives the materials back.
 - **Draw square** and **Draw circle**: click to put down the first corner or the middle, which then stays. Scroll to change the
   size, and click to build. A square grows on the side you look at, so look around to change the other sides. Shift + scroll is
-  faster. Before you click, scroll turns it, Shift + scroll moves it up and down, and **Q** and **E** choose a corner (or the middle of a circle) that snaps to what is
+  faster. With thick walls such as stone, **Ctrl + scroll** makes the inside even or odd in each direction. Let go of Left Alt first. Before you click, scroll turns it, Shift + scroll moves it up and down, and **Q** and **E** choose a corner (or the middle of a circle) that snaps to what is
   built already. **M** picks up the whole room with the size it has, so you can put it down somewhere else in
   the same way as a copy selection. You stay in draw mode when you let go of Left Alt, until you press Esc or choose another tool.
 - **Chimney**: click on the floor or on a fire to put it down, scroll to move the side you look at, and click to build. It gets a
   hole through every floor and roof above it, and ends a bit above the roof. Shift + scroll changes the opening for the fire, on
   the side where you stood. A small roof on top keeps the rain out, and the smoke leaves through the holes below it. It is made
-  of the same material as the roof of the house if you know a piece that fits. The height is in the settings.
+  of the same material as the roof of the house if you know a piece that fits. The height is in the settings. Before the first click,
+  **Q** and **E** choose a corner or the middle that snaps to what is built already. **M** picks it up with the
+  size it has, so you can put it down somewhere else. If the fire is no longer inside, it stands on the ground like any other chimney.
 - **Doors and windows** go into the wall you look at. What is left of the old walls is built again around them. Scroll moves the
   door, Shift + scroll turns it around. The door is shown in the wall before you click. A door right next to another one is
   turned the opposite way, so that they open as a double door.

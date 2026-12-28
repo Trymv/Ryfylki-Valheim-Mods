@@ -27,7 +27,11 @@ namespace RyfylkiBuildingTools.InGame
             "wood_roof", "darkwood_roof", "wood_roof_45", "darkwood_roof_45", "piece_grausten_roof_45"
         };
 
+        private readonly MoveGrip _grip = new MoveGrip();
+        private readonly SnapChoice _snapChoice = new SnapChoice();
         private Placement _placement;
+        private bool _isMoving;
+        private float? _turnWhenPickedUp;
         private float _fireOpening = -1f;
         private float? _shownFireOpening;
         private Piece _cap;
@@ -36,13 +40,30 @@ namespace RyfylkiBuildingTools.InGame
         private float _nextCheckTime;
         private int _fallingCount;
 
-        public bool HasStarted => _placement != null;
+        /// <summary>True while its size can be changed, so not while it is moved.</summary>
+        public bool HasStarted => _placement != null && !_isMoving;
 
         public void Reset()
         {
             _placement = null;
             _capChosenFor = null;
+            _isMoving = false;
         }
+
+        /// <summary>Picks up the chimney with the size it has. It stays where it is until the player looks somewhere else.</summary>
+        public void StartMoving()
+        {
+            _grip.PickUp(_placement.Centre, _placement.Rotation, _placement.Middle());
+            _turnWhenPickedUp = null;
+            _isMoving = true;
+
+            // A chosen snap point would pull the chimney to the aim at once.
+            _snapChoice.Reset();
+        }
+
+        public void ForgetSnapPoint() => _snapChoice.Reset();
+
+        public bool ReadSnapKeys() => !HasStarted && _snapChoice.ReadKeys(Placement.HoldPointCount);
 
         public void ChangeSize(int steps) => _placement?.Size.MoveSide(_placement.LookInside(), steps);
 
@@ -58,6 +79,11 @@ namespace RyfylkiBuildingTools.InGame
             if (!ChimneyWalls.CanCut(wall))
             {
                 return BuildPlan.Refused("This wall piece cannot be cut for a chimney. Choose another wall.");
+            }
+
+            if (_isMoving)
+            {
+                return PlanMove(request);
             }
 
             if (_placement != null)
@@ -82,33 +108,97 @@ namespace RyfylkiBuildingTools.InGame
             BuildPlan start = PlanAt(request, placement, null, false);
             return start.Problem != null
                 ? start
-                : BuildPlan.Step(placement.IsAroundFire ? "Click to start around this fire" : "Click to start here (scroll to turn)", () => _placement = placement, start.Faces);
+                : BuildPlan.Step(placement.IsAroundFire ? "Click to start around this fire" : $"Click to start here (scroll to turn)\n{DescribeSnapping(placement)}",
+                    () => _placement = placement, WithMarker(start.Faces, placement));
+        }
+
+        /// <summary>Whether it is too weak is only checked when it stands again, because that takes too long for every step.</summary>
+        private BuildPlan PlanMove(FillRequest request)
+        {
+            // It can have the direction of a fire, so it turns from there and not to the direction of the held piece.
+            _turnWhenPickedUp = _turnWhenPickedUp ?? request.TurnDegrees;
+            Quaternion rotation = _placement.Rotation * Quaternion.Euler(0f, request.TurnDegrees - _turnWhenPickedUp.Value, 0f);
+            Placement moved = FindMovedPlacement(request.Player, rotation);
+            if (moved == null)
+            {
+                return BuildPlan.Refused("Look at something built to snap to, or at the ground.");
+            }
+
+            BuildPlan plan = PlanAt(request, moved, _cap, false);
+            return plan.Problem != null
+                ? plan
+                : BuildPlan.Step($"Click to put it down here{(moved.IsAroundFire ? ", around the fire" : string.Empty)}\nScroll: turn\n{DescribeSnapping(moved)}",
+                    () => PutDown(moved), WithMarker(plan.Faces, moved));
+        }
+
+        /// <summary>With a chosen snap point it goes to the aim. Otherwise it moves as much as the aim does. Null without an aim.</summary>
+        private Placement FindMovedPlacement(Player player, Quaternion rotation)
+        {
+            if (_snapChoice.Index.HasValue)
+            {
+                Vector3? aim = Aim.FindPoint()?.point;
+                return aim.HasValue ? HeldAt(aim.Value, _placement, rotation, player) : null;
+            }
+
+            Vector3 centre = _grip.Follow(rotation, _placement.Middle());
+            return _placement.MovedTo(BuildingToolsPlugin.Instance.Grid.Snapped(player, centre), rotation, _placement.IsSnapped);
+        }
+
+        private void PutDown(Placement placement)
+        {
+            _placement = placement;
+            _isMoving = false;
+
+            // Another roof above can make it higher, and then the small roof on top must be chosen again.
+            _capChosenFor = null;
         }
 
         private static bool IsFire(Piece piece) => piece != null && piece.GetComponentInChildren<Fireplace>() != null;
 
-        private static Placement CreatePlacement(FillRequest request, Vector3 aim, Piece target)
+        private Placement CreatePlacement(FillRequest request, Vector3 aim, Piece target)
         {
             bool isFire = IsFire(target);
             float corner = WallRowLayout.SettingsFor(request.HeldShape.Wall, 0f, 0).CornerThickness;
             int smallest = corner > 0f ? 3 : 2;
             Vector2Int size = new Vector2Int(smallest, smallest);
-            Vector3 centre = aim;
             Quaternion rotation = Quaternion.Euler(0f, request.TurnDegrees, 0f);
             if (isFire)
             {
                 Piece prefab = PieceShapeCatalog.PrefabOf(target.gameObject);
                 Vector3 space = PieceShapeCatalog.BoundsOf(prefab == null ? target : prefab).size + (Vector3.one * (corner + SpaceAroundFire));
                 size = Vector2Int.Max(size, new Vector2Int(Mathf.CeilToInt(space.x), Mathf.CeilToInt(space.z)));
-                centre = target.transform.position;
                 rotation = Quaternion.Euler(0f, target.transform.eulerAngles.y, 0f);
-            }
-            else
-            {
-                centre = BuildingToolsPlugin.Instance.Grid.Snapped(request.Player, aim);
+                return new Placement(target.transform.position, rotation, size, request.Player.transform.position, true);
             }
 
-            return new Placement(centre, rotation, size, request.Player.transform.position, isFire);
+            return HeldAt(aim, new Placement(aim, rotation, size, request.Player.transform.position, false), rotation, request.Player);
+        }
+
+        /// <summary>Puts the chosen corner where the player looks, or on what is built close to it.</summary>
+        private Placement HeldAt(Vector3 aim, Placement placement, Quaternion rotation, Player player)
+        {
+            Vector3? snapPoint = _snapChoice.Index.HasValue ? SnapChoice.ClosestTo(aim) : null;
+            Vector3 point = snapPoint ?? BuildingToolsPlugin.Instance.Grid.Snapped(player, aim);
+            Vector3 held = _snapChoice.Index.HasValue ? placement.HoldPoint(_snapChoice.Index.Value) : Vector3.zero;
+            return placement.MovedTo(point - (rotation * held), rotation, snapPoint.HasValue);
+        }
+
+        private string DescribeSnapping(Placement placement)
+        {
+            if (!_snapChoice.Index.HasValue)
+            {
+                return "Snapping off (Q / E: choose a snap point)";
+            }
+
+            string pointName = _snapChoice.Index.Value == Placement.MiddleHoldPoint ? "the middle" : $"corner {_snapChoice.Index.Value + 1} of {Placement.MiddleHoldPoint}";
+            return $"Snapping with {pointName}{(placement.IsSnapped ? ", snapped" : ", look at a corner of something built")}";
+        }
+
+        private IReadOnlyList<PreviewFace> WithMarker(IReadOnlyList<PreviewFace> faces, Placement placement)
+        {
+            return _snapChoice.Index.HasValue && !placement.IsAroundFire
+                ? faces.Concat(PreviewFaces.ForMarker(placement.Centre + (placement.Rotation * placement.HoldPoint(_snapChoice.Index.Value)))).ToList()
+                : faces;
         }
 
         /// <summary>
@@ -145,9 +235,9 @@ namespace RyfylkiBuildingTools.InGame
         {
             WallShape wall = request.HeldShape.Wall;
             List<Vector2> boundary = placement.Boundary();
-            FloorFrame frame = new FloorFrame(placement.Centre, Quaternion.identity);
+            FloorFrame frame = new FloorFrame(placement.Bottom, Quaternion.identity);
             // On a slope the fire must stay in front of its opening, so the walls go into the ground there.
-            frame = placement.IsAroundFire ? frame : frame.AtHeight(RoomDrawer.HighestGround(boundary, frame));
+            frame = placement.IsAroundFire || placement.IsSnapped ? frame : frame.AtHeight(RoomDrawer.HighestGround(boundary, frame));
             float bottom = frame.Origin.y;
             BuildingSite site = new BuildingSite(frame.Origin);
             float corner = WallRowLayout.SettingsFor(wall, bottom, 0).CornerThickness;
@@ -189,7 +279,8 @@ namespace RyfylkiBuildingTools.InGame
 
             BuildPlan plan = BuildPlan.WithOpenings(opening.CutPieces, newPieces.Concat(opening.Rests).ToList(), faces)
                 .WithNote($"Chimney {placement.Size.Size.x} x {placement.Size.Size.y} m, {height:0.#} m high, opening for the fire {shape.FireOpeningHeight:0.#} m\n"
-                    + "Scroll: move the side you look at, Shift + scroll: opening for the fire");
+                    + "Scroll: move the side you look at, Shift + scroll: opening for the fire, "
+                    + $"{MoveKey.Key}: move everything");
             plan.PossibleCaps = caps;
             return isChecked ? WithWarnings(plan, request, newPieces, opening, cap) : plan;
         }
@@ -313,41 +404,94 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>Where the chimney stands. The sides can be moved after that.</summary>
         private sealed class Placement
         {
-            private readonly Quaternion _rotation;
+            public const int HoldPointCount = 5;
+
+            /// <summary>The ones before it are the corners.</summary>
+            public const int MiddleHoldPoint = 4;
+
             private readonly Vector2 _start;
+            private readonly Vector3? _fire;
 
             public Placement(Vector3 centre, Quaternion rotation, Vector2Int size, Vector3 player, bool isAroundFire)
             {
                 Centre = centre;
-                IsAroundFire = isAroundFire;
+                Rotation = rotation;
                 Size = DrawnRectangle.OfSize(size);
-                _rotation = rotation;
+                _fire = isAroundFire ? centre : (Vector3?)null;
                 _start = (Vector2)size * -0.5f;
                 FireSide = SideTowards(Quaternion.Inverse(rotation) * (player - centre), size);
             }
 
+            private Placement(Placement original, Vector3 centre, Quaternion rotation, bool isSnapped)
+            {
+                IsSnapped = isSnapped;
+                Centre = centre;
+                Rotation = rotation;
+                Size = original.Size;
+                FireSide = original.FireSide;
+                _fire = original._fire;
+                _start = original._start;
+            }
+
+            /// <summary>The middle of the chimney when it was started. It can be anywhere when only one side was moved.</summary>
             public Vector3 Centre { get; }
 
-            public bool IsAroundFire { get; }
+            public Quaternion Rotation { get; }
+
+            /// <summary>Then it keeps the height of what it snapped to, also where the ground is higher.</summary>
+            public bool IsSnapped { get; }
+
+            /// <summary>A chimney that is moved away from its fire stands on the ground like any other.</summary>
+            public bool IsAroundFire => _fire.HasValue
+                && PolygonMath.Contains(Boundary(), PieceShapeSource.SeenFromAbove(_fire.Value - Centre));
+
+            /// <summary>The centre at the height where the walls start.</summary>
+            public Vector3 Bottom => new Vector3(Centre.x, IsAroundFire && !IsSnapped ? _fire.Value.y : Centre.y, Centre.z);
 
             public DrawnRectangle Size { get; }
 
             /// <summary>The number of the side that faced the player at the start. It gets the opening for the fire.</summary>
             public int FireSide { get; }
 
+            public Placement MovedTo(Vector3 centre, Quaternion rotation, bool isSnapped) => new Placement(this, centre, rotation, isSnapped);
+
+            /// <summary>A corner or the middle, seen from the centre before it is turned.</summary>
+            public Vector3 HoldPoint(int number)
+            {
+                if (number == MiddleHoldPoint)
+                {
+                    return Middle();
+                }
+
+                Vector2 corner = CornersBeforeTurning()[number];
+                return new Vector3(corner.x, 0f, corner.y);
+            }
+
+            /// <summary>The middle of the size it has now, seen from the centre before it is turned.</summary>
+            public Vector3 Middle()
+            {
+                Vector2 middle = _start + ((Vector2)(Size.From + Size.To) * 0.5f);
+                return new Vector3(middle.x, 0f, middle.y);
+            }
+
             /// <summary>Counter-clockwise corners around the centre, turned like the world.</summary>
             public List<Vector2> Boundary()
             {
+                return CornersBeforeTurning()
+                    .Select(corner => PieceShapeSource.SeenFromAbove(Rotation * new Vector3(corner.x, 0f, corner.y)))
+                    .ToList();
+            }
+
+            private Vector2[] CornersBeforeTurning()
+            {
                 Vector2 from = _start + Size.From;
                 Vector2 to = _start + Size.To;
-                return new[] { from, new Vector2(to.x, from.y), to, new Vector2(from.x, to.y) }
-                    .Select(corner => PieceShapeSource.SeenFromAbove(_rotation * new Vector3(corner.x, 0f, corner.y)))
-                    .ToList();
+                return new[] { from, new Vector2(to.x, from.y), to, new Vector2(from.x, to.y) };
             }
 
             public Vector2 LookInside()
             {
-                return PieceShapeSource.SeenFromAbove(Quaternion.Inverse(_rotation) * GameCamera.instance.transform.forward);
+                return PieceShapeSource.SeenFromAbove(Quaternion.Inverse(Rotation) * GameCamera.instance.transform.forward);
             }
 
             private static int SideTowards(Vector3 direction, Vector2Int size)

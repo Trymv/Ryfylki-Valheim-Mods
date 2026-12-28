@@ -15,7 +15,7 @@ namespace RyfylkiBuildingTools
     {
         public const string PluginId = "trym.valheim.ryfylki.buildingtools";
         public const string PluginName = "Ryfylki - Building Tools";
-        public const string PluginVersion = "0.9.15";
+        public const string PluginVersion = "0.9.17";
 
         private const string KeySection = "1. Keys";
         private const string FeatureSection = "2. Features";
@@ -203,7 +203,7 @@ namespace RyfylkiBuildingTools
             RotationKey = Config.Bind(KeySection, "Precise rotation", KeyCode.H, "With the hammer in hand: starts and stops turning the held piece in small steps, around all axes.");
             GridKey = Config.Bind(KeySection, "World grid", KeyCode.G, "Together with the build key, with the hammer or hoe in hand: shows and hides the grid. With Shift as well, while the grid is on: chooses which points of it pieces snap to, or none.");
             CornerKey = Config.Bind(KeySection, "Show only the corner", KeyCode.N, "While pasting with the hammer: shows only the corner that snaps, or the whole copy again.");
-            MoveBoxKey = Config.Bind(KeySection, "Move selection or room", KeyCode.M, "While changing the size of a copy selection or a drawn room: picks it up with the size it has, so it can be put down somewhere else.");
+            MoveBoxKey = Config.Bind(KeySection, "Move selection or room", KeyCode.M, "While changing the size of a copy selection, a drawn room or a chimney: picks it up with the size it has, so it can be put down somewhere else.");
             RemoveSpawnKey = Config.Bind(KeySection, "Remove spawn", KeyCode.Delete, "Hold it and press use: picks something up so that it never grows back. With Shift as well: everything close by.");
         }
 

@@ -13,6 +13,7 @@ namespace RyfylkiBuildingTools.InGame
     {
         private const float GroundStep = 0.5f;
         private const int FewestCircleWalls = 6;
+        private const int EvenSidesChoices = 4;
 
         /// <summary>The first square, seen from the corner that snaps.</summary>
         private static readonly Vector2[] SquareFromCorner =
@@ -25,6 +26,8 @@ namespace RyfylkiBuildingTools.InGame
         private Vector3? _firstPoint;
         private Vector2? _firstLook;
         private float _wallLength;
+        private Vector2 _extraLength;
+        private EvenSides _evenSides;
         private float _height;
         private bool _isSnapped;
         private Quaternion _rotation;
@@ -62,6 +65,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             WallShape wall = request.HeldShape.Wall;
             _wallLength = wall.Length;
+            _extraLength = CanBeEven(wall) ? DrawnRectangle.ExtraFor(_evenSides, wall.Thickness) : Vector2.zero;
             if (_firstPoint.HasValue)
             {
                 return PlanAt(wall, isCircle, new FloorFrame(_firstPoint.Value, _rotation), _rectangle, adjustment);
@@ -94,7 +98,8 @@ namespace RyfylkiBuildingTools.InGame
                 ? start.Faces.Concat(PreviewFaces.ForMarker(point + (Vector3.up * _height))).ToList()
                 : start.Faces.ToList();
             return BuildPlan.Step($"Click to {(_isMoving ? "put it down" : "start")} here\n"
-                + $"Scroll: turn, Shift + scroll: up and down ({_height:+0.##;-0.##;0} m)\n{DescribeSnapping(isCircle)}",
+                + $"Scroll: turn, Shift + scroll: up and down ({_height:+0.##;-0.##;0} m)\n{DescribeSnapping(isCircle)}"
+                + (isCircle ? string.Empty : DescribeInside(request.HeldShape.Wall, first)),
                 () => Start(point, rotation, first), faces);
         }
 
@@ -111,7 +116,14 @@ namespace RyfylkiBuildingTools.InGame
 
         private Vector3 MiddleOfRoom(bool isCircle)
         {
-            return isCircle ? Vector3.zero : new Vector3(_rectangle.From.x + _rectangle.To.x, 0f, _rectangle.From.y + _rectangle.To.y) * (_wallLength * 0.5f);
+            if (isCircle)
+            {
+                return Vector3.zero;
+            }
+
+            List<Vector2> corners = _rectangle.Corners(_wallLength, _extraLength);
+            Vector2 middle = (corners[0] + corners[2]) * 0.5f;
+            return new Vector3(middle.x, 0f, middle.y);
         }
 
         private string DescribeSnapping(bool isCircle)
@@ -124,6 +136,16 @@ namespace RyfylkiBuildingTools.InGame
             string pointName = isCircle ? "the middle" : $"corner {_snapChoice.Index.Value + 1} of {SquareFromCorner.Length}";
             return $"Snapping with {pointName}{(_isSnapped ? ", snapped" : ", look at a corner of something built")}";
         }
+
+        /// <summary>Thin walls, and walls as thick as they are long, already give every size by scrolling.</summary>
+        public static bool CanBeEven(WallShape wall)
+        {
+            const float SmallestDifference = 0.1f;
+            float thickness = WallRowLayout.SettingsFor(wall, 0f, 0).CornerThickness;
+            return Mathf.Repeat(thickness + SmallestDifference, wall.Length) > SmallestDifference * 2f;
+        }
+
+        public void ChangeEvenSides(int steps) => _evenSides = (EvenSides)(int)Mathf.Repeat((int)_evenSides + steps, EvenSidesChoices);
 
         public void ChangeHeight(int steps) => _height += steps * CopyClipboard.MetresPerStep;
 
@@ -161,11 +183,22 @@ namespace RyfylkiBuildingTools.InGame
 
         private BuildPlan PlanRectangle(WallShape wall, FloorFrame frame, DrawnRectangle rectangle, Adjustment adjustment)
         {
-            Vector2 from = (Vector2)rectangle.From * wall.Length;
-            Vector2 to = (Vector2)rectangle.To * wall.Length;
-            List<Vector2> corners = new List<Vector2> { from, new Vector2(to.x, from.y), to, new Vector2(from.x, to.y) };
+            List<Vector2> corners = rectangle.Corners(wall.Length, _extraLength);
+            Vector2 size = corners[2] - corners[0];
             return PlanWalls(wall, frame, corners, adjustment,
-                $"{to.x - from.x:0.#} x {to.y - from.y:0.#} m\nScroll: move the side you look at, Shift + scroll: faster, {MoveKey.Key}: move everything");
+                $"{size.x:0.#} x {size.y:0.#} m\nScroll: move the side you look at, Shift + scroll: faster, {MoveKey.Key}: move everything"
+                + DescribeInside(wall, rectangle));
+        }
+
+        private string DescribeInside(WallShape wall, DrawnRectangle rectangle)
+        {
+            if (!CanBeEven(wall))
+            {
+                return string.Empty;
+            }
+
+            Vector2 inside = ((Vector2)rectangle.Size * wall.Length) + _extraLength - (Vector2.one * wall.Thickness);
+            return $"\nInside: {inside.x:0.#} x {inside.y:0.#} m (Ctrl + scroll: even or odd)";
         }
 
         private BuildPlan PlanCircle(WallShape wall, FloorFrame frame, Adjustment adjustment)
@@ -180,8 +213,11 @@ namespace RyfylkiBuildingTools.InGame
                 $"{radius * 2f:0.#} m across, {count} walls\nScroll: larger or smaller, Shift + scroll: faster, {MoveKey.Key}: move everything");
         }
 
-        private BuildPlan PlanWalls(WallShape wall, FloorFrame frame, List<Vector2> boundary, Adjustment adjustment, string sizeText)
+        private BuildPlan PlanWalls(WallShape wall, FloorFrame turnedFrame, List<Vector2> turnedBoundary, Adjustment adjustment, string sizeText)
         {
+            // Rows that are built on top later are planned along the world, and must get the same corners as this one.
+            FloorFrame frame = new FloorFrame(turnedFrame.Origin, Quaternion.identity);
+            List<Vector2> boundary = turnedBoundary.ConvertAll(corner => TurnedBy(turnedFrame.Rotation, corner));
             FloorFrame roomFrame = frame.AtHeight((_isSnapped ? frame.Origin.y : HighestGround(boundary, frame)) + adjustment.Height + _height);
             BuildingSite site = new BuildingSite(roomFrame.ToWorld(boundary[0]));
             List<CoursePiece> walls = WallCoursePlanner
@@ -201,6 +237,12 @@ namespace RyfylkiBuildingTools.InGame
             return pieces.Count > BuildingToolsPlugin.Instance.MaximumPieceCount.Value
                 ? BuildPlan.Refused(BuildPlan.TooLargeMessage(), faces)
                 : BuildPlan.Ready(pieces, faces, sizeText + foundationNote);
+        }
+
+        private static Vector2 TurnedBy(Quaternion rotation, Vector2 corner)
+        {
+            Vector3 turned = rotation * new Vector3(corner.x, 0f, corner.y);
+            return new Vector2(turned.x, turned.z);
         }
 
         /// <summary>The walls are level, so they start at the highest ground along the outline.</summary>

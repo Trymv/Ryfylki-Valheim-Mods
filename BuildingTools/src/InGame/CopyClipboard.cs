@@ -142,6 +142,12 @@ namespace RyfylkiBuildingTools.InGame
             return _faces;
         }
 
+        /// <summary>Doors have a moving part too, but they stay where they were built.</summary>
+        private static bool CanMoveAround(Piece piece)
+        {
+            return piece.GetComponentInChildren<Rigidbody>() != null && piece.GetComponentInChildren<Door>() == null;
+        }
+
         /// <summary>Leaves out carts, ships, plants and dug ground, and pieces the player cannot build yet.</summary>
         public static bool CanCopy(Player player, Piece piece)
         {
@@ -149,7 +155,7 @@ namespace RyfylkiBuildingTools.InGame
             return prefab != null
                 && piece.m_canBeRemoved
                 && piece.GetComponent<WearNTear>() != null
-                && piece.GetComponentInChildren<Rigidbody>() == null
+                && !CanMoveAround(piece)
                 && piece.GetComponent<TerrainModifier>() == null
                 && (player.NoCostCheat() || player.HaveRequirements(prefab, Player.RequirementMode.IsKnown));
         }

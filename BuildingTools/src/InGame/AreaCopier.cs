@@ -171,9 +171,19 @@ namespace RyfylkiBuildingTools.InGame
             string leftOut = inside.Count > pieces.Count ? $" ({inside.Count - pieces.Count} more cannot be copied)" : string.Empty;
             return BuildPlan.Step($"Click to copy {pieces.Count} pieces{leftOut}", () =>
             {
+                LogCopy(pieces, inside);
                 Copy(pieces, frame.Origin.y);
                 onCopied();
             }, faces);
+        }
+
+        private static void LogCopy(List<Piece> pieces, List<Piece> inside)
+        {
+            if (BuildingToolsPlugin.Instance.IsLoggingDetails.Value)
+            {
+                string leftOut = string.Join(", ", inside.Except(pieces).Select(piece => Utils.GetPrefabName(piece.gameObject)).Distinct());
+                BuildingToolsPlugin.Log.LogInfo($"Copied {pieces.Count} of {inside.Count} pieces, left out: {(leftOut.Length > 0 ? leftOut : "none")}");
+            }
         }
 
         private FloorFrame FrameOf(Adjustment adjustment)

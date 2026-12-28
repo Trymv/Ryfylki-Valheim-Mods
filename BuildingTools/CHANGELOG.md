@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.17
+
+- Copying with the hammer, and **Copy a room**, left out doors and gates. A copied door is closed when it is pasted.
+- A **chimney** can snap to what is built already: **Q** and **E** choose one of its corners or its middle, before the first click and while moving it with M.
+
+## 0.9.16
+
+- **Draw square** with thick walls, such as stone: **Ctrl + scroll** makes the inside an even number of metres in one direction, the other, or both.
+  It was always odd before, so a door of 2 m could not stand in the middle. The text shows the size of the inside.
+- These rooms are built from whole stones, also in the rows on top and in the foundation. **New wall row** cut some stones there before.
+- **M** also moves a **chimney** that you have started. It keeps its size and the side with the opening for the fire, and scroll turns it.
+
 ## 0.9.15
 
 - New setting "Grid rotation": turns the world grid by 0 to 90 degrees, in steps of 0.5.

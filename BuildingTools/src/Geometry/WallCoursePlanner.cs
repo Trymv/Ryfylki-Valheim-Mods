@@ -81,12 +81,18 @@ namespace RyfylkiBuildingTools.Geometry
             List<int> sharpCorners = Enumerable.Range(0, boundary.Count)
                 .Where(corner => Mathf.Abs(RoofOutline.TurnAt(boundary, corner)) > SharpCornerDegrees)
                 .ToList();
-            return sharpCorners.Count == 0
-                ? PlanRound(boundary, settings)
-                : sharpCorners
-                    .SelectMany((corner, i) => PlanStraightRun(
-                        PathBetween(boundary, corner, sharpCorners[(i + 1) % sharpCorners.Count]), settings))
-                    .ToList();
+            if (sharpCorners.Count == 0)
+            {
+                return PlanRound(boundary, settings);
+            }
+
+            List<WallPath> runs = sharpCorners
+                .Select((corner, i) => PathBetween(boundary, corner, sharpCorners[(i + 1) % sharpCorners.Count]))
+                .ToList();
+            bool[] isCornerOfNextRun = CornerSharing.Choose(runs, settings);
+            return runs
+                .SelectMany((run, i) => PlanStraightRun(run, settings, isCornerOfNextRun[i], !isCornerOfNextRun[(i + 1) % runs.Count]))
+                .ToList();
         }
 
         /// <summary>A row on one straight wall with two loose ends.</summary>
@@ -131,11 +137,11 @@ namespace RyfylkiBuildingTools.Geometry
             return new WallPath(points);
         }
 
-        private static List<CoursePiece> PlanStraightRun(WallPath path, CourseSettings settings)
+        private static List<CoursePiece> PlanStraightRun(WallPath path, CourseSettings settings, bool hasFirstCorner, bool hasLastCorner)
         {
-            float cornerOffset = settings.CornerThickness * (settings.IsCornerSwapped ? -0.5f : 0.5f);
-            float from = cornerOffset;
-            float to = path.Length + cornerOffset;
+            float halfCorner = settings.CornerThickness * 0.5f;
+            float from = hasFirstCorner ? -halfCorner : halfCorner;
+            float to = path.Length + (hasLastCorner ? halfCorner : -halfCorner);
 
             // Thick walls already get new joints in every row, because the corners swap.
             float firstJoint = settings.CornerThickness > 0f ? from : FindBestJoint(path, settings.PieceLength);
