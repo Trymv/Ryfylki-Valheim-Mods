@@ -1004,10 +1004,39 @@ namespace RyfylkiBuildingTools.Tests
         private static void CheckGridSnapping()
         {
             // The ends of a wall of 2 m.
-            Vector2 wall = GridSnapping.OffsetToGrid(new[] { new Vector2(-3.3f, 4.2f), new Vector2(-1.3f, 4.2f) }, 2f);
+            GridSnapping straight = new GridSnapping(2f, 0f);
+            Vector2 wall = straight.OffsetToGrid(new[] { new Vector2(-3.3f, 4.2f), new Vector2(-1.3f, 4.2f) }, GridPoints.Crossings);
             Expect("wall ends move onto the grid", (wall - new Vector2(-0.7f, -0.2f)).magnitude < 0.001f);
-            Vector2 half = GridSnapping.OffsetToGrid(new[] { new Vector2(0.9f, 0f), new Vector2(1.9f, 0f) }, 2f);
+            Vector2 half = straight.OffsetToGrid(new[] { new Vector2(0.9f, 0f), new Vector2(1.9f, 0f) }, GridPoints.Crossings);
             Expect("the closest end of a short wall is used", (half - new Vector2(0.1f, 0f)).magnitude < 0.001f);
+
+            Vector2[] point = { new Vector2(4.8f, 6.3f) };
+            ExpectClose("middle of a line", point[0] + straight.OffsetToGrid(point, GridPoints.LineMiddles), new Vector2(5f, 6f));
+            ExpectClose("middle of a square", point[0] + straight.OffsetToGrid(point, GridPoints.SquareMiddles), new Vector2(5f, 7f));
+            ExpectClose("no snap points", straight.OffsetToGrid(point, GridPoints.None), Vector2.zero);
+            CheckTurnedGrid();
+        }
+
+        private static void CheckTurnedGrid()
+        {
+            ExpectClose("a grid turns clockwise like pieces", new GridSnapping(2f, 90f).ToWorld(Vector2.up), Vector2.right);
+            ExpectClose("half a turn of a square", new GridSnapping(2f, 45f).ToWorld(new Vector2(0f, Mathf.Sqrt(2f))), Vector2.one);
+
+            // Far out in the world, where small errors in the angle count most.
+            Vector2 place = new Vector2(6123.4f, -7456.7f);
+            foreach (float degrees in new[] { 0f, 22.5f, 30.5f, 67.5f, 90f })
+            {
+                GridSnapping grid = new GridSnapping(2f, degrees);
+                ExpectClose($"there and back at {degrees} degrees", grid.ToWorld(grid.ToGrid(place)), place, 0.003f);
+                Vector2 snapped = grid.ToGrid(place + grid.OffsetToGrid(new[] { place }, GridPoints.SquareMiddles)) * 0.5f;
+                Vector2 share = snapped - Vector2Int.FloorToInt(snapped);
+                ExpectClose($"snaps to the middle of a square at {degrees} degrees", share, new Vector2(0.5f, 0.5f), 0.003f);
+            }
+        }
+
+        private static void ExpectClose(string name, Vector2 actual, Vector2 expected, float tolerance = 0.001f)
+        {
+            Expect($"{name}: {actual} is {expected}", (actual - expected).magnitude < tolerance);
         }
 
         private static void CheckDrawnRectangle()

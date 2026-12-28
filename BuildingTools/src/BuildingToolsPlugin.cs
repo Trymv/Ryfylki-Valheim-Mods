@@ -15,7 +15,7 @@ namespace RyfylkiBuildingTools
     {
         public const string PluginId = "trym.valheim.ryfylki.buildingtools";
         public const string PluginName = "Ryfylki - Building Tools";
-        public const string PluginVersion = "0.9.12";
+        public const string PluginVersion = "0.9.15";
 
         private const string KeySection = "1. Keys";
         private const string FeatureSection = "2. Features";
@@ -49,9 +49,13 @@ namespace RyfylkiBuildingTools
 
         public ConfigEntry<KeyCode> MoveBoxKey { get; private set; }
 
+        public ConfigEntry<KeyCode> RemoveSpawnKey { get; private set; }
+
         public ConfigEntry<bool> HasGrid { get; private set; }
 
         public ConfigEntry<int> GridSize { get; private set; }
+
+        public ConfigEntry<float> GridRotation { get; private set; }
 
         public ConfigEntry<bool> HasFloors { get; private set; }
 
@@ -197,9 +201,10 @@ namespace RyfylkiBuildingTools
             SimKey = Config.Bind(KeySection, "Build key", KeyCode.LeftAlt, "Hold this key to use the building tools.");
             UndoKey = Config.Bind(KeySection, "Undo", KeyCode.Z, "Together with the build key: undo. With Shift as well: redo.");
             RotationKey = Config.Bind(KeySection, "Precise rotation", KeyCode.H, "With the hammer in hand: starts and stops turning the held piece in small steps, around all axes.");
-            GridKey = Config.Bind(KeySection, "World grid", KeyCode.G, "Together with the build key, with the hammer or hoe in hand: shows and hides the grid. With Shift as well: pieces snap to it.");
+            GridKey = Config.Bind(KeySection, "World grid", KeyCode.G, "Together with the build key, with the hammer or hoe in hand: shows and hides the grid. With Shift as well, while the grid is on: chooses which points of it pieces snap to, or none.");
             CornerKey = Config.Bind(KeySection, "Show only the corner", KeyCode.N, "While pasting with the hammer: shows only the corner that snaps, or the whole copy again.");
             MoveBoxKey = Config.Bind(KeySection, "Move selection or room", KeyCode.M, "While changing the size of a copy selection or a drawn room: picks it up with the size it has, so it can be put down somewhere else.");
+            RemoveSpawnKey = Config.Bind(KeySection, "Remove spawn", KeyCode.Delete, "Hold it and press use: picks something up so that it never grows back. With Shift as well: everything close by.");
         }
 
         private void BindFeatures()
@@ -220,9 +225,9 @@ namespace RyfylkiBuildingTools
             HasDoors = BindFeature("Doors and windows", "With a door or window in hand: puts it in a wall.");
             HasRemover = BindFeature("Remove tool", "Removes a whole floor, roof or row of walls.");
             HasPreciseRotation = BindFeature("Precise rotation", "Turns, tilts, rolls, raises and lowers the held piece in small steps with the scroll wheel.");
-            HasGrid = BindFeature("World grid", "Build key + G shows lines on the ground, or level with the floor you look at. With Shift as well: pieces snap to it.", ServerSettings.OwnChoice);
+            HasGrid = BindFeature("World grid", "Build key + G shows lines on the ground, or level with the floor you look at. With Shift as well, while the grid is on: chooses which points of it pieces snap to, or none.", ServerSettings.OwnChoice);
             HasHoeTools = BindFeature("Hoe tools", "New choices for the hoe, and another size, shape and angle for everything the hoe and the cultivator do to the ground.");
-            HasPickupTools = BindFeature("Pick up tools", "Shift + use picks up everything close by. Build key + use picks something up so that it never grows back.");
+            HasPickupTools = BindFeature("Pick up tools", "Shift + use picks up everything close by. The remove spawn key (Delete) + use picks something up so that it never grows back.");
             HasUndo = BindFeature("Undo and redo", "Undoes the last builds and gives the materials back.");
         }
 
@@ -239,6 +244,11 @@ namespace RyfylkiBuildingTools
                 new ConfigDescription("Degrees per scroll step in precise rotation. Ctrl + Shift + scroll changes it while building.", new AcceptableValueRange<float>(0.5f, 90f), ServerSettings.OwnChoice));
             GridSize = Config.Bind(BuildingSection, "Grid size", 2,
                 new ConfigDescription("Metres between the lines of the world grid. Every fifth line is yellow.", new AcceptableValueRange<int>(1, 8), ServerSettings.OwnChoice));
+            GridRotation = Config.Bind(BuildingSection, "Grid rotation", 0f,
+                new ConfigDescription("Degrees that the world grid is turned, in steps of 0.5. Every scroll step of a piece is 22.5 degrees, so that is a good value for a house that is turned one step.",
+                    new AcceptableValueRange<float>(0f, 90f), ServerSettings.OwnChoice));
+            GridRotation.SettingChanged += (_, __) => RoundGridRotation();
+            RoundGridRotation();
             IsAlwaysShowingHeldPiece = Config.Bind(BuildingSection, "Always show the ghost piece", false,
                 new ConfigDescription("When this is off, the see-through piece that shows where you would build is hidden while you use a building tool, so it does not cover the preview.", null, ServerSettings.OwnChoice));
             IsIgnoringCollisions = Config.Bind(BuildingSection, "Disable collision checks", false,
@@ -262,6 +272,9 @@ namespace RyfylkiBuildingTools
             IsLoggingDetails = Config.Bind(BuildingSection, "Write details to the log", true,
                 new ConfigDescription("Writes the shapes of the pieces, and the result of every build, to the log.", null, ServerSettings.OwnChoice));
         }
+
+        /// <summary>The slider in the settings has a pixel for every half degree, but not for smaller steps.</summary>
+        private void RoundGridRotation() => GridRotation.Value = Mathf.Round(GridRotation.Value * 2f) * 0.5f;
 
         private void BindHoeAndPickupSettings()
         {

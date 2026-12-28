@@ -98,9 +98,13 @@ Press **H** with the hammer in hand to turn the piece in small steps around all 
 
 **Left Alt + G** with the hammer or hoe in hand shows and hides a grid. It always lies at the same places in the world, and follows
 the ground, or is level with the floor you look at. The lines are 2 m apart (1 to 8 m in the settings), and every fifth is yellow.
-**Left Alt + Shift + G** makes
-pieces snap to the grid, and turns that off again. The end or corner closest to a crossing is put exactly on it, also for the first
-click of a drawing. The height stays as the game has it. Hold Shift to place a piece freely.
+
+The setting "Grid rotation" turns the grid by 0 to 90 degrees. A piece turns 22.5 degrees per scroll step, so 22.5, 45 and 67.5 fit turned houses.
+
+**Left Alt + Shift + G** chooses which points of the grid pieces snap to, while the grid is on: off, where lines cross, the middle of the
+lines, or the middle of the squares. Blue marks show the points around you. The end or corner of the piece that is closest to such a point is
+put exactly on it, also for the first click of a drawing. The height stays as the game has it, and the piece is not turned with the grid.
+Hold Shift to place a piece freely.
 
 ## The hoe
 
@@ -121,8 +125,8 @@ The hoe and the cultivator share the shape and the list of what can be undone, s
 
 ## Picking things up
 
-- **Left Alt + E** picks something up and removes the place where it grows, so it never comes back.
-- **Shift + E** picks up everything within 4 m. **Left Alt + Shift + E** does both.
+- **Delete + E** picks something up and removes the place where it grows, so it never comes back.
+- **Shift + E** picks up everything within 4 m. **Delete + Shift + E** does both.
 - While a key is held, the text at the thing you look at tells what will happen.
 
 **F7** opens the settings: change the keys, turn features off, and set the limits.

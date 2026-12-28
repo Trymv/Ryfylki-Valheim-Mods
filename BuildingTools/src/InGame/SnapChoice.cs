@@ -75,6 +75,8 @@ namespace RyfylkiBuildingTools.InGame
                 .Select(name => AccessTools.Method(typeof(ZInput), name, new[] { typeof(string) }));
         }
 
+        // Jotunn reads the buttons again in its own patch and forgets what other mods decided, so this one must run after it.
+        [HarmonyPriority(Priority.Last)]
         private static void Postfix(string name, ref bool __result) => __result = __result && !SnapChoice.IsTakenFromGame(name)
             && BuildingToolsPlugin.Instance?.Hammer?.IsTakenFromGame(name) != true
             && BuildingToolsPlugin.Instance?.Filling?.IsTakenFromGame(name) != true;

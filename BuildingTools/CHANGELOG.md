@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.15
+
+- New setting "Grid rotation": turns the world grid by 0 to 90 degrees, in steps of 0.5.
+- **Left Alt + Shift + G** now goes through the points of the world grid that pieces snap to: off, where lines cross, the middle of the lines, and
+  the middle of the squares. Blue marks show them. It only works while the grid is on, and no longer turns the grid on.
+
+## 0.9.14
+
+- Together with the mod Jotunn, right-click opened the build menu instead of choosing a corner of a copy selection. For the same reason M could open
+  the map while moving a selection or a room, and Q and E could start running or open doors while choosing a corner to snap.
+
+## 0.9.13
+
+- Removing a place where something grows is now **Delete + E**, and **Delete + Shift + E** for everything close by. It was Left Alt + E, which stopped
+  working together with the tool menu of Ryfylki - Quality of Life+. The key can be changed with F7 ("Remove spawn").
+
 ## 0.9.12
 
 - Fill floor in a room that has some floor already: the new pieces get the height of that floor. They could end up higher, level with the edge of a wall.
