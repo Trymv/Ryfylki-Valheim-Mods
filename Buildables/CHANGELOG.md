@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Enter leaves a text field in the F7 window.
+
 ## 0.2.3
 
 - Removing connected scaffoldings also takes down the hanging platforms connected to them. You can also aim at a platform to start.

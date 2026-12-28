@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Both Enter keys leave the search field for chests. In the F7 window, Enter leaves a text field too.
+
 ## 0.9.0
 
 - New: E on an armour stand opens a window with the gear of the stand, your own gear and your inventory. Left-click puts an item from the

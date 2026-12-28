@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Enter leaves a text field in the F7 window.
+
 ## 0.9.12
 
 - Fill floor in a room that has some floor already: the new pieces get the height of that floor. They could end up higher, level with the edge of a wall.

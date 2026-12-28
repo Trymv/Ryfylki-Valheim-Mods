@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Items with the same name can be told apart. For example, Fallen Warriors and Shadow Persons carry their own black metal swords, with another look. In the item list these have an orange line, a picture of how they really look, and the monster in their name.
+- The page of an item tells which monsters carry it.
+- Enter leaves a text field, also in the F7 window.
+
 ## 0.1.10
 
 - Cheats turn on by themselves if they were on when you left the world. Remembered for each character and world. The setting "Remember that cheats are on" replaces "Start with cheats on".

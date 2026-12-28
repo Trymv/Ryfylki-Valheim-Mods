@@ -14,7 +14,7 @@ namespace RyfylkiCreative.InGame
             if (quality <= 1)
             {
                 List<GameObject> prefabs = ZNetScene.instance.m_prefabs.Where(prefab => prefab != null).ToList();
-                sources = sources.Concat(prefabs.SelectMany(prefab => FindStationSources(prefab, id))).Concat(FindDrops(prefabs, id));
+                sources = sources.Concat(prefabs.SelectMany(prefab => FindStationSources(prefab, id))).Concat(FindDrops(prefabs, id)).Concat(FindCarriers(id));
             }
 
             return sources.ToList();
@@ -73,6 +73,12 @@ namespace RyfylkiCreative.InGame
             }
 
             return sources;
+        }
+
+        private static IEnumerable<ItemSource> FindCarriers(string id)
+        {
+            List<string> names = ItemCarriers.FindAll()[id].Select(ItemCarriers.NameOf).Distinct().ToList();
+            return names.Count > 0 ? new[] { new ItemSource("Carried by " + string.Join(", ", names)) } : new ItemSource[0];
         }
 
         private static IEnumerable<ItemSource> FindDrops(IEnumerable<GameObject> prefabs, string id)
