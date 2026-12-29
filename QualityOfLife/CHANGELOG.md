@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Both Enter keys leave the search field for chests. In the F7 window, Enter leaves a text field too.
+- Servers check messages from players more strictly. Not tested on a server yet.
 
 ## 0.9.0
 

@@ -1,4 +1,5 @@
 using System.Linq;
+using Ryfylki.Shared;
 using UnityEngine;
 
 namespace RyfylkiCreative.InGame
@@ -10,11 +11,13 @@ namespace RyfylkiCreative.InGame
         private const string StateMessage = "RyfylkiCreative_State";
         private const float SecondsBetweenQuestions = 10f;
 
-        /// <summary>The game sends this number instead of the name.</summary>
-        public static readonly int StateMessageHash = StateMessage.GetStableHashCode();
-
         private WorldServer _server;
         private float _nextQuestionTime;
+
+        public WorldControl()
+        {
+            ServerMessages.Add(StateMessage);
+        }
 
         public WorldState State { get; private set; } = new WorldState();
 

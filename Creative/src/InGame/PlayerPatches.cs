@@ -140,14 +140,43 @@ namespace RyfylkiCreative.InGame
         }
     }
 
-    [HarmonyPatch(typeof(Skills), nameof(Skills.OnDeath))]
-    internal static class KeepSkillsPatch
+    /// <summary>The game only asks whether building is free before it builds, and still takes the materials that the player carries.</summary>
+    [HarmonyPatch(typeof(Player), nameof(Player.ConsumeResources))]
+    internal static class KeepMaterialsPatch
     {
-        private static bool Prefix(Skills __instance)
+        private static bool Prefix(Player __instance)
         {
             CreativePlugin plugin = CreativePlugin.Instance;
-            return !plugin.Cheats.Has(__instance.GetComponent<Player>(), plugin.Options.KeepsSkills);
+            return !plugin.Cheats.Has(__instance, plugin.Options.HasFreeBuilding);
         }
+    }
+
+    /// <summary>Tells <see cref="KeepSkillsPatch"/> that skills are lost because of a death, and not for another reason.</summary>
+    [HarmonyPatch(typeof(Player), nameof(Player.OnDeath))]
+    internal static class DyingPlayerPatch
+    {
+        internal static bool KeepsSkills { get; private set; }
+
+        private static void Prefix(Player __instance)
+        {
+            CreativePlugin plugin = CreativePlugin.Instance;
+            KeepsSkills = plugin.Cheats.Has(__instance, plugin.Options.KeepsSkills);
+        }
+
+        /// <summary>A finalizer also runs after an error.</summary>
+        private static void Finalizer() => KeepsSkills = false;
+    }
+
+    /// <summary>A death lowers all skills, or removes them in worlds with that rule.</summary>
+    [HarmonyPatch]
+    internal static class KeepSkillsPatch
+    {
+        private static IEnumerable<MethodBase> TargetMethods()
+        {
+            return new[] { nameof(Skills.LowerAllSkills), nameof(Skills.Clear) }.Select(method => AccessTools.Method(typeof(Skills), method));
+        }
+
+        private static bool Prefix() => !DyingPlayerPatch.KeepsSkills;
     }
 
     /// <summary>The network is ready for own messages at this point, both on servers and for players.</summary>

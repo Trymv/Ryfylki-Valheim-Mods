@@ -91,7 +91,7 @@ namespace RyfylkiCreative.InGame
                 CharacterDrop.Drop drop = drops == null || monster == null ? null : drops.m_drops.Find(found => found.m_prefab != null && found.m_prefab.name == id);
                 if (drop != null)
                 {
-                    monsters.Add($"{GameText.Translate(monster.m_name)} ({drop.m_chance * 100f:0.#} %)");
+                    monsters.Add($"{ItemCarriers.NameOf(prefab)} ({drop.m_chance * 100f:0.#} %)");
                 }
             }
 

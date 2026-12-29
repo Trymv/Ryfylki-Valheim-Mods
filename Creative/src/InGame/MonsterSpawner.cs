@@ -31,12 +31,12 @@ namespace RyfylkiCreative.InGame
             player.Message(MessageHud.MessageType.TopLeft, $"{monster.Name} x{count}{(wantedStars > 0 ? starText : string.Empty)}", 0, monster.Icon);
         }
 
-        /// <summary>Removes monsters and animals without drops. Tamed ones and players stay.</summary>
+        /// <summary>Removes monsters and animals without drops. Tamed ones, players and people on their side, such as settlers from another mod, stay.</summary>
         public static void RemoveNearby(Player player, float radius)
         {
             List<Character> monsters = Character.GetAllCharacters()
                 .Where(character => character != null && !character.IsPlayer() && !character.IsTamed())
-                .Where(character => character.GetFaction() != Character.Faction.TrainingDummy)
+                .Where(character => character.GetFaction() != Character.Faction.TrainingDummy && character.GetFaction() != Character.Faction.Players)
                 .Where(character => Vector3.Distance(character.transform.position, player.transform.position) <= radius)
                 .Where(character => GameAccess.SavedData(character) != null).ToList();
             foreach (Character monster in monsters)
