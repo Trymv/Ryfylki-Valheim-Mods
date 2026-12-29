@@ -71,8 +71,7 @@ namespace RyfylkiBuildingTools.InGame
                 return null;
             }
 
-            string problem = _runner.IsBuilding ? "Wait until everything is built" : PieceTransfer.FindProblem(player, _piece) ?? BuildRunner.FindPlaceProblem(place.position);
-            return problem ?? _runner.Move(player, _piece, place);
+            return _runner.IsBuilding ? "Wait until everything is built" : _runner.Move(player, _piece, place);
         }
     }
 }

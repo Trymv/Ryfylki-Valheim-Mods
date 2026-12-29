@@ -34,13 +34,54 @@ namespace RyfylkiBuildingTools.InGame
                 return "This cannot be moved";
             }
 
-            Container container = piece.GetComponentInChildren<Container>();
-            if (!piece.m_canBeRemoved || !piece.CanBeRemoved() || (container != null && container.IsInUse()))
+            if (!piece.m_canBeRemoved || !CanBePickedUp(player, piece) || IsOpen(piece.GetComponentInChildren<Container>(), view))
             {
                 return "$msg_cantremovenow";
             }
 
-            return BuildRunner.HasStation(player, piece) ? BuildRunner.FindPlaceProblem(piece.transform.position) : "$msg_missingstation";
+            if (IsBedOfSomebodyElse(piece.GetComponent<Bed>(), view, player))
+            {
+                return "Somebody else uses this bed, and would lose their spawn point";
+            }
+
+            return BuildRunner.HasStation(player, piece) ? FindPlaceProblem(piece, piece.transform.position) : "$msg_missingstation";
+        }
+
+        /// <summary>The reason why the piece cannot stand there, or null. A ward must not reach into the ward of somebody else.</summary>
+        public static string FindPlaceProblem(Piece piece, Vector3 position)
+        {
+            if (Location.IsInsideNoBuildLocation(position))
+            {
+                return "$msg_nobuildzone";
+            }
+
+            return HasAccess(piece, position) ? null : "$msg_privatezone";
+        }
+
+        public static bool HasAccess(Piece piece, Vector3 position)
+        {
+            PrivateArea ward = piece.GetComponent<PrivateArea>();
+            return PrivateArea.CheckAccess(position, ward == null ? 0f : ward.m_radius, false, ward != null);
+        }
+
+        /// <summary>The game never lets a private chest with content be removed. Moving it is fine for the one who built it.</summary>
+        private static bool CanBePickedUp(Player player, Piece piece)
+        {
+            Container container = piece.GetComponentInChildren<Container>();
+            bool isOwnPrivateChest = container != null && container.m_privacy == Container.PrivacySetting.Private && piece.GetCreator() == player.GetPlayerID();
+            return isOwnPrivateChest || piece.CanBeRemoved();
+        }
+
+        /// <summary>The chest itself only knows when it is open on this computer. For other players it is in the saved data.</summary>
+        private static bool IsOpen(Container container, ZNetView view)
+        {
+            return container != null && (container.IsInUse() || (!view.IsOwner() && view.GetZDO().GetInt(ZDOVars.s_inUse) == 1));
+        }
+
+        private static bool IsBedOfSomebodyElse(Bed bed, ZNetView view, Player player)
+        {
+            long owner = bed == null ? 0L : view.GetZDO().GetLong(ZDOVars.s_owner, 0L);
+            return owner != 0L && owner != player.GetPlayerID();
         }
 
         /// <summary>Returns the new id of the piece, or none when nothing was changed.</summary>
@@ -78,13 +119,30 @@ namespace RyfylkiBuildingTools.InGame
             ZDO copy = ZDOMan.instance.CreateNewZDO(place.position, original.GetPrefab());
             copy.Deserialize(savedData);
             copy.SetRotation(place.rotation);
+            TellServer(copy);
             return copy;
+        }
+
+        /// <summary>
+        /// Reading saved data into an object does not count as a change, so the server would never hear of the new
+        /// piece, only that the old one is gone. The game's own method for this is private.
+        /// </summary>
+        private static void TellServer(ZDO copy)
+        {
+            copy.DataRevision++;
+            if (!ZNet.instance.IsServer())
+            {
+                ZDOMan.instance.ClientChanged(copy.m_uid);
+            }
+
+            ZDOMan.instance.SetDirtySector(copy);
+            ZDOMan.instance.SetDirtyPortals();
         }
 
         private static void MoveSpawnPoint(Bed oldBed, Bed newBed)
         {
             PlayerProfile profile = Game.instance.GetPlayerProfile();
-            if (oldBed != null && newBed != null && profile.HaveCustomSpawnPoint() && oldBed.GetSpawnPoint() == profile.GetCustomSpawnPoint())
+            if (oldBed != null && newBed != null && profile.HaveCustomSpawnPoint() && oldBed.IsCurrent())
             {
                 profile.SetCustomSpawnPoint(newBed.GetSpawnPoint());
             }

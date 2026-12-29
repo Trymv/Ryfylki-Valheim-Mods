@@ -123,8 +123,7 @@ namespace RyfylkiBuildingTools.InGame
                 return Player.PlacementStatus.NoBuildZone;
             }
 
-            PrivateArea ward = ghost.GetComponent<PrivateArea>();
-            if (!PrivateArea.CheckAccess(position, ward == null ? 0f : ward.m_radius, false, ward != null))
+            if (!PieceTransfer.HasAccess(ghost.GetComponent<Piece>(), position))
             {
                 return Player.PlacementStatus.PrivateZone;
             }

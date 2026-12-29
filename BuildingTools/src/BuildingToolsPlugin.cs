@@ -15,7 +15,7 @@ namespace RyfylkiBuildingTools
     {
         public const string PluginId = "trym.valheim.ryfylki.buildingtools";
         public const string PluginName = "Ryfylki - Building Tools";
-        public const string PluginVersion = "0.9.21";
+        public const string PluginVersion = "0.9.22";
 
         private const string KeySection = "1. Keys";
         private const string FeatureSection = "2. Features";
@@ -29,6 +29,7 @@ namespace RyfylkiBuildingTools
         private const int CurrentSettingsVersion = 2;
         private const string InternalSection = "9. Internal";
         private const string SettingsVersionName = "Settings version";
+        private const string CopiedPiecesName = "Maximum copied pieces";
 
         private Harmony _harmony;
         private ServerSettings _serverSettings;
@@ -158,7 +159,8 @@ namespace RyfylkiBuildingTools
         private void Awake()
         {
             Instance = this;
-            bool hasOldSettings = File.Exists(Config.ConfigFilePath) && !File.ReadAllText(Config.ConfigFilePath).Contains(SettingsVersionName);
+            string oldSettings = File.Exists(Config.ConfigFilePath) ? File.ReadAllText(Config.ConfigFilePath) : string.Empty;
+            bool hasOldSettings = oldSettings.Length > 0 && !oldSettings.Contains(SettingsVersionName);
             BindKeys();
             BindFeatures();
             BindBuildingSettings();
@@ -171,8 +173,9 @@ namespace RyfylkiBuildingTools
 
             if (hasOldSettings || settingsVersion.Value < CurrentSettingsVersion)
             {
-                // The limit was half as high before.
-                MaximumCopiedPieceCount.Value = Mathf.Min(MaximumCopiedPieceCount.Value * 2, MostCopiedPieces);
+                // The limit was half as high before. Files from before there was a limit have just got the new one.
+                bool hasOldLimit = oldSettings.Contains(CopiedPiecesName);
+                MaximumCopiedPieceCount.Value = Mathf.Min(MaximumCopiedPieceCount.Value * (hasOldLimit ? 2 : 1), MostCopiedPieces);
                 settingsVersion.Value = CurrentSettingsVersion;
             }
 
@@ -279,7 +282,7 @@ namespace RyfylkiBuildingTools
                 new ConfigDescription("How many metres away you can be from something and still undo it.", new AcceptableValueRange<float>(10f, 60f)));
             MaximumPieceCount = Config.Bind(BuildingSection, "Maximum pieces", DefaultMaximumPieces,
                 new ConfigDescription("Largest number of pieces built at once.", new AcceptableValueRange<int>(10, 1000)));
-            MaximumCopiedPieceCount = Config.Bind(BuildingSection, "Maximum copied pieces", 800,
+            MaximumCopiedPieceCount = Config.Bind(BuildingSection, CopiedPiecesName, 800,
                 new ConfigDescription("Largest number of pieces in a copy.", new AcceptableValueRange<int>(10, MostCopiedPieces)));
             WallJoinDistance = Config.Bind(BuildingSection, "Wall gap", 0.3f,
                 new ConfigDescription("Largest gap in metres between two walls that still count as connected.", new AcceptableValueRange<float>(0.05f, 1f), ServerSettings.OwnChoice));

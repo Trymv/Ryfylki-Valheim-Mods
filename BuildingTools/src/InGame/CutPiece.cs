@@ -63,6 +63,17 @@ namespace RyfylkiBuildingTools.InGame
             return _createdPieceId;
         }
 
+        /// <summary>A few pieces have no health, so they are only noticed when the game writes down who built them.</summary>
+        public static void OnPieceWithoutHealthCreated(Piece piece)
+        {
+            ZDO savedData = _isWaitingForPiece ? piece.GetComponent<ZNetView>()?.GetZDO() : null;
+            if (savedData != null)
+            {
+                _isWaitingForPiece = false;
+                _createdPieceId = savedData.m_uid;
+            }
+        }
+
         public static void OnPieceCreated(GameObject pieceObject)
         {
             ZDO savedData = pieceObject.GetComponent<ZNetView>()?.GetZDO();

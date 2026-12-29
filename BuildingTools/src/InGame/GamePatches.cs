@@ -35,6 +35,24 @@ namespace RyfylkiBuildingTools.InGame
     }
 
     /// <summary>
+    /// After a tool has built, the game would take the materials for one piece. The tools pay for everything in one go
+    /// instead, because what a swap gives back can land on the ground when the inventory is full. Goes first, so mods that take
+    /// from chests see an empty list too.
+    /// </summary>
+    [HarmonyPatch(typeof(Player), nameof(Player.ConsumeResources))]
+    internal static class DoNotPayTwicePatch
+    {
+        [HarmonyPriority(Priority.First)]
+        private static void Prefix(Player __instance, ref Piece.Requirement[] requirements)
+        {
+            if (__instance == Player.m_localPlayer && BuildingToolsPlugin.Instance.Filling.HasJustPaid)
+            {
+                requirements = System.Array.Empty<Piece.Requirement>();
+            }
+        }
+    }
+
+    /// <summary>
     /// The game hides the ghost piece and refuses the click when a crop or a stone is in front of the ground, so the
     /// outline would flicker on a planted field.
     /// </summary>
@@ -100,7 +118,11 @@ namespace RyfylkiBuildingTools.InGame
     [HarmonyPatch(typeof(Piece), nameof(Piece.SetCreator))]
     internal static class FindNewPlantPatch
     {
-        private static void Postfix(Piece __instance) => PlantRecorder.OnPieceCreated(__instance);
+        private static void Postfix(Piece __instance)
+        {
+            PlantRecorder.OnPieceCreated(__instance);
+            CutPiece.OnPieceWithoutHealthCreated(__instance);
+        }
     }
 
     [HarmonyPatch(typeof(Player), "Interact")]

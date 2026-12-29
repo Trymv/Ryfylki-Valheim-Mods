@@ -43,6 +43,7 @@ namespace RyfylkiBuildingTools.InGame
         private bool _isDoorTurned;
         private int _drawingEndedFrame = -1;
         private int _scrollSteps;
+        private int _paidFrame = -1;
         private GameObject _hiddenPiece;
         private PlannedPiece _doorInWall;
 
@@ -62,6 +63,9 @@ namespace RyfylkiBuildingTools.InGame
             _preview.Dispose();
             _roofMenu.Dispose();
         }
+
+        /// <summary>True in the frame when a tool has built and paid for everything, so the game must not take materials as well.</summary>
+        public bool HasJustPaid => _paidFrame == Time.frameCount;
 
         /// <summary>True while a tool is in use that shows something else than the ghost piece.</summary>
         public bool IsActive => _isActive;
@@ -309,7 +313,7 @@ namespace RyfylkiBuildingTools.InGame
                 && (isToolKeyHeld || _tools.IsDrawing);
         }
 
-        /// <summary>Returns true when the held piece was built, so the game takes the materials for one of them.</summary>
+        /// <summary>Returns true when the held piece was built, so the game uses stamina and the hammer.</summary>
         public bool TryFill(Player player, Piece piece)
         {
             if (_runner.IsBuilding)
@@ -334,7 +338,8 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             bool hasHeldPiece = plan.Pieces.Any(planned => planned.Piece == piece);
-            _runner.Build(player, plan, hasHeldPiece ? piece : null);
+            _runner.Build(player, plan);
+            _paidFrame = hasHeldPiece ? Time.frameCount : _paidFrame;
             ResetDrawing();
             ForgetDoorMoves();
             _nextPlanTime = 0f;

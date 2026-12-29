@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.22
+
+Fixes from a review of the code:
+
+- Moving a built piece on somebody else's server could lose it, with everything in it, because the server was not told about the new place.
+- A chest that another player has open cannot be moved. Your own private chest can, also with things in it. The bed of another player cannot, because they
+  would lose their spawn point. A moved ward is checked with its whole size.
+- **Swap** of a row of walls also builds the wall above and below doors and windows that are lower than the row.
+- Copying leaves out scaffoldings, ladders and platforms from Ryfylki - Buildables, because they would lose their height.
+- Undo and redo with the hoe and the cultivator respect wards.
+- With a full inventory, a swap could give the materials for one piece for free. Redoing the removal of a piece built with cheats gave normal materials.
+- Undo also works for the few pieces that cannot be damaged, when a tool built them.
+- The poles under a roof are worked out again at once when you choose another roof material.
+- Damaged data in a cut piece is ignored, and very old settings files get the right limit for copied pieces.
+
 ## 0.9.21
 
 - **Precise moving**: press **H** again in precise rotation to move the piece in small steps in all directions. Coloured arrows show the directions, and

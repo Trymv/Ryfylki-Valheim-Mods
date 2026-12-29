@@ -92,11 +92,18 @@ namespace RyfylkiBuildingTools.InGame
                 float bottom = frame.Origin.y + (i * wall.Height);
                 FloorFrame rowFrame = frame.AtHeight(bottom);
                 List<StandingWall> staying = WallsBetween(site, bottom, bottom + wall.Height, false).Except(old).ToList();
+
+                // Doors and windows that are lower than the row get a hole, so the wall above and below them is built too.
+                List<StandingWall> low = staying.FindAll(standing => WallRowLayout.CanHaveHoles(wall) && !IsWholeHeight(standing, bottom, bottom + wall.Height));
                 List<CoursePiece> row = createRow(WallRowLayout.SettingsFor(wall, bottom, request.ScrollSteps))
-                    .SelectMany(piece => WithoutStaying(piece, staying, frame))
+                    .SelectMany(piece => WithoutStaying(piece, staying.Except(low), frame))
                     .ToList();
-                pieces.AddRange(row.Select(piece => WallRowLayout.ToPiece(piece, wall, rowFrame)));
-                faces.AddRange(row.SelectMany(piece => WallRowLayout.FacesOf(piece, wall, rowFrame)));
+                foreach (CoursePiece piece in row)
+                {
+                    WallWithHoles holed = WallRowLayout.CutHoles(piece, wall, rowFrame, low.FindAll(standing => IsInside(standing.ToSegment(frame), piece)));
+                    pieces.AddRange(holed.Pieces);
+                    faces.AddRange(holed.Faces);
+                }
             }
 
             return PieceSwapper.Finish(old.ConvertAll(standing => standing.Piece), pieces, faces);
@@ -156,8 +163,13 @@ namespace RyfylkiBuildingTools.InGame
         private static IEnumerable<StandingWall> WallsBetween(BuildingSite site, float bottom, float top, bool isWholeHeight = true)
         {
             return site.Walls.Where(wall => isWholeHeight
-                ? wall.Bottom < bottom + SameHeightTolerance && wall.Top > top - SameHeightTolerance
+                ? IsWholeHeight(wall, bottom, top)
                 : wall.Bottom < top - SameHeightTolerance && wall.Top > bottom + SameHeightTolerance);
+        }
+
+        private static bool IsWholeHeight(StandingWall wall, float bottom, float top)
+        {
+            return wall.Bottom < bottom + SameHeightTolerance && wall.Top > top - SameHeightTolerance;
         }
 
         private static List<WallSegment> SidesOf(IReadOnlyList<Vector2> boundary)
@@ -177,10 +189,9 @@ namespace RyfylkiBuildingTools.InGame
             return angle < LargestAngleToRow || angle > 180f - LargestAngleToRow;
         }
 
-        private static IEnumerable<CoursePiece> WithoutStaying(CoursePiece piece, List<StandingWall> staying, FloorFrame frame)
+        private static IEnumerable<CoursePiece> WithoutStaying(CoursePiece piece, IEnumerable<StandingWall> staying, FloorFrame frame)
         {
-            Vector2 half = piece.Direction * (piece.Length * 0.5f);
-            WallSegment line = new WallSegment(piece.Centre - half, piece.Centre + half);
+            WallSegment line = LineOf(piece);
             IEnumerable<CoursePiece> rest = new[] { piece };
             foreach (WallSegment wall in staying.Select(standing => standing.ToSegment(frame)).Where(wall => IsBeside(wall, line)))
             {
@@ -188,6 +199,21 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             return rest;
+        }
+
+        private static WallSegment LineOf(CoursePiece piece)
+        {
+            Vector2 half = piece.Direction * (piece.Length * 0.5f);
+            return new WallSegment(piece.Centre - half, piece.Centre + half);
+        }
+
+        private static bool IsInside(WallSegment wall, CoursePiece piece)
+        {
+            const float SmallestOverlap = 0.03f;
+            float first = Vector2.Dot(wall.Start - piece.Centre, piece.Direction);
+            float second = Vector2.Dot(wall.End - piece.Centre, piece.Direction);
+            float half = (piece.Length * 0.5f) - SmallestOverlap;
+            return IsBeside(wall, LineOf(piece)) && Mathf.Min(first, second) < half && Mathf.Max(first, second) > -half;
         }
 
         private static bool IsBeside(WallSegment wall, WallSegment line)

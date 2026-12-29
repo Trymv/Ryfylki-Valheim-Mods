@@ -315,7 +315,7 @@ namespace RyfylkiBuildingTools.InGame
                 return;
             }
 
-            _runner.Build(player, plan, null);
+            _runner.Build(player, plan);
         }
 
         private BuildPlan CreatePlan(Player player, out IReadOnlyList<PreviewFace> boxFaces)

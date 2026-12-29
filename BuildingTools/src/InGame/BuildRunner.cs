@@ -52,8 +52,7 @@ namespace RyfylkiBuildingTools.InGame
                 .ToList());
         }
 
-        /// <param name="paidByGame">The game takes the materials for one of these itself. Null when it does not.</param>
-        public void Build(Player player, BuildPlan plan, Piece paidByGame)
+        public void Build(Player player, BuildPlan plan)
         {
             BuildJob job = new BuildJob
             {
@@ -64,12 +63,7 @@ namespace RyfylkiBuildingTools.InGame
             job.Recovered = RecoveredFrom(player, job.ReplacedPieces);
             MaterialBalance balance = CostOf(player, job.Pieces);
             balance.Add(job.Recovered);
-            if (paidByGame != null && !MaterialBalance.IsFree(player, paidByGame))
-            {
-                balance.AddPieces(paidByGame, -1);
-            }
-
-            balance.Settle(player, job.IsCheated || job.ReplacedPieces.Exists(replaced => replaced.IsCheated));
+            balance.Settle(player, IsRefundCheated(job));
             CountInStatistics(job);
             _builder.StartBuilding(player, job.Pieces, job.IsCheated, builtIds =>
             {
@@ -137,12 +131,13 @@ namespace RyfylkiBuildingTools.InGame
         private string MoveTo(Player player, MovedPiece move, Pose place)
         {
             GameObject pieceObject = ZNetScene.instance.FindInstance(move.Id);
-            if (pieceObject == null || Vector3.Distance(player.transform.position, place.position) > BuildingToolsPlugin.Instance.UndoDistance.Value)
+            if (pieceObject == null)
             {
                 return TooFarAway;
             }
 
-            string problem = PieceTransfer.FindProblem(player, pieceObject.GetComponent<Piece>()) ?? FindPlaceProblem(place.position);
+            Piece piece = pieceObject.GetComponent<Piece>();
+            string problem = PieceTransfer.FindProblem(player, piece) ?? PieceTransfer.FindPlaceProblem(piece, place.position);
             if (problem != null)
             {
                 return problem;
@@ -162,7 +157,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private string UndoMove(Player player, BuildJob job)
         {
-            string problem = MoveTo(player, job.Move, job.Move.Before);
+            string problem = FindDistanceProblem(player, job.Move.Before) ?? MoveTo(player, job.Move, job.Move.Before);
             if (problem == null)
             {
                 _history.MoveToUndone(job);
@@ -178,7 +173,7 @@ namespace RyfylkiBuildingTools.InGame
                 return "The piece is gone, so this cannot be redone";
             }
 
-            string problem = MoveTo(player, job.Move, job.Move.After);
+            string problem = FindDistanceProblem(player, job.Move.After) ?? MoveTo(player, job.Move, job.Move.After);
             if (problem == null)
             {
                 _history.MoveToDone(job);
@@ -285,7 +280,7 @@ namespace RyfylkiBuildingTools.InGame
 
             job.Recovered = recovered;
             job.IsCheated = IsCheated(player, job.Pieces);
-            balance.Settle(player, job.IsCheated);
+            balance.Settle(player, IsRefundCheated(job));
             List<ZDOID> oldIds = job.BuiltPieceIds;
             _builder.StartBuilding(player, job.Pieces, job.IsCheated, builtIds =>
             {
@@ -357,8 +352,6 @@ namespace RyfylkiBuildingTools.InGame
                 : "$msg_missingstation";
         }
 
-        public static string FindPlaceProblem(Vector3 position) => FindPlaceProblem(new List<Vector3> { position });
-
         private static string FindPlaceProblem(List<Vector3> positions)
         {
             if (positions.Exists(Location.IsInsideNoBuildLocation))
@@ -367,6 +360,11 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             return positions.TrueForAll(position => PrivateArea.CheckAccess(position, 0f, false)) ? null : "$msg_privatezone";
+        }
+
+        private static string FindDistanceProblem(Player player, Pose place)
+        {
+            return Vector3.Distance(player.transform.position, place.position) <= BuildingToolsPlugin.Instance.UndoDistance.Value ? null : TooFarAway;
         }
 
         private static string FindDistanceProblem(Player player, BuildJob job)
@@ -420,6 +418,8 @@ namespace RyfylkiBuildingTools.InGame
                 .Any(piece => player.GetInventory().ItemCheated(piece.m_resources));
             return (usesCheatedItems || player.NoCostCheat()) && !PlayerProfile.s_bypassCheatChecks;
         }
+
+        private static bool IsRefundCheated(BuildJob job) => job.IsCheated || job.ReplacedPieces.Exists(replaced => replaced.IsCheated);
 
         private static void CountInStatistics(BuildJob job)
         {

@@ -40,8 +40,11 @@ namespace RyfylkiBuildingTools.InGame
             ZNetView view = pieceObject == null ? null : pieceObject.GetComponent<ZNetView>();
             return view != null && view.IsValid()
                 && PieceShapeCatalog.PrefabOf(pieceObject) != null
-                && !pieceObject.GetComponents<MonoBehaviour>().Any(IsAdjustable);
+                && !HasChosenSize(pieceObject);
         }
+
+        /// <summary>True for scaffoldings, ladders and platforms of Ryfylki - Buildables.</summary>
+        public static bool HasChosenSize(GameObject pieceObject) => pieceObject.GetComponents<MonoBehaviour>().Any(IsAdjustable);
 
         private static bool IsAdjustable(MonoBehaviour component)
         {

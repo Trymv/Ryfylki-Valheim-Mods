@@ -274,6 +274,10 @@ namespace RyfylkiBuildingTools.Tests
             bool isSame = loaded.Count == parts.Count && loaded.Zip(parts, (l, p) => l.ModelOffset == p.ModelOffset && l.Polygon.Points.SequenceEqual(p.Polygon.Points) && l.Polygon.EdgeKinds.SequenceEqual(p.Polygon.EdgeKinds)).All(same => same);
             Expect($"saved shape loads the same ({data.Length} bytes)", isSame);
             Expect("damaged data is refused", FloorShapeSerializer.Deserialize(data.Take(20).ToArray(), out _) == null);
+            const int PlaceOfFirstPointCount = 15;
+            byte[] impossible = data.ToArray();
+            impossible[PlaceOfFirstPointCount] = 200;
+            Expect("an impossible number of corners is refused", FloorShapeSerializer.Deserialize(impossible, out _) == null);
         }
 
         private static void CheckOldSavedShape()

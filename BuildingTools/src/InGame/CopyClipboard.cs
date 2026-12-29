@@ -157,6 +157,7 @@ namespace RyfylkiBuildingTools.InGame
                 && piece.m_canBeRemoved
                 && piece.GetComponent<WearNTear>() != null
                 && !CanMoveAround(piece)
+                && !NormalBuilding.HasChosenSize(piece.gameObject)
                 && piece.GetComponent<TerrainModifier>() == null
                 && (player.NoCostCheat() || player.HaveRequirements(prefab, Player.RequirementMode.IsKnown));
         }
