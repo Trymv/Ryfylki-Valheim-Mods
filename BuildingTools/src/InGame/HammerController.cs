@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using RyfylkiBuildingTools.Geometry;
 using UnityEngine;
 
 namespace RyfylkiBuildingTools.InGame
@@ -22,9 +23,6 @@ namespace RyfylkiBuildingTools.InGame
         private const float SecondsBetweenPlans = 0.1f;
         private const float SecondsBetweenSelections = 0.4f;
 
-        // The same as in the game, so a touchpad does not scroll many steps at once.
-        private const float WheelThreshold = 0.1f;
-
         private const KeyCode CornerButton = KeyCode.Mouse1;
 
         private static readonly string[] ToolNames = { "Repair", "Copy selection square", "Copy selection circle", "Paste last selection" };
@@ -40,11 +38,11 @@ namespace RyfylkiBuildingTools.InGame
         private readonly FillPreview _sidePreview = new FillPreview();
         private readonly CornerAxes _cornerAxes = new CornerAxes();
         private readonly GuiPainter _painter = new GuiPainter();
+        private readonly WheelReader _wheel = new WheelReader();
         private HammerTool _tool = HammerTool.Repair;
         private bool _isHoldingHammer;
         private int _escapedFrame = -1;
         private float _nextPlanTime;
-        private float _wheel;
         private int _pasteTurnSteps;
         private float _pasteHeight;
         private bool _isOnlyCornerShown;
@@ -71,7 +69,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private bool IsToolInUse => _isHoldingHammer && _tool != HammerTool.Repair;
 
-        private bool IsMenuOpen => _isHoldingHammer && HeldKeys.IsBuildKeyHeld && !_plugin.Rotating.IsOn;
+        private bool IsMenuOpen => _isHoldingHammer && HeldKeys.IsBuildKeyHeld && !_plugin.Precise.IsOn;
 
         public void Dispose()
         {
@@ -177,7 +175,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private void ReadKeys()
         {
-            if (IsToolInUse && ZInput.GetKeyDown(KeyCode.Escape, false))
+            if (IsToolInUse && ZInput.GetKeyDown(KeyCode.Escape, false) && !_plugin.Precise.IsUsingEscape)
             {
                 _escapedFrame = Time.frameCount;
                 Choose(HammerTool.Repair);
@@ -194,7 +192,7 @@ namespace RyfylkiBuildingTools.InGame
                 ReadSizeKeys();
             }
 
-            int steps = ReadWheel();
+            int steps = _wheel.ReadSteps();
             if (steps == 0 || !IsUsingWheel(Player.m_localPlayer))
             {
                 return;
@@ -206,9 +204,9 @@ namespace RyfylkiBuildingTools.InGame
                 _plugin.Crouching.OnWheelUsed();
             }
 
-            if (_plugin.Rotating.IsAdjusting(_adjustment))
+            if (_plugin.Precise.IsAdjusting(_adjustment))
             {
-                _plugin.Rotating.Use(steps);
+                _plugin.Precise.Use(steps);
             }
             else if (IsMenuOpen && HeldKeys.IsControlHeld)
             {
@@ -255,19 +253,6 @@ namespace RyfylkiBuildingTools.InGame
             }
         }
 
-        private int ReadWheel()
-        {
-            _wheel += ZInput.GetMouseScrollWheel();
-            if (Mathf.Abs(_wheel) <= WheelThreshold)
-            {
-                return 0;
-            }
-
-            int step = Math.Sign(_wheel);
-            _wheel = 0f;
-            return step;
-        }
-
         private void MoveCopy(int steps)
         {
             if (HeldKeys.IsShiftHeld)
@@ -294,7 +279,7 @@ namespace RyfylkiBuildingTools.InGame
             _shownCorner = null;
             _snapChoice.Reset();
             _areaCopier.Reset();
-            _plugin.Rotating.Stop(_adjustment);
+            _plugin.Precise.Stop(_adjustment);
             HidePreview();
         }
 

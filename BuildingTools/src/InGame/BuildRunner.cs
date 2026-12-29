@@ -83,6 +83,110 @@ namespace RyfylkiBuildingTools.InGame
             });
         }
 
+        /// <summary>For a piece that the game has built and taken the materials for.</summary>
+        public void RememberPlaced(Player player, PlannedPiece placed, ZDOID id, bool isCheated)
+        {
+            placed.IsPaid = !MaterialBalance.IsFree(player, placed.Piece);
+            _history.AddNew(new BuildJob
+            {
+                Pieces = new List<PlannedPiece> { placed },
+                ReplacedPieces = new List<ReplacedPiece>(),
+                Recovered = new MaterialBalance(),
+                IsCheated = isCheated,
+                BuiltPieceIds = new List<ZDOID> { id }
+            });
+        }
+
+        /// <summary>For a piece that the game has removed and given the materials back for.</summary>
+        public void RememberRemoved(Player player, ReplacedPiece removed)
+        {
+            List<ReplacedPiece> removedPieces = new List<ReplacedPiece> { removed };
+            _history.AddNew(new BuildJob
+            {
+                Pieces = new List<PlannedPiece>(),
+                ReplacedPieces = removedPieces,
+                Recovered = RecoveredFrom(player, removedPieces),
+                IsCheated = removed.IsCheated
+            });
+        }
+
+        /// <summary>Returns the reason why the piece could not be moved, or null.</summary>
+        public string Move(Player player, Piece piece, Pose place)
+        {
+            MovedPiece move = new MovedPiece
+            {
+                Id = piece.GetComponent<ZNetView>().GetZDO().m_uid,
+                Before = new Pose(piece.transform.position, piece.transform.rotation),
+                After = place
+            };
+            string problem = MoveTo(player, move, place);
+            if (problem == null)
+            {
+                _history.AddNew(new BuildJob
+                {
+                    Pieces = new List<PlannedPiece>(),
+                    ReplacedPieces = new List<ReplacedPiece>(),
+                    Recovered = new MaterialBalance(),
+                    Move = move
+                });
+            }
+
+            return problem;
+        }
+
+        private string MoveTo(Player player, MovedPiece move, Pose place)
+        {
+            GameObject pieceObject = ZNetScene.instance.FindInstance(move.Id);
+            if (pieceObject == null || Vector3.Distance(player.transform.position, place.position) > BuildingToolsPlugin.Instance.UndoDistance.Value)
+            {
+                return TooFarAway;
+            }
+
+            string problem = PieceTransfer.FindProblem(player, pieceObject.GetComponent<Piece>()) ?? FindPlaceProblem(place.position);
+            if (problem != null)
+            {
+                return problem;
+            }
+
+            ZDOID oldId = move.Id;
+            ZDOID newId = PieceTransfer.Move(player, pieceObject, place);
+            if (newId.IsNone())
+            {
+                return "This cannot be moved";
+            }
+
+            move.Id = newId;
+            _history.RenamePieces(new List<ZDOID> { oldId }, new List<ZDOID> { newId });
+            return null;
+        }
+
+        private string UndoMove(Player player, BuildJob job)
+        {
+            string problem = MoveTo(player, job.Move, job.Move.Before);
+            if (problem == null)
+            {
+                _history.MoveToUndone(job);
+            }
+
+            return problem ?? "Moved the piece back";
+        }
+
+        private string RedoMove(Player player, BuildJob job)
+        {
+            if (!Exists(job.Move.Id))
+            {
+                return "The piece is gone, so this cannot be redone";
+            }
+
+            string problem = MoveTo(player, job.Move, job.Move.After);
+            if (problem == null)
+            {
+                _history.MoveToDone(job);
+            }
+
+            return problem ?? "Moved the piece again";
+        }
+
         /// <summary>Shows in the log whether the prediction of what falls was right.</summary>
         private static IEnumerator LogWhatStands(List<ZDOID> builtIds)
         {
@@ -104,10 +208,16 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>Returns a message for the player.</summary>
         public string Undo(Player player)
         {
+            _history.ForgetLastWhile(IsGonePiece);
             BuildJob job = _history.LastDone;
             if (job == null)
             {
                 return "Nothing to undo";
+            }
+
+            if (job.Move != null)
+            {
+                return UndoMove(player, job);
             }
 
             List<int> remaining = Enumerable.Range(0, job.BuiltPieceIds.Count).Where(i => Exists(job.BuiltPieceIds[i])).ToList();
@@ -141,7 +251,7 @@ namespace RyfylkiBuildingTools.InGame
                 KeepRuinsWithoutOwner(job.ReplacedPieces);
                 RemoveWhenComplete(remainingIds, restoredIds.Count == oldPieces.Count);
             });
-            return $"Undid {remaining.Count + oldPieces.Count} pieces";
+            return "Undid " + CountOf(remaining.Count + oldPieces.Count);
         }
 
         /// <summary>Returns a message for the player.</summary>
@@ -151,6 +261,11 @@ namespace RyfylkiBuildingTools.InGame
             if (job == null)
             {
                 return "Nothing to redo";
+            }
+
+            if (job.Move != null)
+            {
+                return RedoMove(player, job);
             }
 
             List<ZDOID> replacedIds = job.ReplacedPieces.ConvertAll(replaced => replaced.Id);
@@ -179,8 +294,17 @@ namespace RyfylkiBuildingTools.InGame
                 _history.MoveToDone(job);
                 RemoveWhenComplete(replacedIds, builtIds.Count == job.Pieces.Count);
             });
-            return $"Redid {job.Pieces.Count} pieces";
+            return "Redid " + CountOf(job.Pieces.Count + replacedIds.Count);
         }
+
+        private static bool IsGonePiece(BuildJob job)
+        {
+            return job.Move == null
+                ? job.Pieces.Count == 1 && job.ReplacedPieces.Count == 0 && !job.BuiltPieceIds.Exists(Exists)
+                : !Exists(job.Move.Id);
+        }
+
+        private static string CountOf(int pieces) => pieces == 1 ? "1 piece" : $"{pieces} pieces";
 
         /// <summary>Ruins give back only a third. Built again by the player they would give back everything.</summary>
         private static void KeepRuinsWithoutOwner(List<ReplacedPiece> restored)
@@ -233,6 +357,8 @@ namespace RyfylkiBuildingTools.InGame
                 : "$msg_missingstation";
         }
 
+        public static string FindPlaceProblem(Vector3 position) => FindPlaceProblem(new List<Vector3> { position });
+
         private static string FindPlaceProblem(List<Vector3> positions)
         {
             if (positions.Exists(Location.IsInsideNoBuildLocation))
@@ -263,6 +389,12 @@ namespace RyfylkiBuildingTools.InGame
             if (pieces.Exists(HasStoredItems))
             {
                 return "Empty the chests first";
+            }
+
+            // Such as a boat with somebody on board.
+            if (pieces.Exists(piece => piece.GetComponent<Piece>()?.CanBeRemoved() == false))
+            {
+                return "$msg_cantremovenow";
             }
 
             return pieces.TrueForAll(piece => PrivateArea.CheckAccess(piece.transform.position)) ? null : "$msg_privatezone";
@@ -298,6 +430,15 @@ namespace RyfylkiBuildingTools.InGame
             }
         }
 
+        /// <summary>The game does the same when a bed is removed with the hammer.</summary>
+        private static void ForgetSpawnPoint(Bed bed)
+        {
+            if (bed != null)
+            {
+                Game.instance.RemoveCustomSpawnPoint(bed.GetSpawnPoint());
+            }
+        }
+
         private static bool Exists(ZDOID id) => ZDOMan.instance.GetZDO(id) != null;
 
         /// <summary>When something went wrong while building, the old pieces stay, so nothing is lost.</summary>
@@ -311,6 +452,8 @@ namespace RyfylkiBuildingTools.InGame
             foreach (GameObject piece in ids.Select(id => ZNetScene.instance.FindInstance(id)).Where(piece => piece != null))
             {
                 piece.GetComponent<ZNetView>().ClaimOwnership();
+
+                ForgetSpawnPoint(piece.GetComponent<Bed>());
 
                 // Item stands and the like drop what they hold here. The game does the same for the hammer.
                 piece.GetComponent<WearNTear>()?.m_onDestroyed?.Invoke();

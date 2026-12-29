@@ -84,6 +84,7 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             Quaternion turn = Quaternion.Euler(0f, turnDegrees, 0f);
+            adjustment.BaseTurn = turnDegrees;
             Quaternion levelRotation = turn * adjustment.LevelRotation;
             Vector3? snapPoint = corner.HasValue ? SnapChoice.ClosestTo(hit.Value.point) : null;
             Vector3 held = corner ?? Vector3.zero;
@@ -98,7 +99,7 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             // Turned around the corner that is held, so that it stays in its place.
-            Vector3 pivot = level.Origin + (levelRotation * held) + (Vector3.up * (height + adjustment.Height));
+            Vector3 pivot = level.Origin + (levelRotation * held) + (Vector3.up * height) + adjustment.Offset;
             Quaternion rotation = turn * adjustment.Rotation;
             FloorFrame frame = new FloorFrame(pivot - (rotation * held), rotation);
             List<PlannedPiece> pieces = _copy.Pieces.Select(piece => new PlannedPiece(

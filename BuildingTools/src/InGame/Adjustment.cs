@@ -2,12 +2,12 @@ using UnityEngine;
 
 namespace RyfylkiBuildingTools.InGame
 {
-    /// <summary>How far something is turned around all axes, and moved up or down.</summary>
+    /// <summary>How far something is turned around all axes, and moved in all directions.</summary>
     internal sealed class Adjustment
     {
         private const float HeightStep = 0.05f;
         private const float LargeHeightStep = 0.5f;
-        private const float LargestHeight = 10f;
+        private const float LongestMove = 10f;
 
         public float Turn { get; private set; }
 
@@ -15,7 +15,15 @@ namespace RyfylkiBuildingTools.InGame
 
         public float Roll { get; private set; }
 
-        public float Height { get; private set; }
+        /// <summary>In metres along the axes of the world.</summary>
+        public Vector3 Offset { get; set; }
+
+        /// <summary>The angle that a room or a copy has before it is turned here.</summary>
+        public float BaseTurn { get; set; }
+
+        public float Height => Offset.y;
+
+        public Vector3 Sideways => new Vector3(Offset.x, 0f, Offset.z);
 
         public bool IsLevel => Tilt == 0f && Roll == 0f;
 
@@ -28,7 +36,8 @@ namespace RyfylkiBuildingTools.InGame
         public void Reset()
         {
             SetAngles(Vector3.zero);
-            Height = 0f;
+            Offset = Vector3.zero;
+            BaseTurn = 0f;
         }
 
         public void SetAngles(Vector3 angles) => (Tilt, Turn, Roll) = (angles.x, Mathf.Repeat(angles.y, 360f), angles.z);
@@ -39,8 +48,7 @@ namespace RyfylkiBuildingTools.InGame
             float degrees = steps * degreesPerStep;
             if (HeldKeys.IsBuildKeyHeld)
             {
-                float change = steps * (HeldKeys.IsShiftHeld ? LargeHeightStep : HeightStep);
-                Height = Mathf.Clamp(Height + change, -LargestHeight, LargestHeight);
+                Move(Vector3.up * (steps * (HeldKeys.IsShiftHeld ? LargeHeightStep : HeightStep)));
             }
             else if (HeldKeys.IsShiftHeld)
             {
@@ -54,6 +62,12 @@ namespace RyfylkiBuildingTools.InGame
             {
                 Turn = Mathf.Repeat(Turn + degrees, 360f);
             }
+        }
+
+        public void Move(Vector3 change)
+        {
+            Vector3 moved = Offset + change;
+            Offset = Mathf.Max(Mathf.Abs(moved.x), Mathf.Abs(moved.y), Mathf.Abs(moved.z)) <= LongestMove ? moved : Offset;
         }
     }
 }

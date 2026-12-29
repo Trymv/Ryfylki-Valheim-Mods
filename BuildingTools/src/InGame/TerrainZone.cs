@@ -89,6 +89,8 @@ namespace RyfylkiBuildingTools.InGame
             HeightFlags(_changes)[index] = true;
         }
 
+        public Color PaintAt(int x, int y) => _heightmap.GetPaintMask(x, y);
+
         public void Paint(int x, int y, Color color, float strength)
         {
             Color old = _heightmap.GetPaintMask(x, y);

@@ -49,6 +49,9 @@ namespace RyfylkiBuildingTools.Tests
             CheckStability();
             CheckDrawnRectangle();
             CheckEvenRooms(arguments[0]);
+            CheckHiddenFaces();
+            CheckPavedGround();
+            CheckMoveDirections();
             CheckGridSnapping();
             CheckChimney();
             CheckSelectionVolume();
@@ -549,6 +552,121 @@ namespace RyfylkiBuildingTools.Tests
             Expect($"{name}: the same row from every corner", Enumerable.Range(1, 3)
                 .All(start => RowFrom(start, false).All(piece => row.Any(other => IsSamePlace(piece, other)))));
         }
+
+        private static void CheckMoveDirections()
+        {
+            Vector3 LookAt(float degrees) => new Vector3(Mathf.Sin(degrees * Mathf.Deg2Rad), -0.8f, Mathf.Cos(degrees * Mathf.Deg2Rad));
+            bool isAlwaysAway = true;
+            for (float turn = -360f; turn <= 720f; turn += 22.5f)
+            {
+                for (float look = 0f; look < 360f; look += 7f)
+                {
+                    int quarters = MoveDirections.QuartersToLook(turn, LookAt(look));
+                    float away = Mathf.Abs(Mathf.DeltaAngle(MoveDirections.DegreesOf(turn, quarters), look));
+                    isAlwaysAway &= away <= 45.01f && quarters >= 0 && quarters < 4;
+                }
+            }
+
+            Expect("away is never more than 45 degrees from the look", isAlwaysAway);
+            float[] sizes = { 0.01f, 0.1f, 1f };
+            Expect("steps go up and down", MoveDirections.NextStep(sizes, 0.1f, true) == 1f && MoveDirections.NextStep(sizes, 0.1f, false) == 0.01f);
+            Expect("steps stop at the ends", MoveDirections.NextStep(sizes, 1f, true) == 1f && MoveDirections.NextStep(sizes, 0.01f, false) == 0.01f);
+            Expect("an own step goes to the closest ones", MoveDirections.NextStep(sizes, 0.3f, true) == 1f && MoveDirections.NextStep(sizes, 0.3f, false) == 0.1f);
+        }
+
+        private static void CheckPavedGround()
+        {
+            UnityEngine.Color grass = new UnityEngine.Color(0f, 0f, 0f, 1f);
+            UnityEngine.Color cultivated = new UnityEngine.Color(0f, 1f, 0f, 1f);
+            UnityEngine.Color dirt = new UnityEngine.Color(1f, 0f, 0f, 1f);
+            UnityEngine.Color paved = new UnityEngine.Color(0f, 0f, 1f, 1f);
+            UnityEngine.Color snow = new UnityEngine.Color(1f, 1f, 1f, 1f);
+            UnityEngine.Color edge = new UnityEngine.Color(0.3f, 0f, 0.6f, 1f);
+            UnityEngine.Color PaintMany(UnityEngine.Color ground, UnityEngine.Color paint) => Enumerable.Range(0, 30)
+                .Aggregate(ground, (current, _) => UnityEngine.Color.Lerp(current, PavedGround.PaintBeside(current, paint), 0.4f));
+            bool IsClose(UnityEngine.Color first, float r, float g, float b) =>
+                Mathf.Abs(first.r - r) + Mathf.Abs(first.g - g) + Mathf.Abs(first.b - b) < 0.01f;
+            foreach (UnityEngine.Color paint in new[] { grass, cultivated })
+            {
+                Expect("solid road stays", IsClose(PaintMany(paved, paint), 0f, 0f, 1f));
+                Expect("the edge of a road keeps its share", IsClose(PaintMany(edge, paint), 0f, 0.4f * paint.g, 0.6f));
+                Expect("ground without road changes completely", IsClose(PaintMany(dirt, paint), 0f, paint.g, 0f));
+                Expect("deep snow is not road", IsClose(PaintMany(snow, paint), 0f, paint.g, 0f));
+            }
+
+            Expect("what counts as road", PavedGround.IsRoad(paved) && PavedGround.IsRoad(edge) && !PavedGround.IsRoad(snow) && !PavedGround.IsRoad(dirt));
+            List<(int X, int Y)> road = new List<(int X, int Y)> { (5, 5) };
+            int corners = Enumerable.Range(3, 6).Sum(x => Enumerable.Range(3, 6).Count(y => PavedGround.IsCornerOfAny(road, (x, y))));
+            Expect("a square metre of road has four corners", corners == 4 && PavedGround.IsCornerOfAny(road, (6, 6)) && !PavedGround.IsCornerOfAny(road, (4, 5)));
+        }
+
+        private static void CheckHiddenFaces()
+        {
+            foreach (Vector3 place in new[] { Vector3.zero, new Vector3(7312.4f, 31.7f, -5120.9f) })
+            {
+                foreach (float degrees in new[] { 0f, 22.5f, 77f })
+                {
+                    CheckHiddenFacesAt($"preview at {place.x:0} turned {degrees}", place, degrees);
+                }
+            }
+
+            foreach (int count in new[] { 100, 400 })
+            {
+                System.Diagnostics.Stopwatch smallWatch = System.Diagnostics.Stopwatch.StartNew();
+                VisibleSides(Enumerable.Range(0, count).Select(i => Block(i % 50 * 2f, i / 50 * 2f, 0f, 2f, 2f, 1f, Vector3.zero, 0f)).ToArray());
+                Console.WriteLine($"     {count} blocks take {smallWatch.ElapsedMilliseconds} ms");
+            }
+
+            PreviewSolid[] many = Enumerable.Range(0, 2000).Select(i => Block(i % 50 * 2f, i / 50 * 2f, 0f, 2f, 2f, 1f, Vector3.zero, 0f)).ToArray();
+            VisibleSides(many);
+            System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+            List<PreviewFace> visible = VisibleSides(many);
+            Console.WriteLine($"     2000 blocks take {watch.ElapsedMilliseconds} ms");
+            Expect("preview of 2000 blocks: only the outside", Mathf.Abs(visible.Sum(AreaOf) - ((100f * 80f) + 360f)) < 1f);
+        }
+
+        private static void CheckHiddenFacesAt(string name, Vector3 place, float degrees)
+        {
+            // Stones of 2 x 1 x 1 m around a hole of 1 x 1 m, each resting against the side of the next one.
+            PreviewSolid[] ring =
+            {
+                Block(0f, 0f, 0f, 2f, 1f, 1f, place, degrees), Block(2f, 0f, 0f, 1f, 2f, 1f, place, degrees),
+                Block(1f, 2f, 0f, 2f, 1f, 1f, place, degrees), Block(0f, 1f, 0f, 1f, 2f, 1f, place, degrees)
+            };
+            List<PreviewFace> visible = VisibleSides(ring);
+            Expect($"{name}: ring of stones has 12 m outside, 4 m inside and 8 m2 on top ({visible.Sum(AreaOf):F3})", Mathf.Abs(visible.Sum(AreaOf) - 24f) < 0.06f);
+            Expect($"{name}: nothing inside another stone", !visible.Any(face => ring.Any(stone => stone != face.Solid && IsInside(MiddleOf(face), stone))));
+
+            PreviewSolid[] crossing = { Block(0f, 0f, 0f, 4f, 1f, 1f, place, degrees), Block(1f, -1f, 0f, 1f, 3f, 1f, place, degrees) };
+            float crossArea = VisibleSides(crossing).Sum(AreaOf);
+            Expect($"{name}: crossing walls show a shared top once ({crossArea:F3})", Mathf.Abs(crossArea - (6f + 14f)) < 0.06f);
+
+            PreviewSolid[] stacked = { Block(0f, 0f, 0f, 2f, 1f, 1f, place, degrees), Block(1f, 0f, 1f, 2f, 1f, 1f, place, degrees) };
+            float stackedArea = VisibleSides(stacked).Sum(AreaOf);
+            Expect($"{name}: a stone on top hides half of the one below ({stackedArea:F3})", Mathf.Abs(stackedArea - (12f + 3f)) < 0.06f);
+
+            PreviewSolid[] apart = { Block(0f, 0f, 0f, 2f, 1f, 1f, place, degrees), Block(2.1f, 0f, 0f, 2f, 1f, 1f, place, degrees) };
+            Expect($"{name}: stones with a gap keep all sides and lines", VisibleSides(apart).Count == 10 && VisibleSides(apart).All(face => face.LineWidths.All(width => width > 0f)));
+        }
+
+        private static List<PreviewFace> VisibleSides(IEnumerable<PreviewSolid> blocks) =>
+            HiddenFaceRemover.VisibleParts(blocks.SelectMany(block => block.Faces(0.02f, true)).ToList());
+
+        private static PreviewSolid Block(float x, float z, float bottom, float width, float depth, float height, Vector3 place, float degrees)
+        {
+            float sine = Mathf.Sin(degrees * Mathf.Deg2Rad);
+            float cosine = Mathf.Cos(degrees * Mathf.Deg2Rad);
+            Vector3 At(float right, float ahead) => place + new Vector3((right * cosine) + (ahead * sine), bottom, (ahead * cosine) - (right * sine));
+            return PreviewSolid.Create(new[] { At(x, z), At(x + width, z), At(x + width, z + depth), At(x, z + depth) }, Vector3.up * height);
+        }
+
+        private static float AreaOf(PreviewFace face) => Enumerable.Range(1, face.Corners.Count - 2)
+            .Sum(i => Vector3.Cross(face.Corners[i] - face.Corners[0], face.Corners[i + 1] - face.Corners[0]).magnitude * 0.5f);
+
+        private static Vector3 MiddleOf(PreviewFace face) =>
+            face.Corners[0] + (face.Corners.Aggregate(Vector3.zero, (sum, corner) => sum + (corner - face.Corners[0])) / face.Corners.Count);
+
+        private static bool IsInside(Vector3 point, PreviewSolid solid) => solid.Planes.All(plane => plane.DistanceTo(point) < 0.005f);
 
         private static void CheckThickCorners()
         {

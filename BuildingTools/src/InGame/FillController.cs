@@ -95,6 +95,10 @@ namespace RyfylkiBuildingTools.InGame
             string message = HoePieces.IsHoldingHoeOrCultivator(player) ? _plugin.Hoe.UndoOrRedo(player, HeldKeys.IsShiftHeld) : UndoOrRedoBuild(player);
             _nextPlanTime = 0f;
             player.Message(MessageHud.MessageType.Center, message);
+            if (_plugin.IsLoggingDetails.Value)
+            {
+                BuildingToolsPlugin.Log.LogInfo($"{(HeldKeys.IsShiftHeld ? "Redo" : "Undo")}: {message.Replace('\n', '|')}");
+            }
         }
 
         private string UndoOrRedoBuild(Player player) => HeldKeys.IsShiftHeld ? _runner.Redo(player) : _runner.Undo(player);
@@ -124,7 +128,7 @@ namespace RyfylkiBuildingTools.InGame
                 return;
             }
 
-            if (_isDrawing && ZInput.GetKeyDown(KeyCode.Escape, false) && CanTakeInput(player))
+            if (_isDrawing && ZInput.GetKeyDown(KeyCode.Escape, false) && !_plugin.Precise.IsUsingEscape && CanTakeInput(player))
             {
                 StopDrawing();
                 return;
@@ -197,7 +201,8 @@ namespace RyfylkiBuildingTools.InGame
                 heldPiece.transform.SetPositionAndRotation(_doorInWall.Position, _doorInWall.Rotation);
             }
 
-            if (isToolInUse && !isDoorShown && !_plugin.IsAlwaysShowingHeldPiece.Value)
+            bool isHiddenByTool = isToolInUse && !isDoorShown && !_plugin.IsAlwaysShowingHeldPiece.Value;
+            if (isHiddenByTool || (_plugin.Precise.IsForPlacedPiece && heldPiece != null))
             {
                 HideHeldPiece(player, heldPiece);
             }
@@ -209,7 +214,7 @@ namespace RyfylkiBuildingTools.InGame
             if (!_isActive && heldPiece != null)
             {
                 _plugin.Grid.Snap(player, heldPiece);
-                _plugin.Rotating.Raise(player, heldPiece);
+                _plugin.Precise.PlaceGhost(player, heldPiece);
             }
         }
 
@@ -260,7 +265,7 @@ namespace RyfylkiBuildingTools.InGame
                 return;
             }
 
-            if (HeldKeys.IsBuildKeyHeld && !_plugin.Rotating.IsOn)
+            if (HeldKeys.IsBuildKeyHeld && !_plugin.Precise.IsOn)
             {
                 _tools.Draw();
             }
@@ -290,7 +295,7 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             GameObject heldPiece = HeldPieceField(player);
-            bool isToolKeyHeld = HeldKeys.IsBuildKeyHeld && !_plugin.Rotating.IsOn;
+            bool isToolKeyHeld = HeldKeys.IsBuildKeyHeld && !_plugin.Precise.IsOn;
             if (heldPiece == null || !(isToolKeyHeld || _isDrawing))
             {
                 return false;
@@ -396,7 +401,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             _roomDrawer.Reset();
             _chimneyDrawer.Reset();
-            _plugin.Rotating.Stop(_adjustment);
+            _plugin.Precise.Stop(_adjustment);
         }
 
         private void ForgetSteps()
@@ -442,11 +447,11 @@ namespace RyfylkiBuildingTools.InGame
 
         private void ReadScrollWheel(Player player)
         {
-            if (_plugin.Rotating.IsAdjusting(_adjustment))
+            if (_plugin.Precise.IsAdjusting(_adjustment))
             {
                 int turnSteps = _scrollWheel.ReadSteps(player);
                 _nextPlanTime = turnSteps == 0 ? _nextPlanTime : 0f;
-                _plugin.Rotating.Use(turnSteps);
+                _plugin.Precise.Use(turnSteps);
                 return;
             }
 

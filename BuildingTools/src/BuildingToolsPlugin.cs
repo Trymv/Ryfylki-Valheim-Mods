@@ -15,7 +15,7 @@ namespace RyfylkiBuildingTools
     {
         public const string PluginId = "trym.valheim.ryfylki.buildingtools";
         public const string PluginName = "Ryfylki - Building Tools";
-        public const string PluginVersion = "0.9.17";
+        public const string PluginVersion = "0.9.21";
 
         private const string KeySection = "1. Keys";
         private const string FeatureSection = "2. Features";
@@ -51,6 +51,8 @@ namespace RyfylkiBuildingTools
 
         public ConfigEntry<KeyCode> RemoveSpawnKey { get; private set; }
 
+        public ConfigEntry<KeyCode> PickPieceKey { get; private set; }
+
         public ConfigEntry<bool> HasGrid { get; private set; }
 
         public ConfigEntry<int> GridSize { get; private set; }
@@ -85,6 +87,8 @@ namespace RyfylkiBuildingTools
 
         public ConfigEntry<bool> HasHammerMenu { get; private set; }
 
+        public ConfigEntry<bool> HasPiecePicker { get; private set; }
+
         public ConfigEntry<bool> HasDoors { get; private set; }
 
         public ConfigEntry<bool> HasRemover { get; private set; }
@@ -92,6 +96,8 @@ namespace RyfylkiBuildingTools
         public ConfigEntry<bool> HasPreciseRotation { get; private set; }
 
         public ConfigEntry<float> RotationStep { get; private set; }
+
+        public ConfigEntry<float> MoveStep { get; private set; }
 
         public ConfigEntry<bool> IsAlwaysShowingHeldPiece { get; private set; }
 
@@ -129,15 +135,19 @@ namespace RyfylkiBuildingTools
 
         public ConfigEntry<bool> IsLoggingDetails { get; private set; }
 
+        internal BuildRunner Runner { get; } = new BuildRunner();
+
         internal FillController Filling { get; private set; }
 
         internal HammerController Hammer { get; private set; }
+
+        internal PiecePicker Picker { get; private set; }
 
         internal CopyClipboard Clipboard { get; } = new CopyClipboard();
 
         internal HoeController Hoe { get; private set; }
 
-        internal PreciseRotation Rotating { get; private set; }
+        internal PreciseMode Precise { get; private set; }
 
         internal WorldGrid Grid { get; private set; }
 
@@ -166,11 +176,11 @@ namespace RyfylkiBuildingTools
                 settingsVersion.Value = CurrentSettingsVersion;
             }
 
-            BuildRunner runner = new BuildRunner();
-            Filling = new FillController(this, runner);
-            Hammer = new HammerController(this, runner);
+            Filling = new FillController(this, Runner);
+            Hammer = new HammerController(this, Runner);
+            Picker = new PiecePicker(this, Runner);
             Hoe = new HoeController(this);
-            Rotating = new PreciseRotation(this);
+            Precise = new PreciseMode(this, Runner);
             Grid = new WorldGrid(this);
             TerrainLimit.Set(LargestHeightChange.Value);
             LargestHeightChange.SettingChanged += (_, __) => TerrainLimit.Set(LargestHeightChange.Value);
@@ -192,7 +202,7 @@ namespace RyfylkiBuildingTools
         }
 
         /// <summary>True while the scroll wheel does something for this mod, so it should not zoom.</summary>
-        internal bool IsUsingWheel(Player player) => Filling.IsUsingWheel(player) || Hammer.IsUsingWheel(player) || (player == Player.m_localPlayer && (Hoe.IsUsingWheel || Rotating.IsInUse));
+        internal bool IsUsingWheel(Player player) => Filling.IsUsingWheel(player) || Hammer.IsUsingWheel(player) || (player == Player.m_localPlayer && (Hoe.IsUsingWheel || Precise.IsUsingWheel));
 
         internal bool CanUseControlWithWheel(Player player) => player.InPlaceMode();
 
@@ -200,11 +210,12 @@ namespace RyfylkiBuildingTools
         {
             SimKey = Config.Bind(KeySection, "Build key", KeyCode.LeftAlt, "Hold this key to use the building tools.");
             UndoKey = Config.Bind(KeySection, "Undo", KeyCode.Z, "Together with the build key: undo. With Shift as well: redo.");
-            RotationKey = Config.Bind(KeySection, "Precise rotation", KeyCode.H, "With the hammer in hand: starts and stops turning the held piece in small steps, around all axes.");
+            RotationKey = Config.Bind(KeySection, "Precise rotation", KeyCode.H, "With the hammer in hand: turns the ghost piece in small steps, and switches between turning and moving. With Repair chosen, or together with the build key, it is for the built piece you look at. Esc ends it.");
             GridKey = Config.Bind(KeySection, "World grid", KeyCode.G, "Together with the build key, with the hammer or hoe in hand: shows and hides the grid. With Shift as well, while the grid is on: chooses which points of it pieces snap to, or none.");
             CornerKey = Config.Bind(KeySection, "Show only the corner", KeyCode.N, "While pasting with the hammer: shows only the corner that snaps, or the whole copy again.");
             MoveBoxKey = Config.Bind(KeySection, "Move selection or room", KeyCode.M, "While changing the size of a copy selection, a drawn room or a chimney: picks it up with the size it has, so it can be put down somewhere else.");
             RemoveSpawnKey = Config.Bind(KeySection, "Remove spawn", KeyCode.Delete, "Hold it and press use: picks something up so that it never grows back. With Shift as well: everything close by.");
+            PickPieceKey = Config.Bind(KeySection, "Pick piece", KeyCode.C, "With the hammer in hand: selects the same kind of piece as the one you look at. The key does what it normally does in the game when you do not look at a piece.");
         }
 
         private void BindFeatures()
@@ -222,13 +233,14 @@ namespace RyfylkiBuildingTools
             HasAutomaticSupports = BindFeature("Supports under new roofs", "Adds poles where a new roof would fall down without them.", ServerSettings.OwnChoice);
             HasCopyRoom = BindFeature("Copy a room", "Copies a room and places it somewhere else.");
             HasHammerMenu = BindFeature("Hammer menu", "With the hammer on Repair: build key + Ctrl + scroll chooses between repairing, copying what is inside a box or circle, and pasting.");
+            HasPiecePicker = BindFeature("Pick piece", "With the hammer in hand: C selects the same kind of piece as the one you look at, turned the same way.");
             HasDoors = BindFeature("Doors and windows", "With a door or window in hand: puts it in a wall.");
             HasRemover = BindFeature("Remove tool", "Removes a whole floor, roof or row of walls.");
-            HasPreciseRotation = BindFeature("Precise rotation", "Turns, tilts, rolls, raises and lowers the held piece in small steps with the scroll wheel.");
+            HasPreciseRotation = BindFeature("Precise rotation", "Turns and moves the ghost piece, or a piece that is already built, in small steps with the scroll wheel.");
             HasGrid = BindFeature("World grid", "Build key + G shows lines on the ground, or level with the floor you look at. With Shift as well, while the grid is on: chooses which points of it pieces snap to, or none.", ServerSettings.OwnChoice);
-            HasHoeTools = BindFeature("Hoe tools", "New choices for the hoe, and another size, shape and angle for everything the hoe and the cultivator do to the ground.");
+            HasHoeTools = BindFeature("Hoe tools", "New choices for the hoe and the cultivator, and another size, shape and angle for everything the hoe and the cultivator do to the ground.");
             HasPickupTools = BindFeature("Pick up tools", "Shift + use picks up everything close by. The remove spawn key (Delete) + use picks something up so that it never grows back.");
-            HasUndo = BindFeature("Undo and redo", "Undoes the last builds and gives the materials back.");
+            HasUndo = BindFeature("Undo and redo", "Undoes the last builds and gives the materials back. Also what you build and remove one piece at a time.");
         }
 
         private ConfigEntry<bool> BindFeature(string featureName, string description, params object[] tags)
@@ -242,6 +254,8 @@ namespace RyfylkiBuildingTools
                 new ConfigDescription("Easier to choose while building: hold the build key and Shift, and scroll with a roof selected.", null, ServerSettings.OwnChoice));
             RotationStep = Config.Bind(BuildingSection, "Rotation step", 1f,
                 new ConfigDescription("Degrees per scroll step in precise rotation. Ctrl + Shift + scroll changes it while building.", new AcceptableValueRange<float>(0.5f, 90f), ServerSettings.OwnChoice));
+            MoveStep = Config.Bind(BuildingSection, "Move step", 0.1f,
+                new ConfigDescription("Metres per scroll step in precise moving. Ctrl + Shift + scroll changes it while building.", new AcceptableValueRange<float>(0.01f, 2f), ServerSettings.OwnChoice));
             GridSize = Config.Bind(BuildingSection, "Grid size", 2,
                 new ConfigDescription("Metres between the lines of the world grid. Every fifth line is yellow.", new AcceptableValueRange<int>(1, 8), ServerSettings.OwnChoice));
             GridRotation = Config.Bind(BuildingSection, "Grid rotation", 0f,
@@ -294,8 +308,9 @@ namespace RyfylkiBuildingTools
             _serverSettings.Update();
             Settings.HandleKeys();
             Filling.HandleUndoKeys();
+            Picker.HandleKeys();
             CutTimer.Report();
-            Rotating.HandleKeys();
+            Precise.HandleKeys();
             Grid.HandleKeys();
             TerrainLimit.RefreshWhenSettled();
         }
@@ -304,7 +319,7 @@ namespace RyfylkiBuildingTools
         {
             Filling.UpdatePreview();
             Hammer.UpdatePreview();
-            Rotating.ReadScrollWheel();
+            Precise.Update();
             Grid.Update();
             Hoe.UpdatePreview();
         }
@@ -314,7 +329,7 @@ namespace RyfylkiBuildingTools
             Filling.DrawLabel();
             Hammer.Draw();
             Hoe.Draw();
-            Rotating.Draw();
+            Precise.Draw();
             Settings.Draw();
         }
 
@@ -325,6 +340,7 @@ namespace RyfylkiBuildingTools
             Filling?.Dispose();
             Hammer?.Dispose();
             Hoe?.Dispose();
+            Precise?.Dispose();
             Grid?.Dispose();
             _harmony?.UnpatchSelf();
         }

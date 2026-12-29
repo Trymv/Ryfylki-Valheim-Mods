@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.9.21
+
+- **Precise moving**: press **H** again in precise rotation to move the piece in small steps in all directions. Coloured arrows show the directions, and
+  the step goes from 1 cm to 2 m. The piece is held still from the first scroll step until you click or press Esc. It also works for drawn rooms and copies.
+- H works on what is **already built**: look at a piece and press H with Repair chosen, or **Left Alt + H** with a piece in hand. A click puts it
+  down, and Esc puts it back where it was. It costs nothing, a chest keeps what is in it, and undo moves it back.
+- **H** now switches between turning and moving, and **Esc** ends it.
+- The panel shows the keys as buttons that light up while you press them, and marks the line that the wheel changes.
+
+## 0.9.20
+
+- Two new choices for the cultivator: **Cultivate (Keep road)** and **Grass (Keep road)**. They work like the normal ones, but leave paved road as it is,
+  also its height.
+
+## 0.9.19
+
+- **Left Alt + Z** and **Left Alt + Shift + Z** also undo and redo what you build and remove one piece at a time with the hammer. A removed piece that
+  comes back is new: a chest is empty, and a sign or portal has no text. Scaffoldings and hanging platforms from Ryfylki - Buildables are left out.
+- Undoing a bed that is your spawn point also clears the spawn point, like the hammer does.
+- The green preview shows the ends of thick walls, such as stone, which were missing. This is also fixed for chimneys.
+- The preview no longer shows the sides between walls that touch each other, so a room looks like one shape.
+
+## 0.9.18
+
+- **C** with the hammer in hand selects the same kind of piece as the one you look at, turned the same way. It works on Repair too. C still
+  switches between walking and running when you do not look at a piece. Both the key and the feature are in the settings ("Pick piece").
+
 ## 0.9.17
 
 - Copying with the hammer, and **Copy a room**, left out doors and gates. A copied door is closed when it is pasted.

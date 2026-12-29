@@ -167,11 +167,13 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>The room is planned level first, because the ground and the foundation follow it. Then it is tilted.</summary>
         private BuildPlan PlanAt(WallShape wall, bool isCircle, FloorFrame start, DrawnRectangle rectangle, Adjustment adjustment)
         {
-            FloorFrame level = new FloorFrame(start.Origin, start.Rotation * adjustment.LevelRotation);
+            adjustment.BaseTurn = start.Rotation.eulerAngles.y;
+            Vector3 origin = start.Origin + adjustment.Sideways;
+            FloorFrame level = new FloorFrame(origin, start.Rotation * adjustment.LevelRotation);
             BuildPlan plan = isCircle ? PlanCircle(wall, level, adjustment) : PlanRectangle(wall, level, rectangle, adjustment);
             return adjustment.IsLevel
                 ? plan
-                : plan.Turned(start.Origin + (Vector3.up * (adjustment.Height + _height)), start.Rotation * adjustment.Rotation * Quaternion.Inverse(level.Rotation));
+                : plan.Turned(origin + (Vector3.up * (adjustment.Height + _height)), start.Rotation * adjustment.Rotation * Quaternion.Inverse(level.Rotation));
         }
 
         /// <summary>The direction in which the player looks, seen from above and relative to the room.</summary>

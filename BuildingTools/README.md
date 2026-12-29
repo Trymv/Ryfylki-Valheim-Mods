@@ -59,7 +59,15 @@ hidden meanwhile, so it does not cover the preview ("Always show the ghost piece
 - **Supports** places poles under a roof or ceiling that stands but is weak, so that more can be built on it.
 - **Copy a room**: look at a wall and click to copy. Then look somewhere else, scroll to turn, Shift + scroll to
   move it up and down, and click to place it. Shift + click takes the last copy, also after a restart.
-- **Left Alt + Z** undoes the last builds, and **Left Alt + Shift + Z** builds them again.
+- **Left Alt + Z** undoes the last builds, and **Left Alt + Shift + Z** builds them again. This also works for what you build and remove one
+  piece at a time. Bringing back a removed piece costs what you got for it, so pick up the materials first. It comes back without what was in it,
+  such as the text on a sign or the name of a portal.
+
+## Pick a piece
+
+With the hammer in hand, look at something that is built and press **C**. You then hold the same kind of piece, turned the same way.
+C still switches between walking and running when you do not look at a piece, and while you use one of the building tools. The key is in
+the settings.
 
 ## Copy and paste with the hammer
 
@@ -84,15 +92,27 @@ choose. Repair is the normal hammer.
   - **N** shows only that corner, so you can see exactly where it goes. Press N again to see everything. The key is in the settings.
 - **Esc** goes back to Repair.
 
-## Precise rotation
+## Precise rotation and moving
 
-Press **H** with the hammer in hand to turn the piece in small steps around all axes. Press H again to go back to normal.
+Press **H** with the hammer in hand to turn the ghost piece in small steps. Press **H** again to switch between turning and moving, and **Esc** to
+end it. The panel shows the keys, and lights up those you press.
 
-- **Scroll** turns it, **Shift + scroll** tilts it, and **Ctrl + scroll** rolls it.
-- **Ctrl + Shift + scroll** changes the step, from 0.5 to 90 degrees. The step is remembered, and is in the settings too.
-- **Left Alt + scroll** raises and lowers it by 5 cm, and **Left Alt + Shift + scroll** by 50 cm. The building tools wait until you
-  press H again.
-- While you **draw a square or circle**, or use the copy and paste of the hammer, H turns and moves the whole thing. Press H again to
+| | Turning | Moving |
+|---|---|---|
+| **Scroll** | turns | away and back |
+| **Shift + scroll** | tilts | right and left |
+| **Ctrl + scroll** | rolls | up and down |
+| **Ctrl + Shift + scroll** | step, 0.5 to 90 degrees | step, 1 cm to 2 m |
+| **Left Alt + scroll** | up and down by 5 cm, with Shift by 50 cm | |
+
+- When you **move** the ghost piece, it stays where it is from the first scroll step, also when you look away. Click to build it. The next one
+  follows your aim again.
+- Arrows show the directions, in the same colours as in the panel. They follow the sides of the piece, and are chosen from where you look when you start.
+  Something can be moved up to 10 m.
+- **Pieces that are already built:** look at one and press H with **Repair** chosen, or **Left Alt + H** with a piece in hand. Click to put it down, or
+  press Esc to put it back. It is free, everything in it is kept, and Left Alt + Z moves it back. Boats and carts cannot be moved like this. A piece
+  without support falls, like a new one.
+- While you **draw a square or circle**, or use the copy and paste of the hammer, H turns and moves the whole thing. Press Esc to
   keep it like that and go on with the size.
 - **Shift + middle click** on a built piece copies its exact rotation.
 
@@ -122,6 +142,7 @@ Hold Shift to place a piece freely.
 - **Left Alt + Z** with the hoe in hand undoes the hoe, and not what was built with the hammer. Add Shift for redo.
 
 The **cultivator** has the same circle, square, size, angle and slope, with the same keys, for cultivating and for growing grass.
+**Cultivate (Keep road)** and **Grass (Keep road)** do the same, but never change paved road or its height, so you can work right up to it.
 Planting works as normal, and **Left Alt + Z** also undoes it and gives the seeds back, as long as the plant has not grown up yet.
 The hoe and the cultivator share the shape and the list of what can be undone, so the last thing you did with either is undone first.
 
@@ -142,7 +163,7 @@ as "needs open ground", still count.
 
 ## Limits
 
-- Undo works up to 50 m away, for the last 50 builds. Both can be changed in the settings.
+- Undo works up to 50 m away, for the last 50 builds, where every single piece counts as one. Both can be changed in the settings.
 - The ground can be raised or dug down 20 m from its original height, or up to 100 m if you change the settings. The normal game
   has 8 m, so players without this mod see everything beyond that cut off, and so do you if you remove the mod. The points of the ground are 1 m apart, so turned squares get
   slightly uneven edges.

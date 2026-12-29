@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -12,6 +13,9 @@ namespace RyfylkiBuildingTools.InGame
 
         /// <summary>What the player got back for the replaced pieces.</summary>
         public MaterialBalance Recovered { get; set; }
+
+        /// <summary>Set when the job only moved a piece. Then nothing was built, replaced or paid.</summary>
+        public MovedPiece Move { get; set; }
 
         public bool IsCheated { get; set; }
 
@@ -50,6 +54,15 @@ namespace RyfylkiBuildingTools.InGame
             AddDone(job);
         }
 
+        /// <summary>A single piece that something else has destroyed would only make undo do nothing.</summary>
+        public void ForgetLastWhile(Func<BuildJob, bool> isGone)
+        {
+            while (LastDone != null && isGone(LastDone))
+            {
+                _done.RemoveAt(_done.Count - 1);
+            }
+        }
+
         public void MoveToDone(BuildJob job)
         {
             _undone.Remove(job);
@@ -76,6 +89,10 @@ namespace RyfylkiBuildingTools.InGame
             {
                 job.BuiltPieceIds = job.BuiltPieceIds.ConvertAll(NewIdOf);
                 job.ReplacedPieces.ForEach(replaced => replaced.Id = NewIdOf(replaced.Id));
+                if (job.Move != null)
+                {
+                    job.Move.Id = NewIdOf(job.Move.Id);
+                }
             }
         }
 

@@ -79,7 +79,8 @@ namespace RyfylkiBuildingTools.InGame
         [HarmonyPriority(Priority.Last)]
         private static void Postfix(string name, ref bool __result) => __result = __result && !SnapChoice.IsTakenFromGame(name)
             && BuildingToolsPlugin.Instance?.Hammer?.IsTakenFromGame(name) != true
-            && BuildingToolsPlugin.Instance?.Filling?.IsTakenFromGame(name) != true;
+            && BuildingToolsPlugin.Instance?.Filling?.IsTakenFromGame(name) != true
+            && BuildingToolsPlugin.Instance?.Picker?.IsTakenFromGame(name) != true;
     }
 
     /// <summary>While a room is drawn, the snap keys choose a corner of the room and not of the held wall.</summary>

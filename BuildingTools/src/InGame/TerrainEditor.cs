@@ -90,9 +90,12 @@ namespace RyfylkiBuildingTools.InGame
         }
 
         /// <summary>Does the same as the game does for a circle, but within any shape.</summary>
-        public static void Apply(IReadOnlyList<TerrainZone> zones, BrushShape shape, Vector3 position, TerrainOp.Settings settings)
+        public static void Apply(IReadOnlyList<TerrainZone> zones, BrushShape shape, Vector3 position, TerrainOp.Settings settings, bool isKeepingRoad)
         {
             float levelHeight = position.y + settings.m_levelOffset;
+
+            // From all zones, because a road can lie right beside the border between two of them.
+            HashSet<(int X, int Y)> road = isKeepingRoad ? FindRoad(zones, shape) : new HashSet<(int X, int Y)>();
             if (settings.m_raise)
             {
                 Raise(zones, shape, position.y, settings);
@@ -109,14 +112,26 @@ namespace RyfylkiBuildingTools.InGame
                 if (settings.m_smooth)
                 {
                     ForEachPoint(zone, shape, settings.m_smoothRadius, (x, y, share) =>
-                        zone.Smooth(x, y, (levelHeight + RiseAt(zone, shape, x, y) - zone.HeightAt(x, y)) * (1f - Mathf.Pow(Mathf.Clamp01(share), settings.m_smoothPower))));
+                    {
+                        if (!PavedGround.IsCornerOfAny(road, WallFill.KeyOf(zone.PointAt(x, y))))
+                        {
+                            zone.Smooth(x, y, (levelHeight + RiseAt(zone, shape, x, y) - zone.HeightAt(x, y)) * (1f - Mathf.Pow(Mathf.Clamp01(share), settings.m_smoothPower)));
+                        }
+                    });
                 }
 
                 if (settings.m_paintCleared)
                 {
-                    Paint(zone, shape, position.y, settings);
+                    Paint(zone, shape, position.y, settings, isKeepingRoad);
                 }
             }
+        }
+
+        private static HashSet<(int X, int Y)> FindRoad(IEnumerable<TerrainZone> zones, BrushShape shape)
+        {
+            return new HashSet<(int X, int Y)>(zones.SelectMany(zone => PointsAround(zone, shape.Centre, shape.Reach + 1f)
+                .Where(point => PavedGround.IsRoad(zone.PaintAt(point.X, point.Y)))
+                .Select(point => WallFill.KeyOf(zone.PointAt(point.X, point.Y)))));
         }
 
         private static float RiseAt(TerrainZone zone, BrushShape shape, int x, int y) => shape.RiseAt(zone.PointAt(x, y));
@@ -160,7 +175,7 @@ namespace RyfylkiBuildingTools.InGame
             }
         }
 
-        private static void Paint(TerrainZone zone, BrushShape shape, float height, TerrainOp.Settings settings)
+        private static void Paint(TerrainZone zone, BrushShape shape, float height, TerrainOp.Settings settings, bool isKeepingRoad)
         {
             Color color = ColorOf(settings.m_paintType);
             bool isChangingSnow = settings.m_paintType == TerrainModifier.PaintType.Cultivate && WorldGenerator.IsDeepnorth(shape.Centre.x, shape.Centre.y);
@@ -172,7 +187,9 @@ namespace RyfylkiBuildingTools.InGame
                     bool isTooHigh = settings.m_paintHeightCheck && zone.HeightAt(x, y) > height + RiseAt(zone, shape, x, y);
                     if (share < 1f && !isTooHigh)
                     {
-                        PaintPoint(zone, x, y, color, StrengthAt(share, settings), isChangingSnow);
+                        Color ground = zone.PaintAt(x, y);
+                        float strength = StrengthAt(share, settings) * (isKeepingRoad && isChangingSnow ? 1f - PavedGround.ShareOf(ground) : 1f);
+                        PaintPoint(zone, x, y, isKeepingRoad ? PavedGround.PaintBeside(ground, color) : color, strength, isChangingSnow);
                     }
                 }
             }

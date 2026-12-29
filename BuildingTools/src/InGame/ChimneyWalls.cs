@@ -108,7 +108,7 @@ namespace RyfylkiBuildingTools.InGame
             if (remaining.Count > 0)
             {
                 _pieces.AddRange(LooseParts(remaining).Select(parts => WithHoles(piece, middle, rowBottom, rowFrame, parts)));
-                _faces.AddRange(remaining.Select(part => ToFace(part, side)));
+                _faces.AddRange(remaining.SelectMany(part => FacesOf(part, side)));
             }
         }
 
@@ -197,15 +197,14 @@ namespace RyfylkiBuildingTools.InGame
                 Enumerable.Range(0, count).Select(i => kinds[(2 * count - 2 - i) % count]).ToList());
         }
 
-        private PreviewFace ToFace(ConvexPolygon part, int side)
+        private IEnumerable<PreviewFace> FacesOf(ConvexPolygon part, int side)
         {
-            const float LineWidth = 0.02f;
             Vector2 direction = DirectionOf(side);
             Vector2 outward = new Vector2(direction.y, -direction.x);
             Vector2 start = _boundary[side] + (outward * (_wall.Thickness * 0.5f));
-            return new PreviewFace(
+            return PreviewFaces.ForUprightShape(
                 part.Points.Select(point => _frame.ToWorld(start + (direction * point.x), point.y)).ToList(),
-                part.Points.Select(_ => LineWidth).ToList());
+                _frame.ToWorld(-outward * _wall.Thickness) - _frame.ToWorld(Vector2.zero));
         }
     }
 }
