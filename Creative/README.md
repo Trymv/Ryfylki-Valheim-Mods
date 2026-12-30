@@ -24,7 +24,7 @@ good.** Items and buildings made with cheats are marked too. The mod asks before
 | Tab | What it does |
 | --- | --- |
 | Cheats | The main switch, and one for each cheat. Repairs everything nearby, and teleports you back. |
-| Items | Click to get an item, right-click to see how it is made, middle-click to make it a favourite. Choose the amount and quality at the top. Can also remove all items on the ground nearby. |
+| Items | Click to get an item, right-click to see how it is made, middle-click to make it a favourite. Choose the amount and quality at the top. Can also remove all items on the ground nearby. An orange line marks a version of an item that looks different, such as the sword of a Fallen Warrior. |
 | Monsters | Click to spawn. Choose the amount, the stars, and whether they are normal, peaceful or tamed. With more stars than a monster can have, it gets the most it can. |
 | World | Morning, day, evening and night, a sun that stands still, the weather, and a button that discovers the whole map. |
 | Player | The forsaken power and the level of each skill. |

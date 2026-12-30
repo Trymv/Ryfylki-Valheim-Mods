@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Ryfylki.Shared;
 using RyfylkiQualityOfLife.Common;
 using UnityEngine;
 
@@ -117,6 +118,11 @@ namespace RyfylkiQualityOfLife.Chests
         {
             float scale = GuiTools.Scale;
             GUIStyle style = new GUIStyle(GUI.skin.textField) { fontSize = Mathf.RoundToInt(17f * scale), alignment = TextAnchor.MiddleLeft };
+            if (IsTyping)
+            {
+                TextFieldKeys.LeaveFieldOnEnter();
+            }
+
             GUI.SetNextControlName(FieldName);
             s_text = GUI.TextField(new Rect(area.x * scale, area.y * scale, area.width * scale, area.height * scale), s_text, 40, style);
             if (s_isFocusWanted)
@@ -125,7 +131,7 @@ namespace RyfylkiQualityOfLife.Chests
                 s_isFocusWanted = false;
             }
 
-            bool isLeaving = Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.Escape);
+            bool isLeaving = Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape;
             if (isLeaving)
             {
                 GUI.FocusControl(null);

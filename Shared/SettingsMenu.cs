@@ -176,6 +176,7 @@ namespace Ryfylki.Shared
 
         private void DrawContent()
         {
+            TextFieldKeys.LeaveFieldOnEnter();
             DrawTabs();
             DrawSearchField();
             DrawServerNote();

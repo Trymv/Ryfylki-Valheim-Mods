@@ -14,6 +14,7 @@ namespace RyfylkiCreative.Pages
         private const int RightButton = 1;
         private const int MiddleButton = 2;
 
+        private static readonly Color s_variantColor = new Color(1f, 0.63f, 0.2f);
         private static readonly ItemGroup[] s_groups = (ItemGroup[])Enum.GetValues(typeof(ItemGroup));
 
         private readonly ItemCatalog _catalog;
@@ -138,6 +139,11 @@ namespace RyfylkiCreative.Pages
             CatalogItem item = _items[index];
             MenuStyle.Fill(cell, isUnderMouse ? new Color(1f, 0.8f, 0.5f, 0.25f) : new Color(0f, 0f, 0f, 0.35f));
             MenuStyle.DrawIcon(new Rect(cell.x + 5f, cell.y + 5f, cell.width - 10f, cell.height - 10f), item.Icon);
+            if (item.Variant != null)
+            {
+                MenuStyle.Fill(new Rect(cell.x, cell.yMax - 3f, cell.width, 3f), s_variantColor);
+            }
+
             if (!isUnderMouse)
             {
                 return;

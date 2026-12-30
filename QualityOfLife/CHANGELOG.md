@@ -35,6 +35,8 @@
 - Fixed: the way to a gravestone could disappear right after a portal.
 - Fixed: the cheat "inventorysize" with fewer rows could put two items in one place, and one was lost.
 - Gold, gold ore and frostwood have large stacks and half weight like other metals and wood.
+- Both Enter keys leave the search field for chests. In the F7 window, Enter leaves a text field too.
+- Servers check messages from players more strictly. Not tested on a server yet.
 
 ## 0.9.0
 
