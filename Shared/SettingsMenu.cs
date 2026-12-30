@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using BepInEx.Configuration;
 using UnityEngine;
@@ -12,6 +13,9 @@ namespace Ryfylki.Shared
     /// </summary>
     internal sealed class SettingsMenu : IDisposable
     {
+        /// <summary>A tag for decimal numbers that are written instead of chosen with a slider.</summary>
+        public const string TypedNumber = "RyfylkiTypedNumber";
+
         private const float WindowWidth = 1060f;
         private const float WindowHeight = 860f;
         private const float RowHeight = 34f;
@@ -35,6 +39,8 @@ namespace Ryfylki.Shared
         private readonly Func<Player, bool> _canTakeInput;
         private ConfigFile _config;
         private ConfigEntryBase _entryWaitingForKey;
+        private ConfigEntryBase _entryWithTypedText;
+        private string _typedText = string.Empty;
         private KeyCode[] _choosableKeys;
         private Vector2 _scrollPosition;
         private string _chosenSection = EverySection;
@@ -439,6 +445,9 @@ namespace Ryfylki.Shared
                     AcceptableValueRange<int> wholeRange = (AcceptableValueRange<int>)entry.Description.AcceptableValues;
                     DrawSlider(number, wholeRange.MinValue, wholeRange.MaxValue, 1f, chosen => entry.BoxedValue = Mathf.RoundToInt(chosen));
                     break;
+                case float number when entry.Description.Tags.Contains(TypedNumber):
+                    DrawNumberField(entry, number, width);
+                    break;
                 case float number:
                     AcceptableValueRange<float> range = (AcceptableValueRange<float>)entry.Description.AcceptableValues;
                     DrawSlider(number, range.MinValue, range.MaxValue, 0.05f, chosen => entry.BoxedValue = chosen);
@@ -473,6 +482,27 @@ namespace Ryfylki.Shared
             if (GUILayout.Button(text, width))
             {
                 _entryWaitingForKey = isWaiting ? null : entry;
+            }
+        }
+
+        /// <summary>Shows what was typed while you write, because "1." or an empty field is not a number yet.</summary>
+        private void DrawNumberField(ConfigEntryBase entry, float number, GUILayoutOption width)
+        {
+            string fieldName = $"{entry.Definition.Section}.{entry.Definition.Key}";
+            bool isWriting = _entryWithTypedText == entry && GUI.GetNameOfFocusedControl() == fieldName;
+            string text = isWriting ? _typedText : number.ToString("0.##", CultureInfo.InvariantCulture);
+            GUI.SetNextControlName(fieldName);
+            string typed = GUILayout.TextField(text, width);
+            if (typed == text)
+            {
+                return;
+            }
+
+            _entryWithTypedText = entry;
+            _typedText = typed;
+            if (float.TryParse(typed.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out float written))
+            {
+                entry.BoxedValue = entry.Description.AcceptableValues?.Clamp(written) ?? written;
             }
         }
 

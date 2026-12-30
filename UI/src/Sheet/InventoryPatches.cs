@@ -30,6 +30,13 @@ namespace RyfylkiUI.Sheet
             private static void Postfix(InventoryGui __instance) => InventoryBar.AfterResize(__instance);
         }
 
+        /// <summary>The game shows the hammer and the plates behind it again in every frame.</summary>
+        [HarmonyPatch(typeof(InventoryGui), "UpdateRepair")]
+        internal static class RepairPatch
+        {
+            private static void Postfix(InventoryGui __instance) => RepairPlace.Update(__instance);
+        }
+
         /// <summary>A forgotten search must not dim items the next time.</summary>
         [HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.Show))]
         internal static class ShowPatch

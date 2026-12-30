@@ -34,8 +34,8 @@ namespace RyfylkiUI.Display
             s_area.localScale = new Vector3(size, size, 1f);
             s_area.anchoredPosition = new Vector2(StatusBars.LeftEdge, -top - GapToBars);
             Sort(player);
-            float nextTop = ShowRow(s_good, s_goodCells, 0f, false);
-            nextTop = ShowRow(s_bad, s_badCells, nextTop, true);
+            float nextTop = ShowRow(s_good, s_goodCells, 0f);
+            nextTop = ShowRow(s_bad, s_badCells, nextTop);
             Bottom = top + GapToBars + (nextTop * size);
         }
 
@@ -52,11 +52,11 @@ namespace RyfylkiUI.Display
         }
 
         /// <summary>Gives the top of the next row back.</summary>
-        private static float ShowRow(List<StatusEffect> effects, List<EffectCell> cells, float top, bool isBad)
+        private static float ShowRow(List<StatusEffect> effects, List<EffectCell> cells, float top)
         {
             while (cells.Count < effects.Count)
             {
-                cells.Add(new EffectCell(s_area, isBad));
+                cells.Add(new EffectCell(s_area));
             }
 
             for (int i = 0; i < cells.Count; i++)

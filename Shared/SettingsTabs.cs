@@ -17,7 +17,7 @@ namespace Ryfylki.Shared
         private const string CollectionName = "Ryfylki - ";
 
         /// <summary>Raise this when the window changes. The mod with the newest window then draws it for all of them.</summary>
-        private const int WindowVersion = 5;
+        private const int WindowVersion = 6;
 
         private static List<KeyValuePair<string, ConfigFile>> Registered
         {

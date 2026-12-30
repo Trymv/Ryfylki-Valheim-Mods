@@ -28,7 +28,8 @@ namespace RyfylkiUI
         private const string Items = "2. Inventory and equipment";
         private const string Screen = "3. Health, buffs and items on the screen";
         private const string Bar = "4. Quick bar";
-        private const string Map = "5. Small map";
+        private const float LongestWait = 3600f;
+        private const string Map = "5. Mini map";
 
         private readonly ConfigFile _config;
 
@@ -86,6 +87,8 @@ namespace RyfylkiUI
 
         public ConfigEntry<float> QuickBarSeconds { get; private set; }
 
+        public ConfigEntry<float> QuickBarHiddenOpacity { get; private set; }
+
         public ConfigEntry<float> QuickBarSize { get; private set; }
 
         public ConfigEntry<float> MapSize { get; private set; }
@@ -130,14 +133,15 @@ namespace RyfylkiUI
         private void BindQuickBar()
         {
             QuickBar = Switch(Bar, "Quick bar at the bottom", "Moves the bar with keys 1 to 8 to the bottom of the screen, and always shows all places.");
-            QuickBarSeconds = Decimal(Bar, "Hide after seconds", 0f, 0f, 60f, "The bar fades away when you have not used it for this long. 0: it always shows.");
+            QuickBarSeconds = _config.Bind(Bar, "Hide after seconds", 0f, new ConfigDescription("The bar fades away when you have not used it for this long. 0: it always shows.", new AcceptableValueRange<float>(0f, LongestWait), ServerSettings.OwnChoice, SettingsMenu.TypedNumber));
+            QuickBarHiddenOpacity = Decimal(Bar, "Opacity when hidden", 0f, 0f, 1f, "How well you still see the bar after it faded away. 0: not at all, 1: as clearly as before.");
             QuickBarSize = Decimal(Bar, "Size of the quick bar", 1f, 0.5f, 1.5f, "Compared to the normal size.");
         }
 
         private void BindMap()
         {
-            MapSize = Decimal(Map, "Size of the small map", 1f, 0.5f, 2.5f, "Compared to the normal size.");
-            MapCorner = _config.Bind(Map, "Corner of the small map", ScreenCorner.TopRight, Describe("Where the map stands.", null));
+            MapSize = Decimal(Map, "Size of the mini map", 1f, 0.5f, 2.5f, "Compared to the normal size.");
+            MapCorner = _config.Bind(Map, "Corner of the mini map", ScreenCorner.TopRight, Describe("Where the map stands.", null));
             MapSideDistance = Whole(Map, "Distance from the side", 40, 0, 1500, "From the left or right edge of the screen.");
             MapEdgeDistance = Whole(Map, "Distance from top or bottom", 40, 0, 800, "From the upper or lower edge of the screen.");
         }

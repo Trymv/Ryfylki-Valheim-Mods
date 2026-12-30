@@ -134,7 +134,7 @@ namespace RyfylkiUI.Display
         {
             float seconds = UiPlugin.Options.QuickBarSeconds.Value;
             bool isShown = !IsMoved || seconds <= 0f || InventoryGui.IsVisible() || Time.time - s_lastUse < seconds;
-            s_look.alpha = isShown ? 1f : Mathf.MoveTowards(s_look.alpha, 0f, FadeSpeed * Time.deltaTime);
+            s_look.alpha = isShown ? 1f : Mathf.MoveTowards(s_look.alpha, UiPlugin.Options.QuickBarHiddenOpacity.Value, FadeSpeed * Time.deltaTime);
         }
 
         [HarmonyPatch(typeof(Player), nameof(Player.UseHotbarItem))]

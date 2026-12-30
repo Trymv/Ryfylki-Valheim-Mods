@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace RyfylkiUI.Display
 {
-    /// <summary>The size and place of the small map, with the same edge as the other parts.</summary>
+    /// <summary>The size and place of the mini map, with the same edge as the other parts.</summary>
     internal static class MapPlace
     {
         private static Minimap s_map;

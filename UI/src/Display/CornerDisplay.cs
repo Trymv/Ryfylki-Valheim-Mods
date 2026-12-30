@@ -18,15 +18,18 @@ namespace RyfylkiUI.Display
         private const float SmallHalf = 27f;
         private const float SmallTextSize = 14f;
         private const float BossTextSize = 15f;
-        private const float Step = 58f;
+        private const float Gap = 4f;
+        private const float Step = (2f * SmallHalf) + Gap;
         private const int CellsPerRow = 3;
         private const float FoodSecondsShownAsMinutes = 60f;
         private static readonly Vector2 s_cornerDistance = new Vector2(14f, 14f);
-        private static readonly Vector2 s_largeMiddle = new Vector2(122f, 122f);
-        private static readonly Vector2 s_bossMiddle = new Vector2(38f, 38f);
-        private static readonly Vector2 s_firstPotion = new Vector2(225f, 84f);
-        private static readonly Vector2 s_firstArrow = new Vector2(196f, 55f);
-        private static readonly Vector2 s_firstFood = new Vector2(225f, 26f);
+
+        // The boss power, the painting and the food stand on the same line, with the same gap between all diamonds.
+        private static readonly Vector2 s_bossMiddle = new Vector2(BossHalf, BossHalf);
+        private static readonly Vector2 s_largeMiddle = PlaceRightOf(s_bossMiddle, BossHalf, LargeHalf, LargeHalf);
+        private static readonly Vector2 s_firstFood = PlaceRightOf(s_largeMiddle, LargeHalf, SmallHalf, SmallHalf + Step) - new Vector2(0f, Step);
+        private static readonly Vector2 s_firstArrow = PlaceRightOf(s_largeMiddle, LargeHalf, SmallHalf, SmallHalf + (Step * 0.5f));
+        private static readonly Vector2 s_firstPotion = PlaceRightOf(s_largeMiddle, LargeHalf, SmallHalf, SmallHalf + Step);
         private static readonly Color s_waitingPower = new Color(0.55f, 0.5f, 0.5f, 0.75f);
 
         /// <summary>Makes the grey painting look like old bronze.</summary>
@@ -61,6 +64,12 @@ namespace RyfylkiUI.Display
             ShowPotions();
             ShowArrows(player);
             ShowFoods(player);
+        }
+
+        /// <summary>Slanted sides are the same distance apart when the steps sideways and upwards together are the same.</summary>
+        private static Vector2 PlaceRightOf(Vector2 neighbour, float neighbourHalf, float ownHalf, float height)
+        {
+            return new Vector2(neighbour.x + neighbourHalf + ownHalf + Gap - Mathf.Abs(height - neighbour.y), height);
         }
 
         private static void MakePainting(Hud hud)

@@ -15,6 +15,7 @@ Works alone, and together with [Ryfylki - Quality of Life+](../QualityOfLife/REA
   in the middle, and three potions and three arrows below. The weight is between utility and trinket.
 - Nothing in the game fits the necklace and the rings yet. They are ready for a later mod.
 - Attributes: health, stamina, Eitr, armour and how much damage you resist. The list gets a scroll bar when it is longer than the window.
+- The hammer for repairing stands in the upper right corner of the crafting window.
 - Keys (F7 to change): `Y` `U` `I` drink potions, `H` `J` `N` choose arrows. Hold `Left Alt` and scroll while you aim to change arrows.
 
 ## Screen
@@ -22,8 +23,9 @@ Works alone, and together with [Ryfylki - Quality of Life+](../QualityOfLife/REA
 - Health, stamina and Eitr in the upper left corner, always the same size. Eitr hides when you have none. Numbers on the left, on the right or off.
 - Buffs in one row below the bars, debuffs in the next.
 - Lower left corner: a painting where active abilities will be one day, the boss power beside it, and rows for potions, arrows and food.
-- The bar with keys 1 to 8 stands at the bottom. It can fade away some seconds after use (0 = always shown, the default).
-- The small map can be moved to any corner and made larger or smaller.
+- The bar with keys 1 to 8 stands at the bottom. It can fade away some seconds after use (0 = always shown, the default),
+  completely or to a low opacity.
+- The mini map can be moved to any corner and made larger or smaller.
 
 Press **F7** for the settings. Every part can be switched off or made larger and smaller.
 
