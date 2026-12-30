@@ -6,6 +6,7 @@ using RyfylkiQualityOfLife.Animals;
 using RyfylkiQualityOfLife.Building;
 using RyfylkiQualityOfLife.Chests;
 using RyfylkiQualityOfLife.Combat;
+using RyfylkiQualityOfLife.Commands;
 using RyfylkiQualityOfLife.Common;
 using RyfylkiQualityOfLife.Farming;
 using RyfylkiQualityOfLife.Sizes;
@@ -82,6 +83,9 @@ namespace RyfylkiQualityOfLife
             InventoryKeys.Update(player);
             SlotKeys.Update(player);
             ChestSearch.Update();
+            SharedChest.Update();
+            // Before the tool menu, which stays closed while the wheel changes arrows.
+            ArrowWheel.Update(player);
             ToolWheel.Update(player);
             PlantGrid.Update();
             PlantMenu.Update(player);
@@ -95,7 +99,7 @@ namespace RyfylkiQualityOfLife
             CrouchCollider.Update(player);
             RampWalking.Update();
             PortalMap.Update();
-            PortalPins.Update();
+            MapIcons.Update();
         }
 
         private void OnGUI()
@@ -114,6 +118,7 @@ namespace RyfylkiQualityOfLife
                 PortalMap.Draw();
             }
 
+            ConsoleHelpBox.Draw();
             Settings.Draw();
         }
 

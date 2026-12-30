@@ -9,7 +9,8 @@ namespace RyfylkiQualityOfLife.Travel
     /// <summary>Walking into a portal opens the map with all portals, and a click on one goes there.</summary>
     internal static class PortalMap
     {
-        private const Minimap.PinType PinType = Minimap.PinType.Icon4;
+        /// <summary>The game has no filter for this type. With another one it would show icons again that the player has hidden.</summary>
+        private const Minimap.PinType PinType = Minimap.PinType.None;
         private const float SamePlace = 1f;
         private const float WideZoom = 0.3f;
         private const float AlwaysShowNames = 10f;

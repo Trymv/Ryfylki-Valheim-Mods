@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
 
 namespace RyfylkiQualityOfLife.World
 {
@@ -40,6 +43,7 @@ namespace RyfylkiQualityOfLife.World
             int partsMined = Mathf.CeilToInt(before / PartHealth(rock)) - Mathf.CeilToInt(after / PartHealth(rock));
             Player miner = hit.GetAttacker() as Player;
             bool isCheated = miner != null && miner.GetInventory().CheatedDamagingItemEquipped();
+            CountStatistics(rock, miner, partsMined, isCheated);
             for (int i = 0; i < partsMined; i++)
             {
                 DropOre(rock, FindDropPlace(miner, hit, point), isCheated);
@@ -49,6 +53,26 @@ namespace RyfylkiQualityOfLife.World
             {
                 rock.m_destroyedEffect.Create(point, Quaternion.identity);
                 rock.GetComponent<ZNetView>().Destroy();
+            }
+        }
+
+        private static void CountStatistics(MineRock5 rock, Player miner, int partsMined, bool isCheated)
+        {
+            if (miner == null || miner != Player.m_localPlayer)
+            {
+                return;
+            }
+
+            Game.instance.IncrementPlayerStat(PlayerStatType.MineHits, 1f, isCheated);
+            if (partsMined <= 0)
+            {
+                return;
+            }
+
+            Game.instance.IncrementPlayerStat(PlayerStatType.Mines, partsMined, isCheated);
+            if (Enum.TryParse($"MineTier{rock.m_minToolTier}", out PlayerStatType tier))
+            {
+                Game.instance.IncrementPlayerStat(tier, partsMined, isCheated);
             }
         }
 

@@ -13,8 +13,15 @@ namespace RyfylkiQualityOfLife.World
         private const int MostAtOnce = 500;
         private const int MostEffects = 10;
 
-        private static bool Prefix(Player __instance, ItemDrop.ItemData toolItem)
+        /// <summary>Last, because Building Tools uses the same click for its own tools on the hammer.</summary>
+        [HarmonyPriority(Priority.Last)]
+        private static bool Prefix(Player __instance, ItemDrop.ItemData toolItem, bool __runOriginal)
         {
+            if (!__runOriginal)
+            {
+                return false;
+            }
+
             if (__instance != Player.m_localPlayer || !QualityOfLifePlugin.Options.AreaRepair.Value || !Keys.IsShiftHeld || !__instance.InPlaceMode())
             {
                 return true;

@@ -18,15 +18,15 @@ namespace RyfylkiQualityOfLife.Slots
         {
             Player player = Player.m_localPlayer;
             bool isHidden = !QualityOfLifePlugin.Options.ArrowDisplay.Value || Hud.IsUserHidden() || Minimap.IsOpen() || InventoryGui.IsVisible() || player.IsDead();
-            ItemDrop.ItemData weapon = isHidden ? null : player.GetCurrentWeapon();
-            if (weapon == null || string.IsNullOrEmpty(weapon.m_shared.m_ammoType))
+            string ammoType = isHidden ? null : ArrowChoice.AmmoTypeInHand(player);
+            if (ammoType == null)
             {
                 return;
             }
 
-            ItemDrop.ItemData current = FindCurrent(player, weapon.m_shared.m_ammoType);
+            ItemDrop.ItemData current = ArrowChoice.FindCurrent(player, ammoType);
             Rect place = FindPlace();
-            foreach (KeyValuePair<ItemDrop.ItemData, string> arrow in ArrowsToShow(current, weapon.m_shared.m_ammoType))
+            foreach (KeyValuePair<ItemDrop.ItemData, string> arrow in ArrowsToShow(current, ammoType))
             {
                 DrawArrow(place, arrow.Key, arrow.Value, arrow.Key == current);
                 place.x += place.width + Gap;
@@ -38,20 +38,11 @@ namespace RyfylkiQualityOfLife.Slots
             }
         }
 
-        /// <summary>The game takes the first arrows in the inventory when none are chosen.</summary>
-        private static ItemDrop.ItemData FindCurrent(Player player, string ammoType)
-        {
-            ItemDrop.ItemData chosen = player.GetAmmoItem();
-            bool canUse = chosen != null && chosen.m_shared.m_ammoType == ammoType && player.GetInventory().ContainsItem(chosen);
-            return canUse ? chosen : player.GetInventory().GetAmmoItem(ammoType);
-        }
-
         /// <summary>Each with its key. Arrows from elsewhere in the inventory come first and have no key.</summary>
         private static List<KeyValuePair<ItemDrop.ItemData, string>> ArrowsToShow(ItemDrop.ItemData current, string ammoType)
         {
-            List<KeyValuePair<ItemDrop.ItemData, string>> arrows = ExtraSlots.All.Where(slot => slot.IsOn && slot.IsForArrows)
-                .Select(slot => new KeyValuePair<ItemDrop.ItemData, string>(ExtraSlots.ItemIn(slot), slot.Key.Value.ToString()))
-                .Where(arrow => arrow.Key != null && arrow.Key.m_shared.m_ammoType == ammoType).ToList();
+            List<KeyValuePair<ItemDrop.ItemData, string>> arrows = ArrowChoice.SlotsWith(ammoType)
+                .Select(slot => new KeyValuePair<ItemDrop.ItemData, string>(ExtraSlots.ItemIn(slot), slot.Key.Value.ToString())).ToList();
             if (current != null && !arrows.Exists(arrow => arrow.Key == current))
             {
                 arrows.Insert(0, new KeyValuePair<ItemDrop.ItemData, string>(current, string.Empty));
