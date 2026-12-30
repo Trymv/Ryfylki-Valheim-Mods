@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="RyfylkiSettlers.local.props" Condition="Exists('RyfylkiSettlers.local.props')" />
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>RyfylkiSettlers</AssemblyName>
+    <RootNamespace>RyfylkiSettlers</RootNamespace>
+    <Version>0.1.0</Version>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DebugType>embedded</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=RyfylkiSettlers,$(MSBuildProjectDirectory)\..\Shared=Shared</PathMap>
+    <GameFolder Condition="'$(GameFolder)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Valheim</GameFolder>
+    <ProfileFolder Condition="'$(ProfileFolder)' == ''">$(AppData)\r2modmanPlus-local\Valheim\profiles\Default</ProfileFolder>
+    <ManagedFolder>$(GameFolder)\valheim_Data\Managed</ManagedFolder>
+    <BepInExFolder>$(ProfileFolder)\BepInEx\core</BepInExFolder>
+    <JotunnFolder Condition="'$(JotunnFolder)' == ''">$(ProfileFolder)\BepInEx\plugins\ValheimModding-Jotunn</JotunnFolder>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+    <Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+    <Reference Include="BepInEx" HintPath="$(BepInExFolder)\BepInEx.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BepInExFolder)\0Harmony.dll" Private="false" />
+    <Reference Include="Jotunn" HintPath="$(JotunnFolder)\Jotunn.dll" Private="false" />
+    <Reference Include="assembly_valheim" HintPath="$(ManagedFolder)\assembly_valheim.dll" Private="false" />
+    <Reference Include="assembly_utils" HintPath="$(ManagedFolder)\assembly_utils.dll" Private="false" />
+    <Reference Include="assembly_guiutils" HintPath="$(ManagedFolder)\assembly_guiutils.dll" Private="false" />
+    <Reference Include="netstandard" HintPath="$(ManagedFolder)\netstandard.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(ManagedFolder)\UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedFolder)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AssetBundleModule" HintPath="$(ManagedFolder)\UnityEngine.AssetBundleModule.dll" Private="false" />
+    <Reference Include="Unity.InputSystem" HintPath="$(ManagedFolder)\Unity.InputSystem.dll" Private="false" />
+    <Reference Include="UnityEngine.PhysicsModule" HintPath="$(ManagedFolder)\UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AudioModule" HintPath="$(ManagedFolder)\UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AIModule" HintPath="$(ManagedFolder)\UnityEngine.AIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(ManagedFolder)\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(ManagedFolder)\UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(ManagedFolder)\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(ManagedFolder)\UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ParticleSystemModule" HintPath="$(ManagedFolder)\UnityEngine.ParticleSystemModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AnimationModule" HintPath="$(ManagedFolder)\UnityEngine.AnimationModule.dll" Private="false" />
+    <Reference Include="Unity.TextMeshPro" HintPath="$(ManagedFolder)\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="Splatform" HintPath="$(ManagedFolder)\Splatform.dll" Private="false" />
+    <Reference Include="gui_framework" HintPath="$(ManagedFolder)\gui_framework.dll" Private="false" />
+  </ItemGroup>
+</Project>
