@@ -159,6 +159,9 @@ On a server of somebody else that has this mod, the server decides the limits, t
 settings are grey in the window, and your own come back when you leave. Your keys, and choices that only change what you see or plan yourself,
 stay your own. Nothing is locked when the server does not have the mod.
 
+**Stop blinking where pieces overlap** (on from the start) shows one of two overlapping walls or floors a few millimetres to the side, so
+they do not blink. The piece itself does not move, and only you see it.
+
 **Disable collision checks** (off from the start) lets you build pieces through other pieces, players and animals. Wards, and rules such
 as "needs open ground", still count.
 

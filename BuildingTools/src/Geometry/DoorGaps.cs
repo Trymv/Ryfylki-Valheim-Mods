@@ -13,6 +13,7 @@ namespace RyfylkiBuildingTools.Geometry
         private const float LargestGap = 1.05f;
         private const float LargestOverlap = 0.3f;
         private const float NoGap = 0.04f;
+        private const float NarrowestStrip = 0.05f;
         private const float SmallestArea = 0.0005f;
         private const float SmallestThickness = 0.004f;
         private const float SmallestGapArea = 0.01f;
@@ -55,7 +56,7 @@ namespace RyfylkiBuildingTools.Geometry
         {
             float top = Mathf.Max(_door.Highest, ColumnsBetween(_door.Left, _door.Right).Max(column => UndersideAbove(Middle(column)) ?? _door.Highest));
             IEnumerable<ConvexPolygon> open = SpaceBesideAndAbove(top);
-            foreach (ConvexPolygon blocked in BlockedAbove(top).Concat(_walls).Concat(_door.Areas()))
+            foreach (ConvexPolygon blocked in BlockedAbove(top).Concat(CracksBeside()).Concat(_walls).Concat(_door.Areas()))
             {
                 open = open.SelectMany(area => area.Without(blocked, SmallestArea)).ToList();
             }
@@ -91,6 +92,34 @@ namespace RyfylkiBuildingTools.Geometry
                 .Where(space => space.End < top - SmallestThickness)
                 .Select(space => ConvexPolygon.Rectangle(
                     new Vector2(space.Column.From, space.End), new Vector2(space.Column.To, top + 1f), EdgeKind.RoomBoundary));
+        }
+
+        /// <summary>A strip of a few centimetres along the side of the door is not worth a piece, also when it leads up to a larger gap.</summary>
+        private List<ConvexPolygon> CracksBeside()
+        {
+            const float Step = 0.05f;
+            const float Margin = 0.002f;
+            int count = Mathf.CeilToInt((_door.Highest - _door.Bottom) / Step);
+            List<ConvexPolygon> cracks = new List<ConvexPolygon>();
+            for (int i = 0; i < count; i++)
+            {
+                float from = _door.Bottom + (i * Step);
+                float height = from + (Step * 0.5f);
+                (float Left, float Right)? width = _door.WidthAt(height);
+                float left = WallEndLeft(height) ?? _door.Left;
+                float right = WallEndRight(height) ?? _door.Right;
+                if (width.HasValue && width.Value.Left - left < NarrowestStrip)
+                {
+                    cracks.Add(ConvexPolygon.Rectangle(new Vector2(left - Margin, from), new Vector2(Mathf.Max(left, width.Value.Left) + Margin, from + Step), EdgeKind.RoomBoundary));
+                }
+
+                if (width.HasValue && right - width.Value.Right < NarrowestStrip)
+                {
+                    cracks.Add(ConvexPolygon.Rectangle(new Vector2(Mathf.Min(right, width.Value.Right) - Margin, from), new Vector2(right + Margin, from + Step), EdgeKind.RoomBoundary));
+                }
+            }
+
+            return cracks;
         }
 
         private List<(float From, float To)> ColumnsBetween(float left, float right)

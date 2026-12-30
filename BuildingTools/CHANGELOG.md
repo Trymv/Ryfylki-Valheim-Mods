@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.24
+
+- New setting **Stop blinking where pieces overlap** (on from the start). Walls and floors that are inside each other no longer blink, because one of them is
+  shown a few millimetres to the side. The piece itself does not move, and nothing is saved.
+- Filling around a door also works when you look straight at the door, and leaves out the thin strips along its sides.
+
 ## 0.9.23
 
 - Look at a door or window with a wall in hand and hold Left Alt to fill the gaps around it, such as the corners above an arched door. The wall is cut to

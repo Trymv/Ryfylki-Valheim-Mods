@@ -15,7 +15,7 @@ namespace RyfylkiBuildingTools
     {
         public const string PluginId = "trym.valheim.ryfylki.buildingtools";
         public const string PluginName = "Ryfylki - Building Tools";
-        public const string PluginVersion = "0.9.23";
+        public const string PluginVersion = "0.9.24";
 
         private const string KeySection = "1. Keys";
         private const string FeatureSection = "2. Features";
@@ -104,6 +104,8 @@ namespace RyfylkiBuildingTools
 
         public ConfigEntry<bool> IsIgnoringCollisions { get; private set; }
 
+        public ConfigEntry<bool> HasNoBlinking { get; private set; }
+
         public ConfigEntry<float> LargestHeightChange { get; private set; }
 
         public ConfigEntry<bool> HasHoeTools { get; private set; }
@@ -154,6 +156,8 @@ namespace RyfylkiBuildingTools
 
         internal SettingsMenu Settings { get; private set; }
 
+        internal OverlapShifter Overlaps { get; private set; }
+
         internal CrouchDelay Crouching { get; } = new CrouchDelay();
 
         private void Awake()
@@ -185,6 +189,7 @@ namespace RyfylkiBuildingTools
             Hoe = new HoeController(this);
             Precise = new PreciseMode(this, Runner);
             Grid = new WorldGrid(this);
+            Overlaps = new OverlapShifter(this);
             TerrainLimit.Set(LargestHeightChange.Value);
             LargestHeightChange.SettingChanged += (_, __) => TerrainLimit.Set(LargestHeightChange.Value);
             HasHoeTools.SettingChanged += (_, __) => HoePieces.ShowOrHide();
@@ -270,6 +275,8 @@ namespace RyfylkiBuildingTools
                 new ConfigDescription("When this is off, the see-through piece that shows where you would build is hidden while you use a building tool, so it does not cover the preview.", null, ServerSettings.OwnChoice));
             IsIgnoringCollisions = Config.Bind(BuildingSection, "Disable collision checks", false,
                 "Pieces can be built through other pieces, players and animals. Be careful not to build yourself into a wall.");
+            HasNoBlinking = Config.Bind(BuildingSection, "Stop blinking where pieces overlap", true,
+                new ConfigDescription("Walls and floors that are inside each other can blink. This shows one of them a few millimetres to the side. The piece itself does not move, and only you see it.", null, ServerSettings.OwnChoice));
             RoofOverhang = Config.Bind(BuildingSection, "Roof overhang", 0.4f,
                 new ConfigDescription("How many metres roofs reach outside the walls.", new AcceptableValueRange<float>(0f, 1.5f), ServerSettings.OwnChoice));
             ChimneyHeight = Config.Bind(BuildingSection, "Chimney height", 0.5f,
@@ -316,6 +323,7 @@ namespace RyfylkiBuildingTools
             Precise.HandleKeys();
             Grid.HandleKeys();
             TerrainLimit.RefreshWhenSettled();
+            Overlaps.Update();
         }
 
         private void LateUpdate()

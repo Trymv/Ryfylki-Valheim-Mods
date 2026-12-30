@@ -79,6 +79,23 @@ namespace RyfylkiBuildingTools.Geometry
             return new DoorOutline(top, Bottom + position.y);
         }
 
+        /// <summary>Where the door begins and ends at a height. It can be narrower higher up.</summary>
+        public (float Left, float Right)? WidthAt(float height)
+        {
+            List<float> crossings = Enumerable.Range(1, _top.Count - 1)
+                .Where(i => (_top[i - 1].y >= height) != (_top[i].y >= height))
+                .Select(i => Mathf.Lerp(_top[i - 1].x, _top[i].x, (height - _top[i - 1].y) / (_top[i].y - _top[i - 1].y)))
+                .ToList();
+            if (height > Highest || height < Bottom)
+            {
+                return null;
+            }
+
+            float left = _top[0].y >= height ? Left : crossings.Min();
+            float right = _top[_top.Count - 1].y >= height ? Right : crossings.Max();
+            return (left, right);
+        }
+
         /// <summary>Everything the door covers.</summary>
         public List<ConvexPolygon> Areas()
         {

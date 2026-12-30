@@ -62,6 +62,7 @@ namespace RyfylkiBuildingTools.Tests
             CheckHoleForDoor();
             CheckCutViews();
             CheckDoorGaps(arguments[0]);
+            CheckTurnedBoxes();
             CheckFillUpToWalls();
             CheckRaisingWithSmallSquares();
             CheckHolesInFloor(arguments[0]);
@@ -837,10 +838,56 @@ namespace RyfylkiBuildingTools.Tests
             DoorOutline turned = door.Placed(new Vector2(5f, 1f), true);
             Expect("mirrored outline", Mathf.Abs(turned.Left - 4f) < 0.01f && Mathf.Abs(turned.Highest - 4f) < 0.01f && turned.Areas().All(area => area.Area > 0f));
 
+            CheckAshwoodDoor(outputFolder);
             Vector2 shift = new Vector2(1f, -3f);
             List<PlannedTile> tiles = new FloorPlanner(new Rect(0f, 0f, 2f, 1f), 200).CoverAreas(gaps.ConvertAll(gap => gap.Moved(shift)), new List<ConvexPolygon>());
             Expect($"arch: one stone for both corners before it is split, area {tiles.Sum(tile => tile.Area):F3}", tiles.Count == 1 && Mathf.Abs(tiles.Sum(tile => tile.Area) - corners) < 0.03f && DoorGaps.ConnectedParts(tiles[0].Parts.Select(part => part.Polygon)).Count == 2);
             Draw(System.IO.Path.Combine(outputFolder, "door_gaps.png"), new List<WallSegment> { new WallSegment(new Vector2(0f, -3f), new Vector2(0f, 0f)), new WallSegment(new Vector2(2f, -3f), new Vector2(2f, 0f)) }, new FloorPlan(FloorPlanStatus.Ready, tiles, null), door.Areas().ConvertAll(area => area.Moved(shift)));
+        }
+
+        /// <summary>The outline that the game's own door had in the log. It is 2 cm narrower than the opening on both sides.</summary>
+        private static void CheckAshwoodDoor(string outputFolder)
+        {
+            Vector2[] top = { new Vector2(-2f, 0.24f), new Vector2(-1.98f, 2.09f), new Vector2(-1.94f, 2.37f), new Vector2(-1.92f, 2.42f), new Vector2(-1.8f, 2.63f), new Vector2(-1.6f, 2.83f), new Vector2(-1.34f, 2.96f), new Vector2(-1.26f, 2.97f), new Vector2(-1.24f, 3.01f), new Vector2(-0.76f, 3.01f), new Vector2(-0.74f, 2.97f), new Vector2(-0.66f, 2.96f), new Vector2(-0.4f, 2.83f), new Vector2(-0.2f, 2.63f), new Vector2(-0.06f, 2.37f), new Vector2(-0.02f, 2.09f), new Vector2(0f, 0.24f) };
+            List<Vector2> triangles = Enumerable.Range(1, top.Length - 1)
+                .SelectMany(i => new[] { new Vector2(top[i - 1].x, 0f), top[i - 1], top[i], new Vector2(top[i - 1].x, 0f), top[i], new Vector2(top[i].x, 0f) })
+                .ToList();
+            DoorOutline door = DoorOutline.Trace(triangles);
+            foreach (float gap in new[] { 0f, 0.02f })
+            {
+                List<ConvexPolygon> walls = new List<ConvexPolygon>
+                {
+                    ConvexPolygon.Rectangle(new Vector2(-4f, 0f), new Vector2(-2f - gap, 3f), EdgeKind.RoomBoundary),
+                    ConvexPolygon.Rectangle(new Vector2(gap, 0f), new Vector2(2f, 3f), EdgeKind.RoomBoundary),
+                    ConvexPolygon.Rectangle(new Vector2(-4f, 3f), new Vector2(2f, 4f), EdgeKind.RoomBoundary)
+                };
+                List<ConvexPolygon> gaps = DoorGaps.Find(door, walls);
+                float lowest = gaps.Min(area => area.Points.Min(point => point.y));
+                Expect($"ashwood door, {gap:F2} m beside it: {DoorGaps.ConnectedParts(gaps).Count} corners down to {lowest:F2}, area {gaps.Sum(area => area.Area):F3}", DoorGaps.ConnectedParts(gaps).Count == 2 && lowest > 2f && gaps.Sum(area => area.Area) > 0.2f);
+                FloorPlan plan = new FloorPlan(FloorPlanStatus.Ready, gaps.ConvertAll(area => new PlannedTile(new[] { new TilePart(area, Vector2.zero) }, false, Vector2.zero)), null);
+                Draw(System.IO.Path.Combine(outputFolder, $"door_ashwood_{gap * 100f:F0}.png"), new List<WallSegment> { new WallSegment(new Vector2(-2f - gap, 0f), new Vector2(-2f - gap, 3f)), new WallSegment(new Vector2(gap, 0f), new Vector2(gap, 3f)) }, plan, door.Areas());
+            }
+        }
+
+        private static void CheckTurnedBoxes()
+        {
+            TurnedBox Box(Vector3 centre, float degrees, Vector3 half)
+            {
+                float turn = degrees * Mathf.Deg2Rad;
+                return new TurnedBox(centre, new Vector3(Mathf.Cos(turn), 0f, -Mathf.Sin(turn)), Vector3.up, new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn)), half);
+            }
+
+            Vector3 wall = new Vector3(1f, 1f, 0.15f);
+            Vector3 floor = new Vector3(1f, 0.05f, 1f);
+            TurnedBox first = Box(Vector3.zero, 0f, wall);
+            Expect("walls beside each other do not overlap", !first.IsInside(Box(new Vector3(2f, 0f, 0f), 0f, wall), 0.02f));
+            Expect("walls half inside each other overlap", first.IsInside(Box(new Vector3(1f, 0f, 0f), 180f, wall), 0.02f) && first.HasSideInSamePlane(Box(new Vector3(1f, 0f, 0f), 180f, wall), 0.01f));
+            Expect("walls at an angle overlap at the end", first.IsInside(Box(new Vector3(1.94f, 0f, -0.34f), 20f, wall), 0.02f) && !first.HasSideInSamePlane(Box(new Vector3(1.94f, 0.3f, -0.34f), 20f, wall), 0.01f));
+            Expect("turned floors at one height share a side", Box(Vector3.zero, 0f, floor).IsInside(Box(new Vector3(1.5f, 0f, 0f), 30f, floor), 0.02f) && Box(Vector3.zero, 0f, floor).HasSideInSamePlane(Box(new Vector3(1.5f, 0f, 0f), 30f, floor), 0.01f));
+            Expect("a floor on top of a wall does not share a side", !Box(new Vector3(0.5f, 1.05f, 0.5f), 0f, floor).IsInside(first, 0.02f));
+            Expect("far away at an angle", !first.IsInside(Box(new Vector3(1.6f, 0f, 1.6f), 45f, wall), 0.02f));
+            Bounds around = Box(new Vector3(5f, 1f, 2f), 90f, wall).Around;
+            Expect("box around a turned wall", Mathf.Abs(around.extents.x - 0.15f) < 0.001f && Mathf.Abs(around.extents.z - 1f) < 0.001f);
         }
 
         private static void ExpectGaps(string name, DoorOutline door, List<ConvexPolygon> walls, List<ConvexPolygon> gaps, float area, int partCount)

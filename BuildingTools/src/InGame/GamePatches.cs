@@ -151,7 +151,11 @@ namespace RyfylkiBuildingTools.InGame
     [HarmonyPatch(typeof(WearNTear), "Awake")]
     internal static class ShapeCutPiecePatch
     {
-        private static void Postfix(WearNTear __instance) => CutPiece.OnPieceCreated(__instance.gameObject);
+        private static void Postfix(WearNTear __instance)
+        {
+            CutPiece.OnPieceCreated(__instance.gameObject);
+            BuildingToolsPlugin.Instance.Overlaps.OnPieceCreated(__instance);
+        }
     }
 
     /// <summary>In debug mode the game toggles flying with Z, also when the player wants to undo.</summary>

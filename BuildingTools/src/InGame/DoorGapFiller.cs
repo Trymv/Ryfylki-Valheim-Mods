@@ -83,7 +83,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>The corners on both sides of an arch become two pieces, or the game would not see what they rest on.</summary>
         private static IEnumerable<PlannedTile> LooseTiles(PlannedTile tile)
         {
-            const float SmallestPiece = 0.002f;
+            const float SmallestPiece = 0.01f;
             if (tile.IsWhole)
             {
                 return new[] { tile };

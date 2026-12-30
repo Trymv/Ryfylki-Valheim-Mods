@@ -309,8 +309,17 @@ namespace RyfylkiBuildingTools.InGame
 
             // The game hides the held piece when the player looks too far away for the hammer. Large tools reach further.
             BuildTool? tool = _tools.Current;
-            return tool.HasValue && HoePieces.ToolInHand(player) == null && (heldPiece.activeInHierarchy || _tools.IsDrawing || tool == BuildTool.CopyRoom)
+            return tool.HasValue && HoePieces.ToolInHand(player) == null && (heldPiece.activeInHierarchy || _tools.IsDrawing || tool == BuildTool.CopyRoom || IsWallAimedAtDoor(player, heldPiece))
                 && (isToolKeyHeld || _tools.IsDrawing);
+        }
+
+        /// <summary>The game shows no ghost piece on the part of a door that moves, but the gaps around the door can still be filled.</summary>
+        private static bool IsWallAimedAtDoor(Player player, GameObject heldPiece)
+        {
+            Piece target = player.GetHoveringPiece();
+            return target != null
+                && PieceShapeCatalog.ShapeOf(heldPiece).Wall != null
+                && PieceShapeCatalog.ShapeOf(target.gameObject).Wall?.IsDoor == true;
         }
 
         /// <summary>Returns true when the held piece was built, so the game uses stamina and the hammer.</summary>

@@ -15,7 +15,7 @@ namespace RyfylkiBuildingTools.InGame
         public static BuildPlan Plan(FillRequest request)
         {
             WallShape wall = request.HeldShape.Wall;
-            BuildingSite site = new BuildingSite(request.HeldPiece.position);
+            BuildingSite site = new BuildingSite(request.Position);
             StandingWall targetWall = site.TargetWall(request);
             if (targetWall == null)
             {
