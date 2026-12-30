@@ -25,6 +25,9 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>How the held piece is turned, also when the game hides it because it is too far away.</summary>
         public float TurnDegrees { get; set; }
 
+        /// <summary>A hidden held piece keeps an old rotation, so the turn of the scroll wheel is used then.</summary>
+        public Quaternion HeldRotation => HeldPiece.gameObject.activeInHierarchy ? HeldPiece.rotation : Quaternion.Euler(0f, TurnDegrees, 0f);
+
         /// <summary>How far the player has turned the scroll wheel while holding the key.</summary>
         public int ScrollSteps { get; set; }
     }

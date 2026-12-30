@@ -63,6 +63,7 @@ namespace RyfylkiBuildingTools.Tests
             CheckCutViews();
             CheckDoorGaps(arguments[0]);
             CheckTurnedBoxes();
+            CheckTurnedWalls();
             CheckFillUpToWalls();
             CheckRaisingWithSmallSquares();
             CheckHolesInFloor(arguments[0]);
@@ -866,6 +867,32 @@ namespace RyfylkiBuildingTools.Tests
                 Expect($"ashwood door, {gap:F2} m beside it: {DoorGaps.ConnectedParts(gaps).Count} corners down to {lowest:F2}, area {gaps.Sum(area => area.Area):F3}", DoorGaps.ConnectedParts(gaps).Count == 2 && lowest > 2f && gaps.Sum(area => area.Area) > 0.2f);
                 FloorPlan plan = new FloorPlan(FloorPlanStatus.Ready, gaps.ConvertAll(area => new PlannedTile(new[] { new TilePart(area, Vector2.zero) }, false, Vector2.zero)), null);
                 Draw(System.IO.Path.Combine(outputFolder, $"door_ashwood_{gap * 100f:F0}.png"), new List<WallSegment> { new WallSegment(new Vector2(-2f - gap, 0f), new Vector2(-2f - gap, 3f)), new WallSegment(new Vector2(gap, 0f), new Vector2(gap, 3f)) }, plan, door.Areas());
+            }
+        }
+
+        private static void CheckTurnedWalls()
+        {
+            // A model from -1.1 to 0.9, cut to a slope. Turned around it must cover the same place.
+            const float ModelMiddle = -0.1f;
+            ConvexPolygon slope = new ConvexPolygon(
+                new[] { new Vector2(-0.5f, 0f), new Vector2(0.7f, 0f), new Vector2(0.7f, 1f) },
+                new[] { EdgeKind.TileBorder, EdgeKind.Internal, EdgeKind.RoomBoundary });
+            TilePart part = new TilePart(slope, new Vector2(0.3f, 0f));
+            TilePart turned = part.TurnedAround(ModelMiddle);
+            float modelStart = -(turned.ModelOffset.x + 0.9f);
+            Expect("turned wall: same area, still counterclockwise", Mathf.Abs(turned.Polygon.Area - slope.Area) < 0.0001f
+                && PolygonMath.Cross(turned.Polygon.Points[1] - turned.Polygon.Points[0], turned.Polygon.Points[2] - turned.Polygon.Points[1]) > 0f);
+            Expect("turned wall: the model covers the same place", Mathf.Abs(modelStart - (part.ModelOffset.x - 1.1f)) < 0.0001f);
+            int side = Enumerable.Range(0, 3).First(i => turned.Polygon.EdgeKinds[i] == EdgeKind.Internal);
+            Expect("turned wall: the edges keep their kind", Mathf.Abs(turned.Polygon.Points[side].x + 0.7f) < 0.0001f && Mathf.Abs(turned.Polygon.PointAfter(side).x + 0.7f) < 0.0001f);
+            TilePart back = turned.TurnedAround(ModelMiddle);
+            Expect("turned wall: turning twice changes nothing", (back.ModelOffset - part.ModelOffset).magnitude < 0.0001f);
+
+            foreach (bool isSwapped in new[] { false, true })
+            {
+                WallSegment first = isSwapped ? new WallSegment(new Vector2(4f, 0f), Vector2.zero) : new WallSegment(Vector2.zero, new Vector2(4f, 0f));
+                List<WallSegment> runs = WallRuns.FacingOut(new List<WallSegment> { first, new WallSegment(new Vector2(4f, 0f), new Vector2(4f, 4f)) });
+                Expect($"L of loose walls faces out, swapped {isSwapped}", runs[0].End.x > 3f && runs[1].End.y > 3f);
             }
         }
 

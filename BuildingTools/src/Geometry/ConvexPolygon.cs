@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace RyfylkiBuildingTools.Geometry
@@ -67,6 +68,16 @@ namespace RyfylkiBuildingTools.Geometry
             }
 
             return circumference > 0f ? 2f * Area / circumference : 0f;
+        }
+
+        /// <summary>A mirrored polygon runs clockwise, so its points and edges are taken in the opposite order.</summary>
+        /// <param name="mirror">Where each point goes.</param>
+        public ConvexPolygon Mirrored(System.Func<Vector2, Vector2> mirror)
+        {
+            int count = Points.Count;
+            return new ConvexPolygon(
+                Enumerable.Range(0, count).Select(i => mirror(Points[count - 1 - i])).ToList(),
+                Enumerable.Range(0, count).Select(i => EdgeKinds[((2 * count) - 2 - i) % count]).ToList());
         }
 
         public ConvexPolygon Moved(Vector2 offset)

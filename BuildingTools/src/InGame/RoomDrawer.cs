@@ -22,6 +22,7 @@ namespace RyfylkiBuildingTools.InGame
         };
 
         private readonly SnapChoice _snapChoice = new SnapChoice();
+        private readonly SeenSide _seenSide = new SeenSide();
         private readonly MoveGrip _grip = new MoveGrip();
         private Vector3? _firstPoint;
         private Vector2? _firstLook;
@@ -56,14 +57,18 @@ namespace RyfylkiBuildingTools.InGame
             _isMoving = true;
         }
 
-        public void ForgetSnapPoint() => _snapChoice.Reset();
+        public void ForgetChoices()
+        {
+            _snapChoice.Reset();
+            _seenSide.Forget();
+        }
 
         /// <summary>A circle can only snap with its middle, because everything else moves when it grows.</summary>
         public bool ReadSnapKeys(bool isCircle) => !HasStarted && _snapChoice.ReadKeys(isCircle ? 1 : SquareFromCorner.Length);
 
         public BuildPlan Plan(FillRequest request, bool isCircle, Adjustment adjustment)
         {
-            WallShape wall = request.HeldShape.Wall;
+            WallShape wall = _seenSide.OutsideOf(request);
             _wallLength = wall.Length;
             _extraLength = CanBeEven(wall) ? DrawnRectangle.ExtraFor(_evenSides, wall.Thickness) : Vector2.zero;
             if (_firstPoint.HasValue)
@@ -93,7 +98,7 @@ namespace RyfylkiBuildingTools.InGame
             // Only the first look decides on which side of the aim the room lies. Otherwise it would jump from side to side.
             _firstLook = _firstLook ?? LookIn(rotation * adjustment.LevelRotation);
             DrawnRectangle first = RectangleToStart(isCircle ? null : corner);
-            BuildPlan start = PlanAt(request.HeldShape.Wall, isCircle, new FloorFrame(point, rotation), first, adjustment);
+            BuildPlan start = PlanAt(_seenSide.OutsideOf(request), isCircle, new FloorFrame(point, rotation), first, adjustment);
             List<PreviewFace> faces = corner.HasValue
                 ? start.Faces.Concat(PreviewFaces.ForMarker(point + (Vector3.up * _height))).ToList()
                 : start.Faces.ToList();

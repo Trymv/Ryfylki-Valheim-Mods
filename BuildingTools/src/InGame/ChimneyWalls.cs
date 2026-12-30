@@ -181,20 +181,9 @@ namespace RyfylkiBuildingTools.InGame
             return new ConvexPolygon(part.Points, kinds);
         }
 
-        /// <summary>A mirrored polygon runs clockwise, so its points and edges are taken in the opposite order.</summary>
         private static ConvexPolygon Turned(ConvexPolygon part, System.Func<Vector2, Vector2> toModel, bool isMirrored)
         {
-            List<Vector2> points = part.Points.Select(toModel).ToList();
-            List<EdgeKind> kinds = part.EdgeKinds.ToList();
-            if (!isMirrored)
-            {
-                return new ConvexPolygon(points, kinds);
-            }
-
-            int count = points.Count;
-            return new ConvexPolygon(
-                Enumerable.Range(0, count).Select(i => points[count - 1 - i]).ToList(),
-                Enumerable.Range(0, count).Select(i => kinds[(2 * count - 2 - i) % count]).ToList());
+            return isMirrored ? part.Mirrored(toModel) : new ConvexPolygon(part.Points.Select(toModel).ToList(), part.EdgeKinds);
         }
 
         private IEnumerable<PreviewFace> FacesOf(ConvexPolygon part, int side)

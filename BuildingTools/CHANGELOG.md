@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.25
+
+- Walls that are built by the tools turn the same side towards you as the ghost piece does. Before, many wooden walls always showed their back. This goes
+  for the gaps around a door, new wall rows, gables, swapped walls and foundations. For drawn rooms and chimneys, the side of the ghost piece that you
+  see when you choose the tool becomes the outside.
+
 ## 0.9.24
 
 - New setting **Stop blinking where pieces overlap** (on from the start). Walls and floors that are inside each other no longer blink, because one of them is

@@ -384,8 +384,8 @@ namespace RyfylkiBuildingTools.InGame
             _isDrawing = isPaused;
             if (!isPaused)
             {
-                _roomDrawer.ForgetSnapPoint();
-                _chimneyDrawer.ForgetSnapPoint();
+                _roomDrawer.ForgetChoices();
+                _chimneyDrawer.ForgetChoices();
             }
 
             _doorInWall = null;
@@ -423,8 +423,8 @@ namespace RyfylkiBuildingTools.InGame
             _scrollSteps = 0;
             _nextPlanTime = 0f;
             ResetDrawing();
-            _roomDrawer.ForgetSnapPoint();
-            _chimneyDrawer.ForgetSnapPoint();
+            _roomDrawer.ForgetChoices();
+            _chimneyDrawer.ForgetChoices();
             _roomCopier.Reset();
         }
 

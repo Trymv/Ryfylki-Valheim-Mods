@@ -133,10 +133,15 @@ namespace RyfylkiBuildingTools.InGame
 
             public PlannedPiece ToPiece(PlannedTile tile)
             {
-                Vector3 direction = new Vector3(_direction.x, 0f, _direction.y);
+                // The tiles are planned as for a model that runs from left to right.
+                bool isTurned = _wall.End.x < _wall.Start.x;
+                float modelMiddle = TileRect.center.x;
+                Vector3 direction = new Vector3(_direction.x, 0f, _direction.y) * (isTurned ? -1f : 1f);
                 Quaternion rotation = Quaternion.Euler(0f, Vector3.SignedAngle(Vector3.right, direction, Vector3.up), 0f);
-                Vector3 position = ToWorld(tile.Position) - (rotation * (Vector3.forward * _wall.Start.z));
-                return new PlannedPiece(position, rotation, tile.IsWhole ? null : tile.PartsRelativeToPosition(), CutView.Front);
+                Vector2 place = tile.Position + (isTurned && tile.IsWhole ? Vector2.right * (modelMiddle * 2f) : Vector2.zero);
+                Vector3 position = ToWorld(place) - (rotation * (Vector3.forward * _wall.Start.z));
+                IEnumerable<TilePart> parts = tile.PartsRelativeToPosition().Select(part => isTurned ? part.TurnedAround(modelMiddle) : part);
+                return new PlannedPiece(position, rotation, tile.IsWhole ? null : parts, CutView.Front);
             }
 
             public Vector3 ToPreview(Vector2 point) => ToWorld(point);

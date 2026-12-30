@@ -34,6 +34,7 @@ namespace RyfylkiBuildingTools.InGame
                 return BuildPlan.Refused("The walls must connect all the way around at the same height.");
             }
 
+            wall = WallFacing.AlongRoom(request, room, frame, targetWall);
             BuildPlan gable = BuildingToolsPlugin.Instance.HasGableWalls.Value ? GableFiller.Plan(site, wall, room, frame) : null;
             if (gable != null)
             {

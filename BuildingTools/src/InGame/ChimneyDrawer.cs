@@ -29,6 +29,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private readonly MoveGrip _grip = new MoveGrip();
         private readonly SnapChoice _snapChoice = new SnapChoice();
+        private readonly SeenSide _seenSide = new SeenSide();
         private Placement _placement;
         private bool _isMoving;
         private float? _turnWhenPickedUp;
@@ -61,7 +62,11 @@ namespace RyfylkiBuildingTools.InGame
             _snapChoice.Reset();
         }
 
-        public void ForgetSnapPoint() => _snapChoice.Reset();
+        public void ForgetChoices()
+        {
+            _snapChoice.Reset();
+            _seenSide.Forget();
+        }
 
         public bool ReadSnapKeys() => !HasStarted && _snapChoice.ReadKeys(Placement.HoldPointCount);
 
@@ -233,7 +238,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <param name="chosenCap">The roof on top, or null for the one that looks best.</param>
         private BuildPlan PlanAt(FillRequest request, Placement placement, Piece chosenCap, bool isChecked)
         {
-            WallShape wall = request.HeldShape.Wall;
+            WallShape wall = _seenSide.OutsideOf(request);
             List<Vector2> boundary = placement.Boundary();
             FloorFrame frame = new FloorFrame(placement.Bottom, Quaternion.identity);
             // On a slope the fire must stay in front of its opening, so the walls go into the ground there.

@@ -37,7 +37,7 @@ namespace RyfylkiBuildingTools.InGame
             FloorFrame frame = new FloorFrame(new Vector3(target.Middle.x, target.Bottom, target.Middle.z), Quaternion.identity);
             WalledRoom room = RoomSearch.Find(request, WallsBetween(site, target.Bottom, target.Top), frame, target);
             List<WallSegment> lines = room != null
-                ? SidesOf(room.Boundary)
+                ? WallFacing.SidesOf(room.Boundary)
                 : Foundation.ConnectedRuns(RowAt(site, target.Bottom, target.Shape.Height), target, frame);
             List<List<StandingWall>> rows = FindRows(site, target, lines, frame, rowCount);
             if (rows == null)
@@ -51,7 +51,8 @@ namespace RyfylkiBuildingTools.InGame
                 return PieceSwapper.RefusedAsSame();
             }
 
-            return PlanRows(request, site, old, frame.AtHeight(old.Min(standing => standing.Bottom)), settings => room != null
+            WallShape facingWall = WallFacing.AlongLines(request, lines, frame, target);
+            return PlanRows(facingWall, request.ScrollSteps, site, old, frame.AtHeight(old.Min(standing => standing.Bottom)), settings => room != null
                 ? WallCoursePlanner.Plan(room.Boundary, settings)
                 : lines.SelectMany(line => WallCoursePlanner.PlanOpen(line, settings)).ToList());
         }
@@ -70,20 +71,20 @@ namespace RyfylkiBuildingTools.InGame
             FloorFrame frame = new FloorFrame(new Vector3(target.Middle.x, target.Bottom, target.Middle.z), Quaternion.identity);
             List<StandingWall> row = site.Walls.Where(wall => wall.Bottom < middle && wall.Top > middle).ToList();
             WalledRoom room = RoomSearch.Find(request, row, frame, target);
-            List<WallSegment> lines = room != null ? SidesOf(room.Boundary) : Foundation.ConnectedRuns(row, target, frame);
+            List<WallSegment> lines = room != null ? WallFacing.SidesOf(room.Boundary) : Foundation.ConnectedRuns(row, target, frame);
             return row.Where(wall => wall == target || lines.Exists(line => IsOnLine(wall.ToSegment(frame), line)))
                 .Select(wall => wall.Piece)
                 .ToList();
         }
 
         private static BuildPlan PlanRows(
-            FillRequest request,
+            WallShape wall,
+            int scrollSteps,
             BuildingSite site,
             List<StandingWall> old,
             FloorFrame frame,
             System.Func<CourseSettings, List<CoursePiece>> createRow)
         {
-            WallShape wall = request.HeldShape.Wall;
             int newRowCount = Mathf.RoundToInt((old.Max(standing => standing.Top) - frame.Origin.y) / wall.Height);
             List<PlannedPiece> pieces = new List<PlannedPiece>();
             List<PreviewFace> faces = new List<PreviewFace>();
@@ -95,7 +96,7 @@ namespace RyfylkiBuildingTools.InGame
 
                 // Doors and windows that are lower than the row get a hole, so the wall above and below them is built too.
                 List<StandingWall> low = staying.FindAll(standing => WallRowLayout.CanHaveHoles(wall) && !IsWholeHeight(standing, bottom, bottom + wall.Height));
-                List<CoursePiece> row = createRow(WallRowLayout.SettingsFor(wall, bottom, request.ScrollSteps))
+                List<CoursePiece> row = createRow(WallRowLayout.SettingsFor(wall, bottom, scrollSteps))
                     .SelectMany(piece => WithoutStaying(piece, staying.Except(low), frame))
                     .ToList();
                 foreach (CoursePiece piece in row)
@@ -170,11 +171,6 @@ namespace RyfylkiBuildingTools.InGame
         private static bool IsWholeHeight(StandingWall wall, float bottom, float top)
         {
             return wall.Bottom < bottom + SameHeightTolerance && wall.Top > top - SameHeightTolerance;
-        }
-
-        private static List<WallSegment> SidesOf(IReadOnlyList<Vector2> boundary)
-        {
-            return boundary.Select((corner, i) => new WallSegment(corner, boundary[(i + 1) % boundary.Count])).ToList();
         }
 
         private static bool IsOnLine(WallSegment wall, WallSegment line)

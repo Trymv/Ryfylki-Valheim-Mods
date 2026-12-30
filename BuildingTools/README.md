@@ -38,6 +38,8 @@ hidden meanwhile, so it does not cover the preview ("Always show the ghost piece
 - **New wall row** builds on top of a closed loop. Scroll moves the joints. When a roof already rests on the walls, it closes
   the open gables under the roof instead. Look at a **door or window** to fill the gaps around it, such as the corners above an
   arched door, up to 1 m to the walls beside and above it. When there are no gaps, a normal row is built.
+- **Which side is out**: new walls turn the same side towards you as the ghost piece does. Turn it with the scroll wheel before you hold
+  Left Alt. For drawn rooms and chimneys, the side you see when you choose the tool becomes the outside.
 - **Swap material** changes the whole floor, roof side or wall row you look at to the piece in your hand. You pay for the new
   pieces and get the old materials back.
 - **Remove** takes away the whole floor, roof or wall row you look at, and gives the materials back.

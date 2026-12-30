@@ -18,23 +18,24 @@ namespace RyfylkiBuildingTools.InGame
         private readonly Vector3 _origin;
         private readonly Vector3 _direction;
 
-        private DoorGapFiller(WallShape wall, BuildingSite site, StandingWall door)
+        private DoorGapFiller(FillRequest request, BuildingSite site, StandingWall door)
         {
-            _wall = wall;
+            _wall = request.HeldShape.Wall;
             _door = door;
             _origin = door.Middle;
             _origin.y = door.Piece.transform.position.y;
             _direction = Flat(door.End - door.Start);
             _others = site.Walls.Where(other => other != door && IsInLine(other)).ToList();
 
-            // The new pieces go on in the same line, and with the same side out, as the wall around the door.
+            // The new pieces go on in the same line as the wall around the door.
             StandingWall neighbour = FindNeighbour();
             if (neighbour != null)
             {
-                Vector3 along = Flat(neighbour.Piece.transform.right);
                 _origin += Vector3.Project(neighbour.Middle - _origin, Vector3.Cross(Vector3.up, _direction));
-                _direction = Mathf.Abs(Vector3.Dot(along, _direction)) > 0.5f ? along : _direction;
             }
+
+            bool isTurned = WallFacing.IsTurned(request.HeldRotation * Vector3.forward, Vector3.Cross(_direction, Vector3.up), _door.Middle);
+            _direction = isTurned ? -_direction : _direction;
         }
 
         private Rect TileRect => Rect.MinMaxRect(
@@ -43,8 +44,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>Returns null when there is nothing to fill, so a normal row can be built.</summary>
         public static BuildPlan Plan(FillRequest request, BuildingSite site, StandingWall door)
         {
-            WallShape wall = request.HeldShape.Wall;
-            return wall.IsDoor ? null : new DoorGapFiller(wall, site, door).Plan();
+            return request.HeldShape.Wall.IsDoor ? null : new DoorGapFiller(request, site, door).Plan();
         }
 
         private BuildPlan Plan()
