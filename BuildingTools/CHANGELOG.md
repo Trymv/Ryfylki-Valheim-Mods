@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.23
+
+- Look at a door or window with a wall in hand and hold Left Alt to fill the gaps around it, such as the corners above an arched door. The wall is cut to
+  the shape of the door. It also closes gaps of up to 1 m to the walls beside and above it.
+
 ## 0.9.22
 
 Fixes from a review of the code:

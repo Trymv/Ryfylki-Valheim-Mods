@@ -229,22 +229,7 @@ namespace RyfylkiBuildingTools.InGame
             }
         }
 
-        /// <summary>A new piece is not worn, so the solid parts of its worn and broken models are not there.</summary>
-        private static bool IsActive(Collider source, Piece prefab)
-        {
-            WearNTear wear = prefab.GetComponent<WearNTear>();
-            bool isActive = source.enabled;
-            Transform current = source.transform;
-            while (isActive && current != null && current != prefab.transform)
-            {
-                GameObject model = current.gameObject;
-                bool isWornModel = model != wear.m_new && (model == wear.m_worn || model == wear.m_broken);
-                isActive = !isWornModel && (model.activeSelf || model == wear.m_new);
-                current = current.parent;
-            }
-
-            return isActive;
-        }
+        private static bool IsActive(Collider source, Piece prefab) => source.enabled && PieceGeometry.IsPartOfNewPiece(source.transform, prefab);
 
         private static Collider CopyCollider(Collider source, GameObject target)
         {

@@ -194,7 +194,7 @@ namespace RyfylkiBuildingTools.InGame
             {
                 return site.Walls
                     .Where(wall => wall.Top > _frame.Origin.y + 0.05f && IsOnThisSide(wall))
-                    .SelectMany(OutlinesOf)
+                    .SelectMany(wall => wall.Outlines)
                     .Select(outline => PolygonMath.ConvexHull(outline.Select(corner => ToFront(corner) + TileShift)))
                     .Where(hull => hull.Count >= 3)
                     .Select(hull => new ConvexPolygon(hull, hull.ConvertAll(_ => EdgeKind.Internal)))
@@ -206,16 +206,6 @@ namespace RyfylkiBuildingTools.InGame
                 Vector2 end = _start + (_direction * Length);
                 return PolygonMath.DistanceToSegment(_start, end, _frame.ToPlan(wall.Start)) < LargestDistanceToExistingWall + _halfCorner
                     && PolygonMath.DistanceToSegment(_start, end, _frame.ToPlan(wall.End)) < LargestDistanceToExistingWall + _halfCorner;
-            }
-
-            private static IEnumerable<List<Vector3>> OutlinesOf(StandingWall wall)
-            {
-                Vector3 up = Vector3.up * wall.Shape.Height;
-                Vector3 bottom = Vector3.up * wall.Shape.Bottom;
-                return wall.SlopingParts ?? new[]
-                {
-                    new List<Vector3> { wall.Start + bottom, wall.End + bottom, wall.End + bottom + up, wall.Start + bottom + up }
-                };
             }
         }
     }

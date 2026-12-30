@@ -19,8 +19,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             _model = new GameObject("RyfylkiBuildingTools_MovedPiece");
             _model.transform.SetPositionAndRotation(original.transform.position, original.transform.rotation);
-            HashSet<Renderer> farAwayModels = new HashSet<Renderer>(original.GetComponentsInChildren<LODGroup>()
-                .SelectMany(group => group.GetLODs().Skip(1).SelectMany(level => level.renderers).Except(group.GetLODs().Take(1).SelectMany(level => level.renderers))));
+            HashSet<Renderer> farAwayModels = PieceGeometry.FarAwayModels(original);
             foreach (Renderer renderer in original.GetComponentsInChildren<Renderer>().Where(renderer => renderer.enabled && !renderer.forceRenderingOff))
             {
                 if (!farAwayModels.Contains(renderer))

@@ -15,7 +15,7 @@ namespace RyfylkiBuildingTools
     {
         public const string PluginId = "trym.valheim.ryfylki.buildingtools";
         public const string PluginName = "Ryfylki - Building Tools";
-        public const string PluginVersion = "0.9.22";
+        public const string PluginVersion = "0.9.23";
 
         private const string KeySection = "1. Keys";
         private const string FeatureSection = "2. Features";

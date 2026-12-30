@@ -61,6 +61,7 @@ namespace RyfylkiBuildingTools.Tests
             CheckBrushShapes();
             CheckHoleForDoor();
             CheckCutViews();
+            CheckDoorGaps(arguments[0]);
             CheckFillUpToWalls();
             CheckRaisingWithSmallSquares();
             CheckHolesInFloor(arguments[0]);
@@ -811,6 +812,61 @@ namespace RyfylkiBuildingTools.Tests
             List<Vector2> hall = SupportSpots.Find(Rectangle(16f, 24f), new Vector2[0], 4f);
             Expect($"large hall gets {hall.Count} poles", hall.Count >= 6 && hall.Count <= 14);
             Expect("poles are not added twice", SupportSpots.Find(Rectangle(16f, 24f), hall, 4f).Count == 0);
+        }
+
+        /// <summary>An arched door of 2 x 3 m between stones of 1 m, like in the game.</summary>
+        private static void CheckDoorGaps(string outputFolder)
+        {
+            DoorOutline door = DoorOutline.Trace(ArchTriangles(2f, 2.4f, 0.6f));
+            Expect($"arch: outline has {door.Top.Count} points", door.Top.Count > 6 && door.Top.Count < 40 && Mathf.Abs(door.Highest - 3f) < 0.01f);
+            ConvexPolygon Wall(float left, float bottom, float right, float top) => ConvexPolygon.Rectangle(new Vector2(left, bottom), new Vector2(right, top), EdgeKind.RoomBoundary);
+            List<ConvexPolygon> sides = new List<ConvexPolygon> { Wall(-3f, 0f, -1f, 1f), Wall(-2f, 1f, -1f, 2f), Wall(-3f, 2f, -1f, 3f), Wall(1f, 0f, 3f, 3f) };
+            List<ConvexPolygon> closed = sides.Append(Wall(-2f, 3f, 0f, 4f)).Append(Wall(0f, 3f, 2f, 4f)).ToList();
+            float corners = 2f * 0.6f * (1f - (Mathf.PI / 4f));
+            List<ConvexPolygon> gaps = DoorGaps.Find(door, closed);
+            ExpectGaps("arch between walls", door, closed, gaps, corners, 2);
+            Expect("arch: filled only once", DoorGaps.Find(door, closed.Concat(gaps).ToList()).Count == 0);
+            ExpectGaps("arch without a wall above", door, sides, DoorGaps.Find(door, sides), corners, 2);
+            ExpectGaps("arch in the open", door, new List<ConvexPolygon>(), DoorGaps.Find(door, new List<ConvexPolygon>()), 0f, 0);
+            List<ConvexPolygon> high = sides.Append(Wall(-3f, 3f, -1f, 4f)).Append(Wall(1f, 3f, 3f, 4f)).Append(Wall(-2f, 3.5f, 2f, 5f)).ToList();
+            ExpectGaps("half a metre above an arch", door, high, DoorGaps.Find(door, high), corners + 1f, 1);
+            List<ConvexPolygon> wide = new List<ConvexPolygon> { Wall(-3f, 0f, -1.5f, 1f), Wall(-3f, 1f, -1.2f, 3f), Wall(1f, 0f, 3f, 3f), Wall(-3f, 3f, 3f, 4f) };
+            ExpectGaps("gap of two widths beside an arch", door, wide, DoorGaps.Find(door, wide), corners + 0.5f + 0.4f, 2);
+            DoorOutline square = DoorOutline.Rectangle(Rect.MinMaxRect(-0.98f, 0f, 0.98f, 2.98f));
+            ExpectGaps("cracks around a square door", square, closed, DoorGaps.Find(square, closed), 0f, 0);
+            DoorOutline turned = door.Placed(new Vector2(5f, 1f), true);
+            Expect("mirrored outline", Mathf.Abs(turned.Left - 4f) < 0.01f && Mathf.Abs(turned.Highest - 4f) < 0.01f && turned.Areas().All(area => area.Area > 0f));
+
+            Vector2 shift = new Vector2(1f, -3f);
+            List<PlannedTile> tiles = new FloorPlanner(new Rect(0f, 0f, 2f, 1f), 200).CoverAreas(gaps.ConvertAll(gap => gap.Moved(shift)), new List<ConvexPolygon>());
+            Expect($"arch: one stone for both corners before it is split, area {tiles.Sum(tile => tile.Area):F3}", tiles.Count == 1 && Mathf.Abs(tiles.Sum(tile => tile.Area) - corners) < 0.03f && DoorGaps.ConnectedParts(tiles[0].Parts.Select(part => part.Polygon)).Count == 2);
+            Draw(System.IO.Path.Combine(outputFolder, "door_gaps.png"), new List<WallSegment> { new WallSegment(new Vector2(0f, -3f), new Vector2(0f, 0f)), new WallSegment(new Vector2(2f, -3f), new Vector2(2f, 0f)) }, new FloorPlan(FloorPlanStatus.Ready, tiles, null), door.Areas().ConvertAll(area => area.Moved(shift)));
+        }
+
+        private static void ExpectGaps(string name, DoorOutline door, List<ConvexPolygon> walls, List<ConvexPolygon> gaps, float area, int partCount)
+        {
+            int parts = DoorGaps.ConnectedParts(gaps).Count;
+            float overlap = gaps.Sum(gap => walls.Concat(door.Areas()).Sum(blocked => gap.IntersectedWith(blocked)?.Area ?? 0f));
+            Expect($"{name}: {parts} parts, area {gaps.Sum(gap => gap.Area):F3} of {area:F3}", parts == partCount && Mathf.Abs(gaps.Sum(gap => gap.Area) - area) < 0.03f && overlap < 0.005f);
+        }
+
+        /// <summary>A door with the middle at x 0: a rectangle with half an ellipse on top.</summary>
+        private static List<Vector2> ArchTriangles(float width, float straightHeight, float archHeight)
+        {
+            const int Steps = 40;
+            float half = width * 0.5f;
+            List<Vector2> corners = new List<Vector2>
+            {
+                new Vector2(-half, 0f), new Vector2(half, 0f), new Vector2(half, straightHeight),
+                new Vector2(-half, 0f), new Vector2(half, straightHeight), new Vector2(-half, straightHeight)
+            };
+            Vector2 OnArch(int step) => new Vector2(half * Mathf.Cos(step * Mathf.PI / Steps), straightHeight + (archHeight * Mathf.Sin(step * Mathf.PI / Steps)));
+            for (int i = 0; i < Steps; i++)
+            {
+                corners.AddRange(new[] { new Vector2(0f, straightHeight), OnArch(i), OnArch(i + 1) });
+            }
+
+            return corners;
         }
 
         private static void CheckHoleForDoor()

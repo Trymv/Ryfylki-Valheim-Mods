@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace RyfylkiBuildingTools.InGame
 {
-    /// <summary>Plans a new row of walls on top of a closed loop of walls, or closes the gap up to a roof.</summary>
+    /// <summary>Plans a new row of walls on top of a closed loop of walls, or closes the gap up to a roof or around a door.</summary>
     internal static class WallStacker
     {
         public static BuildPlan Plan(FillRequest request)
@@ -13,6 +13,12 @@ namespace RyfylkiBuildingTools.InGame
             WallShape wall = request.HeldShape.Wall;
             BuildingSite site = new BuildingSite(request.HeldPiece.position);
             StandingWall targetWall = site.TargetWall(request);
+            BuildPlan aroundDoor = targetWall != null && targetWall.Shape.IsDoor ? DoorGapFiller.Plan(request, site, targetWall) : null;
+            if (aroundDoor != null)
+            {
+                return aroundDoor;
+            }
+
             float? wallTop = site.FindWallTop(targetWall, request.HeldPiece.position.y + wall.Bottom);
             if (!wallTop.HasValue)
             {

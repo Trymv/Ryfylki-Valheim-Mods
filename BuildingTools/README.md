@@ -36,7 +36,8 @@ hidden meanwhile, so it does not cover the preview ("Always show the ghost piece
   A round room always gets a hip roof when a gable is chosen, because a circle has no ends. Poles are added only where the roof
   would fall without them, and they are strong enough for the material: stone roofs get iron poles if you know them.
 - **New wall row** builds on top of a closed loop. Scroll moves the joints. When a roof already rests on the walls, it closes
-  the open gables under the roof instead.
+  the open gables under the roof instead. Look at a **door or window** to fill the gaps around it, such as the corners above an
+  arched door, up to 1 m to the walls beside and above it. When there are no gaps, a normal row is built.
 - **Swap material** changes the whole floor, roof side or wall row you look at to the piece in your hand. You pay for the new
   pieces and get the old materials back.
 - **Remove** takes away the whole floor, roof or wall row you look at, and gives the materials back.
