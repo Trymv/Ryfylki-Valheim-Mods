@@ -25,7 +25,7 @@ Works alone, and together with [Ryfylki - Quality of Life+](../QualityOfLife/REA
 - Lower left corner: a painting where active abilities will be one day, the boss power beside it, and rows for potions, arrows and food.
 - The bar with keys 1 to 8 stands at the bottom. It can fade away some seconds after use (0 = always shown, the default),
   completely or to a low opacity.
-- The mini map can be moved to any corner and made larger or smaller.
+- The minimap can be moved to any corner and made larger or smaller.
 
 Press **F7** for the settings. Every part can be switched off or made larger and smaller.
 
