@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Ryfylki.Shared;
 using UnityEngine;
 
 namespace RyfylkiCreative.Pages
@@ -59,6 +60,7 @@ namespace RyfylkiCreative.Pages
 
             MenuStyle.Prepare();
             ReleaseKeyboardWhenNeeded();
+            TextFieldKeys.LeaveFieldOnEnter();
             Matrix4x4 normalMatrix = GUI.matrix;
             float scale = Screen.height / DesignHeight;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));

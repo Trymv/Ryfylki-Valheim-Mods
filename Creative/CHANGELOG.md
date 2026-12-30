@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Items with the same name can be told apart. For example, Fallen Warriors and Shadow Persons carry their own black metal swords, with another look. In the item list these have an orange line, a picture of how they really look, and the monster in their name.
+- The page of an item tells which monsters carry it.
+- Enter leaves a text field, also in the F7 window.
+- Fixed: "Free building" no longer takes the materials you carry.
+- Fixed: "Keep skills" also works in worlds where a death removes all skills.
+- Fixed: "Remove monsters" leaves settlers of Ryfylki - Settlers alone.
+- Fixed: the slider for the flying speed goes up to 200, as in F7.
+- Fixed: "Dropped by" shows readable names for monsters without a name in the game.
+- Servers check messages from players more strictly. Not tested on a server yet.
+
 ## 0.1.10
 
 - Cheats turn on by themselves if they were on when you left the world. Remembered for each character and world. The setting "Remember that cheats are on" replaces "Start with cheats on".
