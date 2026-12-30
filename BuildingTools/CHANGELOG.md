@@ -5,6 +5,93 @@
 - Enter leaves a text field in the F7 window.
 - Servers check messages from players more strictly. Not tested on a server yet.
 
+## 0.9.25
+
+- Walls that are built by the tools turn the same side towards you as the ghost piece does. Before, many wooden walls always showed their back. This goes
+  for the gaps around a door, new wall rows, gables, swapped walls and foundations. For drawn rooms and chimneys, the side of the ghost piece that you
+  see when you choose the tool becomes the outside.
+
+## 0.9.24
+
+- New setting **Stop blinking where pieces overlap** (on from the start). Walls and floors that are inside each other no longer blink, because one of them is
+  shown a few millimetres to the side. The piece itself does not move, and nothing is saved.
+- Filling around a door also works when you look straight at the door, and leaves out the thin strips along its sides.
+
+## 0.9.23
+
+- Look at a door or window with a wall in hand and hold Left Alt to fill the gaps around it, such as the corners above an arched door. The wall is cut to
+  the shape of the door. It also closes gaps of up to 1 m to the walls beside and above it.
+
+## 0.9.22
+
+Fixes from a review of the code:
+
+- Moving a built piece on somebody else's server could lose it, with everything in it, because the server was not told about the new place.
+- A chest that another player has open cannot be moved. Your own private chest can, also with things in it. The bed of another player cannot, because they
+  would lose their spawn point. A moved ward is checked with its whole size.
+- **Swap** of a row of walls also builds the wall above and below doors and windows that are lower than the row.
+- Copying leaves out scaffoldings, ladders and platforms from Ryfylki - Buildables, because they would lose their height.
+- Undo and redo with the hoe and the cultivator respect wards.
+- With a full inventory, a swap could give the materials for one piece for free. Redoing the removal of a piece built with cheats gave normal materials.
+- Undo also works for the few pieces that cannot be damaged, when a tool built them.
+- The poles under a roof are worked out again at once when you choose another roof material.
+- Damaged data in a cut piece is ignored, and very old settings files get the right limit for copied pieces.
+
+## 0.9.21
+
+- **Precise moving**: press **H** again in precise rotation to move the piece in small steps in all directions. Coloured arrows show the directions, and
+  the step goes from 1 cm to 2 m. The piece is held still from the first scroll step until you click or press Esc. It also works for drawn rooms and copies.
+- H works on what is **already built**: look at a piece and press H with Repair chosen, or **Left Alt + H** with a piece in hand. A click puts it
+  down, and Esc puts it back where it was. It costs nothing, a chest keeps what is in it, and undo moves it back.
+- **H** now switches between turning and moving, and **Esc** ends it.
+- The panel shows the keys as buttons that light up while you press them, and marks the line that the wheel changes.
+
+## 0.9.20
+
+- Two new choices for the cultivator: **Cultivate (Keep road)** and **Grass (Keep road)**. They work like the normal ones, but leave paved road as it is,
+  also its height.
+
+## 0.9.19
+
+- **Left Alt + Z** and **Left Alt + Shift + Z** also undo and redo what you build and remove one piece at a time with the hammer. A removed piece that
+  comes back is new: a chest is empty, and a sign or portal has no text. Scaffoldings and hanging platforms from Ryfylki - Buildables are left out.
+- Undoing a bed that is your spawn point also clears the spawn point, like the hammer does.
+- The green preview shows the ends of thick walls, such as stone, which were missing. This is also fixed for chimneys.
+- The preview no longer shows the sides between walls that touch each other, so a room looks like one shape.
+
+## 0.9.18
+
+- **C** with the hammer in hand selects the same kind of piece as the one you look at, turned the same way. It works on Repair too. C still
+  switches between walking and running when you do not look at a piece. Both the key and the feature are in the settings ("Pick piece").
+
+## 0.9.17
+
+- Copying with the hammer, and **Copy a room**, left out doors and gates. A copied door is closed when it is pasted.
+- A **chimney** can snap to what is built already: **Q** and **E** choose one of its corners or its middle, before the first click and while moving it with M.
+
+## 0.9.16
+
+- **Draw square** with thick walls, such as stone: **Ctrl + scroll** makes the inside an even number of metres in one direction, the other, or both.
+  It was always odd before, so a door of 2 m could not stand in the middle. The text shows the size of the inside.
+- These rooms are built from whole stones, also in the rows on top and in the foundation. **New wall row** cut some stones there before.
+- **M** also moves a **chimney** that you have started. It keeps its size and the side with the opening for the fire, and scroll turns it.
+
+## 0.9.15
+
+- New setting "Grid rotation": turns the world grid by 0 to 90 degrees, in steps of 0.5.
+- **Left Alt + Shift + G** now goes through the points of the world grid that pieces snap to: off, where lines cross, the middle of the lines, and
+  the middle of the squares. Blue marks show them. It only works while the grid is on, and no longer turns the grid on.
+
+## 0.9.14
+
+- Together with the mod Jotunn, right-click opened the build menu instead of choosing a corner of a copy selection. For the same reason M could open
+  the map while moving a selection or a room, and Q and E could start running or open doors while choosing a corner to snap.
+
+## 0.9.13
+
+- Removing a place where something grows is now **Delete + E**, and **Delete + Shift + E** for everything close by. It was Left Alt + E, which stopped
+  working together with the tool menu of Ryfylki - Quality of Life+. The key can be changed with F7 ("Remove spawn").
+
 ## 0.9.12
 
 - Fill floor in a room that has some floor already: the new pieces get the height of that floor. They could end up higher, level with the edge of a wall.

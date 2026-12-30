@@ -34,6 +34,32 @@ namespace RyfylkiBuildingTools.InGame
                 .Where(collider => !collider.isTrigger && collider.GetComponentInParent<Rigidbody>(true) == null);
         }
 
+        /// <summary>A new piece is not worn, so the parts of its worn and broken models are not there.</summary>
+        public static bool IsPartOfNewPiece(Transform part, Piece prefab)
+        {
+            WearNTear wear = prefab.GetComponent<WearNTear>();
+            bool isActive = true;
+            Transform current = part;
+            while (isActive && current != null && current != prefab.transform)
+            {
+                GameObject model = current.gameObject;
+                bool isNewModel = wear != null && model == wear.m_new;
+                bool isWornModel = wear != null && !isNewModel && (model == wear.m_worn || model == wear.m_broken);
+                isActive = !isWornModel && (model.activeSelf || isNewModel);
+                current = current.parent;
+            }
+
+            return isActive;
+        }
+
+        /// <summary>The simpler models that are only shown from far away.</summary>
+        public static HashSet<Renderer> FarAwayModels(GameObject pieceObject)
+        {
+            return new HashSet<Renderer>(pieceObject.GetComponentsInChildren<LODGroup>(true)
+                .SelectMany(group => group.GetLODs().Skip(1).SelectMany(level => level.renderers)
+                    .Except(group.GetLODs().Take(1).SelectMany(level => level.renderers))));
+        }
+
         /// <summary>The box around everything solid in the piece, relative to the piece.</summary>
         public static Bounds? SolidBounds(GameObject pieceObject)
         {

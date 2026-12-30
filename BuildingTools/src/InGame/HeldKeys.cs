@@ -6,6 +6,8 @@ namespace RyfylkiBuildingTools.InGame
     {
         public static bool IsBuildKeyHeld => ZInput.GetKey(BuildingToolsPlugin.Instance.SimKey.Value, false);
 
+        public static bool IsRemoveSpawnKeyHeld => ZInput.GetKey(BuildingToolsPlugin.Instance.RemoveSpawnKey.Value, false);
+
         public static bool IsShiftHeld => ZInput.GetKey(KeyCode.LeftShift, false) || ZInput.GetKey(KeyCode.RightShift, false);
 
         public static bool IsControlHeld => ZInput.GetKey(KeyCode.LeftControl, false) || ZInput.GetKey(KeyCode.RightControl, false);

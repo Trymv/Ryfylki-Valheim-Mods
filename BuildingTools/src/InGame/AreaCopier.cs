@@ -129,7 +129,8 @@ namespace RyfylkiBuildingTools.InGame
 
             // Only the first look decides on which side of the aim the box lies. Otherwise it would jump from side to side.
             _volume = _volume ?? new SelectionVolume(isCircle, LookIn(turn * adjustment.Rotation));
-            boxFaces = FacesOf(_volume, new FloorFrame(point + (Vector3.up * adjustment.Height), turn * adjustment.Rotation));
+            adjustment.BaseTurn = turn.eulerAngles.y;
+            boxFaces = FacesOf(_volume, new FloorFrame(point + adjustment.Offset, turn * adjustment.Rotation));
             return BuildPlan.Step($"Click to put the {(isCircle ? "circle" : "box")} down here\nScroll: turn, Shift + scroll: up and down ({_height:+0.##;-0.##;0} m)", () =>
             {
                 (_origin, _turn, _isPutDown, _isMoving) = (point, turn, true, false);
@@ -171,14 +172,24 @@ namespace RyfylkiBuildingTools.InGame
             string leftOut = inside.Count > pieces.Count ? $" ({inside.Count - pieces.Count} more cannot be copied)" : string.Empty;
             return BuildPlan.Step($"Click to copy {pieces.Count} pieces{leftOut}", () =>
             {
+                LogCopy(pieces, inside);
                 Copy(pieces, frame.Origin.y);
                 onCopied();
             }, faces);
         }
 
+        private static void LogCopy(List<Piece> pieces, List<Piece> inside)
+        {
+            if (BuildingToolsPlugin.Instance.IsLoggingDetails.Value)
+            {
+                string leftOut = string.Join(", ", inside.Except(pieces).Select(piece => Utils.GetPrefabName(piece.gameObject)).Distinct());
+                BuildingToolsPlugin.Log.LogInfo($"Copied {pieces.Count} of {inside.Count} pieces, left out: {(leftOut.Length > 0 ? leftOut : "none")}");
+            }
+        }
+
         private FloorFrame FrameOf(Adjustment adjustment)
         {
-            return new FloorFrame(_origin + (Vector3.up * adjustment.Height), _turn * adjustment.Rotation);
+            return new FloorFrame(_origin + adjustment.Offset, _turn * adjustment.Rotation);
         }
 
         private string DescribeKeys()

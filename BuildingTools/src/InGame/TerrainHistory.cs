@@ -88,7 +88,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             ForgetOtherWorlds();
             TerrainEdit edit = _done.LastOrDefault();
-            string problem = edit == null ? "Nothing to undo with the hoe or the cultivator" : FindDistanceProblem(player, edit);
+            string problem = edit == null ? "Nothing to undo with the hoe or the cultivator" : FindProblem(player, edit);
             if (problem != null)
             {
                 return problem;
@@ -113,7 +113,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             ForgetOtherWorlds();
             TerrainEdit edit = _undone.LastOrDefault();
-            string problem = edit == null ? "Nothing to redo with the hoe or the cultivator" : FindDistanceProblem(player, edit);
+            string problem = edit == null ? "Nothing to redo with the hoe or the cultivator" : FindProblem(player, edit);
             if (problem == null && !edit.Cost.CanAfford(player))
             {
                 problem = $"Not enough materials: {edit.Cost.Describe(player)}";
@@ -145,6 +145,37 @@ namespace RyfylkiBuildingTools.InGame
             edit.Plants = remaining;
             edit.Cost = PlantedPiece.CostOf(remaining);
             return true;
+        }
+
+        /// <summary>Somebody can have put up a ward since the ground was changed.</summary>
+        private static string FindProblem(Player player, TerrainEdit edit)
+        {
+            string problem = FindDistanceProblem(player, edit);
+            if (problem != null)
+            {
+                return problem;
+            }
+
+            List<Vector3> places = edit.Plants.Count > 0 ? edit.Plants.ConvertAll(plant => plant.Position) : PlacesIn(edit);
+            if (places.Exists(Location.IsInsideNoBuildLocation))
+            {
+                return "$msg_nobuildzone";
+            }
+
+            bool hasAccess = edit.Plants.Count > 0
+                ? places.TrueForAll(place => PrivateArea.CheckAccess(place, 0f, false))
+                : PrivateArea.CheckAccess(edit.Centre, edit.Reach, false);
+            return hasAccess ? null : "$msg_privatezone";
+        }
+
+        /// <summary>The middle and eight places along the edge.</summary>
+        private static List<Vector3> PlacesIn(TerrainEdit edit)
+        {
+            const int PlacesAlongEdge = 8;
+            return Enumerable.Range(0, PlacesAlongEdge)
+                .Select(i => edit.Centre + (Quaternion.Euler(0f, i * 360f / PlacesAlongEdge, 0f) * Vector3.forward * edit.Reach))
+                .Append(edit.Centre)
+                .ToList();
         }
 
         private static string FindDistanceProblem(Player player, TerrainEdit edit)

@@ -19,7 +19,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>Returns false when the game should handle the key as normal.</summary>
         public static bool TryPickUp(Player player, GameObject target, bool isKeyHeldDown)
         {
-            bool isForever = HeldKeys.IsBuildKeyHeld;
+            bool isForever = HeldKeys.IsRemoveSpawnKeyHeld;
             bool isArea = HeldKeys.IsShiftHeld;
             if (player != Player.m_localPlayer || !BuildingToolsPlugin.Instance.HasPickupTools.Value || !(isForever || isArea))
             {
@@ -47,7 +47,7 @@ namespace RyfylkiBuildingTools.InGame
         /// <summary>Tells what the held keys do, right where the game tells which key picks something up.</summary>
         public static string DescribeKeys(Component thing, string hoverText)
         {
-            bool isForever = HeldKeys.IsBuildKeyHeld && thing is Pickable;
+            bool isForever = HeldKeys.IsRemoveSpawnKeyHeld && thing is Pickable;
             bool isArea = HeldKeys.IsShiftHeld;
             bool isUsed = (isForever || isArea) && BuildingToolsPlugin.Instance.HasPickupTools.Value && !string.IsNullOrEmpty(hoverText);
             if (!isUsed || FindThing(thing.gameObject) != thing)

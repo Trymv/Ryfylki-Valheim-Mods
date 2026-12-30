@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -58,7 +59,7 @@ namespace RyfylkiBuildingTools.Geometry
                     return version >= VersionWithoutHeights && version <= VersionSeenFromFront ? ReadParts(reader, version) : null;
                 }
             }
-            catch (IOException)
+            catch (Exception exception) when (exception is IOException || exception is InvalidDataException)
             {
                 return null;
             }

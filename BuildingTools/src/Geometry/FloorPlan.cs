@@ -25,6 +25,14 @@ namespace RyfylkiBuildingTools.Geometry
         {
             return new TilePart(Polygon.Moved(offset), ModelOffset + offset, ModelHeight + heightOffset);
         }
+
+        /// <summary>The same part on a piece that is turned half a round, so x points the other way.</summary>
+        /// <param name="modelMiddle">Middle of the model along x. A model that is longer to one side moves when it turns.</param>
+        public TilePart TurnedAround(float modelMiddle)
+        {
+            return new TilePart(
+                Polygon.Mirrored(point => new Vector2(-point.x, point.y)), new Vector2(-ModelOffset.x - (modelMiddle * 2f), ModelOffset.y), ModelHeight);
+        }
     }
 
     public sealed class PlannedTile

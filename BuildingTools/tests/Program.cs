@@ -48,6 +48,10 @@ namespace RyfylkiBuildingTools.Tests
             CheckSupportSpots();
             CheckStability();
             CheckDrawnRectangle();
+            CheckEvenRooms(arguments[0]);
+            CheckHiddenFaces();
+            CheckPavedGround();
+            CheckMoveDirections();
             CheckGridSnapping();
             CheckChimney();
             CheckSelectionVolume();
@@ -57,6 +61,9 @@ namespace RyfylkiBuildingTools.Tests
             CheckBrushShapes();
             CheckHoleForDoor();
             CheckCutViews();
+            CheckDoorGaps(arguments[0]);
+            CheckTurnedBoxes();
+            CheckTurnedWalls();
             CheckFillUpToWalls();
             CheckRaisingWithSmallSquares();
             CheckHolesInFloor(arguments[0]);
@@ -270,6 +277,10 @@ namespace RyfylkiBuildingTools.Tests
             bool isSame = loaded.Count == parts.Count && loaded.Zip(parts, (l, p) => l.ModelOffset == p.ModelOffset && l.Polygon.Points.SequenceEqual(p.Polygon.Points) && l.Polygon.EdgeKinds.SequenceEqual(p.Polygon.EdgeKinds)).All(same => same);
             Expect($"saved shape loads the same ({data.Length} bytes)", isSame);
             Expect("damaged data is refused", FloorShapeSerializer.Deserialize(data.Take(20).ToArray(), out _) == null);
+            const int PlaceOfFirstPointCount = 15;
+            byte[] impossible = data.ToArray();
+            impossible[PlaceOfFirstPointCount] = 200;
+            Expect("an impossible number of corners is refused", FloorShapeSerializer.Deserialize(impossible, out _) == null);
         }
 
         private static void CheckOldSavedShape()
@@ -509,6 +520,161 @@ namespace RyfylkiBuildingTools.Tests
             }
         }
 
+        private static void CheckEvenRooms(string outputFolder)
+        {
+            foreach (EvenSides sides in new[] { EvenSides.None, EvenSides.Width, EvenSides.Depth, EvenSides.Both })
+            {
+                DrawnRectangle rectangle = DrawnRectangle.FromCorner(new Vector2(-1f, 1f), new Vector2Int(6, 5));
+                List<Vector2> corners = rectangle.Corners(2f, DrawnRectangle.ExtraFor(sides, 1f));
+                Expect($"even {sides}: the first corner stays", corners.Contains(Vector2.zero));
+                foreach (float degrees in new[] { 0f, 22.5f, 90f, 180f, 270f })
+                {
+                    float cos = Mathf.Cos(degrees * Mathf.Deg2Rad);
+                    float sin = Mathf.Sin(degrees * Mathf.Deg2Rad);
+                    List<Vector2> turned = corners.ConvertAll(corner => new Vector2((corner.x * cos) - (corner.y * sin), (corner.x * sin) + (corner.y * cos)));
+                    CheckEvenRoom($"even {sides}, turned {degrees}", turned);
+                }
+
+                List<WallSegment> outline = Enumerable.Range(0, 4).Select(i => new WallSegment(corners[i], corners[(i + 1) % 4], 0.5f)).ToList();
+                DrawCourse(outputFolder, "even_room_" + sides, outline, WallCoursePlanner.Plan(corners, new CourseSettings { PieceLength = 2f, CornerThickness = 1f }), 1f);
+            }
+        }
+
+        private static void CheckEvenRoom(string name, List<Vector2> corners)
+        {
+            List<CoursePiece> RowFrom(int start, bool isSwapped) => WallCoursePlanner.Plan(
+                corners.Skip(start).Concat(corners.Take(start)).ToList(),
+                new CourseSettings { PieceLength = 2f, CornerThickness = 1f, IsCornerSwapped = isSwapped });
+            List<CoursePiece> row = RowFrom(0, false);
+            List<CoursePiece> next = RowFrom(0, true);
+            float outline = Enumerable.Range(0, corners.Count).Sum(i => Vector2.Distance(corners[i], corners[(i + 1) % corners.Count]));
+            foreach (List<CoursePiece> planned in new[] { row, next })
+            {
+                Expect($"{name}: whole stones only", planned.All(piece => Mathf.Abs(piece.Length - 2f) < 0.01f));
+                Expect($"{name}: closed without overlap", Mathf.Abs(planned.Sum(piece => piece.Length) - outline) < 0.05f && !CourseOverlaps(planned, 1f));
+            }
+
+            bool IsSamePlace(CoursePiece first, CoursePiece second) => Vector2.Distance(first.Centre, second.Centre) < 0.1f;
+            Expect($"{name}: the next row has other joints", !next.Any(piece => row.Any(below => IsSamePlace(piece, below))));
+            Expect($"{name}: the same row from every corner", Enumerable.Range(1, 3)
+                .All(start => RowFrom(start, false).All(piece => row.Any(other => IsSamePlace(piece, other)))));
+        }
+
+        private static void CheckMoveDirections()
+        {
+            Vector3 LookAt(float degrees) => new Vector3(Mathf.Sin(degrees * Mathf.Deg2Rad), -0.8f, Mathf.Cos(degrees * Mathf.Deg2Rad));
+            bool isAlwaysAway = true;
+            for (float turn = -360f; turn <= 720f; turn += 22.5f)
+            {
+                for (float look = 0f; look < 360f; look += 7f)
+                {
+                    int quarters = MoveDirections.QuartersToLook(turn, LookAt(look));
+                    float away = Mathf.Abs(Mathf.DeltaAngle(MoveDirections.DegreesOf(turn, quarters), look));
+                    isAlwaysAway &= away <= 45.01f && quarters >= 0 && quarters < 4;
+                }
+            }
+
+            Expect("away is never more than 45 degrees from the look", isAlwaysAway);
+            float[] sizes = { 0.01f, 0.1f, 1f };
+            Expect("steps go up and down", MoveDirections.NextStep(sizes, 0.1f, true) == 1f && MoveDirections.NextStep(sizes, 0.1f, false) == 0.01f);
+            Expect("steps stop at the ends", MoveDirections.NextStep(sizes, 1f, true) == 1f && MoveDirections.NextStep(sizes, 0.01f, false) == 0.01f);
+            Expect("an own step goes to the closest ones", MoveDirections.NextStep(sizes, 0.3f, true) == 1f && MoveDirections.NextStep(sizes, 0.3f, false) == 0.1f);
+        }
+
+        private static void CheckPavedGround()
+        {
+            UnityEngine.Color grass = new UnityEngine.Color(0f, 0f, 0f, 1f);
+            UnityEngine.Color cultivated = new UnityEngine.Color(0f, 1f, 0f, 1f);
+            UnityEngine.Color dirt = new UnityEngine.Color(1f, 0f, 0f, 1f);
+            UnityEngine.Color paved = new UnityEngine.Color(0f, 0f, 1f, 1f);
+            UnityEngine.Color snow = new UnityEngine.Color(1f, 1f, 1f, 1f);
+            UnityEngine.Color edge = new UnityEngine.Color(0.3f, 0f, 0.6f, 1f);
+            UnityEngine.Color PaintMany(UnityEngine.Color ground, UnityEngine.Color paint) => Enumerable.Range(0, 30)
+                .Aggregate(ground, (current, _) => UnityEngine.Color.Lerp(current, PavedGround.PaintBeside(current, paint), 0.4f));
+            bool IsClose(UnityEngine.Color first, float r, float g, float b) =>
+                Mathf.Abs(first.r - r) + Mathf.Abs(first.g - g) + Mathf.Abs(first.b - b) < 0.01f;
+            foreach (UnityEngine.Color paint in new[] { grass, cultivated })
+            {
+                Expect("solid road stays", IsClose(PaintMany(paved, paint), 0f, 0f, 1f));
+                Expect("the edge of a road keeps its share", IsClose(PaintMany(edge, paint), 0f, 0.4f * paint.g, 0.6f));
+                Expect("ground without road changes completely", IsClose(PaintMany(dirt, paint), 0f, paint.g, 0f));
+                Expect("deep snow is not road", IsClose(PaintMany(snow, paint), 0f, paint.g, 0f));
+            }
+
+            Expect("what counts as road", PavedGround.IsRoad(paved) && PavedGround.IsRoad(edge) && !PavedGround.IsRoad(snow) && !PavedGround.IsRoad(dirt));
+            List<(int X, int Y)> road = new List<(int X, int Y)> { (5, 5) };
+            int corners = Enumerable.Range(3, 6).Sum(x => Enumerable.Range(3, 6).Count(y => PavedGround.IsCornerOfAny(road, (x, y))));
+            Expect("a square metre of road has four corners", corners == 4 && PavedGround.IsCornerOfAny(road, (6, 6)) && !PavedGround.IsCornerOfAny(road, (4, 5)));
+        }
+
+        private static void CheckHiddenFaces()
+        {
+            foreach (Vector3 place in new[] { Vector3.zero, new Vector3(7312.4f, 31.7f, -5120.9f) })
+            {
+                foreach (float degrees in new[] { 0f, 22.5f, 77f })
+                {
+                    CheckHiddenFacesAt($"preview at {place.x:0} turned {degrees}", place, degrees);
+                }
+            }
+
+            foreach (int count in new[] { 100, 400 })
+            {
+                System.Diagnostics.Stopwatch smallWatch = System.Diagnostics.Stopwatch.StartNew();
+                VisibleSides(Enumerable.Range(0, count).Select(i => Block(i % 50 * 2f, i / 50 * 2f, 0f, 2f, 2f, 1f, Vector3.zero, 0f)).ToArray());
+                Console.WriteLine($"     {count} blocks take {smallWatch.ElapsedMilliseconds} ms");
+            }
+
+            PreviewSolid[] many = Enumerable.Range(0, 2000).Select(i => Block(i % 50 * 2f, i / 50 * 2f, 0f, 2f, 2f, 1f, Vector3.zero, 0f)).ToArray();
+            VisibleSides(many);
+            System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+            List<PreviewFace> visible = VisibleSides(many);
+            Console.WriteLine($"     2000 blocks take {watch.ElapsedMilliseconds} ms");
+            Expect("preview of 2000 blocks: only the outside", Mathf.Abs(visible.Sum(AreaOf) - ((100f * 80f) + 360f)) < 1f);
+        }
+
+        private static void CheckHiddenFacesAt(string name, Vector3 place, float degrees)
+        {
+            // Stones of 2 x 1 x 1 m around a hole of 1 x 1 m, each resting against the side of the next one.
+            PreviewSolid[] ring =
+            {
+                Block(0f, 0f, 0f, 2f, 1f, 1f, place, degrees), Block(2f, 0f, 0f, 1f, 2f, 1f, place, degrees),
+                Block(1f, 2f, 0f, 2f, 1f, 1f, place, degrees), Block(0f, 1f, 0f, 1f, 2f, 1f, place, degrees)
+            };
+            List<PreviewFace> visible = VisibleSides(ring);
+            Expect($"{name}: ring of stones has 12 m outside, 4 m inside and 8 m2 on top ({visible.Sum(AreaOf):F3})", Mathf.Abs(visible.Sum(AreaOf) - 24f) < 0.06f);
+            Expect($"{name}: nothing inside another stone", !visible.Any(face => ring.Any(stone => stone != face.Solid && IsInside(MiddleOf(face), stone))));
+
+            PreviewSolid[] crossing = { Block(0f, 0f, 0f, 4f, 1f, 1f, place, degrees), Block(1f, -1f, 0f, 1f, 3f, 1f, place, degrees) };
+            float crossArea = VisibleSides(crossing).Sum(AreaOf);
+            Expect($"{name}: crossing walls show a shared top once ({crossArea:F3})", Mathf.Abs(crossArea - (6f + 14f)) < 0.06f);
+
+            PreviewSolid[] stacked = { Block(0f, 0f, 0f, 2f, 1f, 1f, place, degrees), Block(1f, 0f, 1f, 2f, 1f, 1f, place, degrees) };
+            float stackedArea = VisibleSides(stacked).Sum(AreaOf);
+            Expect($"{name}: a stone on top hides half of the one below ({stackedArea:F3})", Mathf.Abs(stackedArea - (12f + 3f)) < 0.06f);
+
+            PreviewSolid[] apart = { Block(0f, 0f, 0f, 2f, 1f, 1f, place, degrees), Block(2.1f, 0f, 0f, 2f, 1f, 1f, place, degrees) };
+            Expect($"{name}: stones with a gap keep all sides and lines", VisibleSides(apart).Count == 10 && VisibleSides(apart).All(face => face.LineWidths.All(width => width > 0f)));
+        }
+
+        private static List<PreviewFace> VisibleSides(IEnumerable<PreviewSolid> blocks) =>
+            HiddenFaceRemover.VisibleParts(blocks.SelectMany(block => block.Faces(0.02f, true)).ToList());
+
+        private static PreviewSolid Block(float x, float z, float bottom, float width, float depth, float height, Vector3 place, float degrees)
+        {
+            float sine = Mathf.Sin(degrees * Mathf.Deg2Rad);
+            float cosine = Mathf.Cos(degrees * Mathf.Deg2Rad);
+            Vector3 At(float right, float ahead) => place + new Vector3((right * cosine) + (ahead * sine), bottom, (ahead * cosine) - (right * sine));
+            return PreviewSolid.Create(new[] { At(x, z), At(x + width, z), At(x + width, z + depth), At(x, z + depth) }, Vector3.up * height);
+        }
+
+        private static float AreaOf(PreviewFace face) => Enumerable.Range(1, face.Corners.Count - 2)
+            .Sum(i => Vector3.Cross(face.Corners[i] - face.Corners[0], face.Corners[i + 1] - face.Corners[0]).magnitude * 0.5f);
+
+        private static Vector3 MiddleOf(PreviewFace face) =>
+            face.Corners[0] + (face.Corners.Aggregate(Vector3.zero, (sum, corner) => sum + (corner - face.Corners[0])) / face.Corners.Count);
+
+        private static bool IsInside(Vector3 point, PreviewSolid solid) => solid.Planes.All(plane => plane.DistanceTo(point) < 0.005f);
+
         private static void CheckThickCorners()
         {
             WallSegment Stone(float x1, float y1, float x2, float y2) => new WallSegment(new Vector2(x1, y1), new Vector2(x2, y2), 0.5f);
@@ -648,6 +814,133 @@ namespace RyfylkiBuildingTools.Tests
             List<Vector2> hall = SupportSpots.Find(Rectangle(16f, 24f), new Vector2[0], 4f);
             Expect($"large hall gets {hall.Count} poles", hall.Count >= 6 && hall.Count <= 14);
             Expect("poles are not added twice", SupportSpots.Find(Rectangle(16f, 24f), hall, 4f).Count == 0);
+        }
+
+        /// <summary>An arched door of 2 x 3 m between stones of 1 m, like in the game.</summary>
+        private static void CheckDoorGaps(string outputFolder)
+        {
+            DoorOutline door = DoorOutline.Trace(ArchTriangles(2f, 2.4f, 0.6f));
+            Expect($"arch: outline has {door.Top.Count} points", door.Top.Count > 6 && door.Top.Count < 40 && Mathf.Abs(door.Highest - 3f) < 0.01f);
+            ConvexPolygon Wall(float left, float bottom, float right, float top) => ConvexPolygon.Rectangle(new Vector2(left, bottom), new Vector2(right, top), EdgeKind.RoomBoundary);
+            List<ConvexPolygon> sides = new List<ConvexPolygon> { Wall(-3f, 0f, -1f, 1f), Wall(-2f, 1f, -1f, 2f), Wall(-3f, 2f, -1f, 3f), Wall(1f, 0f, 3f, 3f) };
+            List<ConvexPolygon> closed = sides.Append(Wall(-2f, 3f, 0f, 4f)).Append(Wall(0f, 3f, 2f, 4f)).ToList();
+            float corners = 2f * 0.6f * (1f - (Mathf.PI / 4f));
+            List<ConvexPolygon> gaps = DoorGaps.Find(door, closed);
+            ExpectGaps("arch between walls", door, closed, gaps, corners, 2);
+            Expect("arch: filled only once", DoorGaps.Find(door, closed.Concat(gaps).ToList()).Count == 0);
+            ExpectGaps("arch without a wall above", door, sides, DoorGaps.Find(door, sides), corners, 2);
+            ExpectGaps("arch in the open", door, new List<ConvexPolygon>(), DoorGaps.Find(door, new List<ConvexPolygon>()), 0f, 0);
+            List<ConvexPolygon> high = sides.Append(Wall(-3f, 3f, -1f, 4f)).Append(Wall(1f, 3f, 3f, 4f)).Append(Wall(-2f, 3.5f, 2f, 5f)).ToList();
+            ExpectGaps("half a metre above an arch", door, high, DoorGaps.Find(door, high), corners + 1f, 1);
+            List<ConvexPolygon> wide = new List<ConvexPolygon> { Wall(-3f, 0f, -1.5f, 1f), Wall(-3f, 1f, -1.2f, 3f), Wall(1f, 0f, 3f, 3f), Wall(-3f, 3f, 3f, 4f) };
+            ExpectGaps("gap of two widths beside an arch", door, wide, DoorGaps.Find(door, wide), corners + 0.5f + 0.4f, 2);
+            DoorOutline square = DoorOutline.Rectangle(Rect.MinMaxRect(-0.98f, 0f, 0.98f, 2.98f));
+            ExpectGaps("cracks around a square door", square, closed, DoorGaps.Find(square, closed), 0f, 0);
+            DoorOutline turned = door.Placed(new Vector2(5f, 1f), true);
+            Expect("mirrored outline", Mathf.Abs(turned.Left - 4f) < 0.01f && Mathf.Abs(turned.Highest - 4f) < 0.01f && turned.Areas().All(area => area.Area > 0f));
+
+            CheckAshwoodDoor(outputFolder);
+            Vector2 shift = new Vector2(1f, -3f);
+            List<PlannedTile> tiles = new FloorPlanner(new Rect(0f, 0f, 2f, 1f), 200).CoverAreas(gaps.ConvertAll(gap => gap.Moved(shift)), new List<ConvexPolygon>());
+            Expect($"arch: one stone for both corners before it is split, area {tiles.Sum(tile => tile.Area):F3}", tiles.Count == 1 && Mathf.Abs(tiles.Sum(tile => tile.Area) - corners) < 0.03f && DoorGaps.ConnectedParts(tiles[0].Parts.Select(part => part.Polygon)).Count == 2);
+            Draw(System.IO.Path.Combine(outputFolder, "door_gaps.png"), new List<WallSegment> { new WallSegment(new Vector2(0f, -3f), new Vector2(0f, 0f)), new WallSegment(new Vector2(2f, -3f), new Vector2(2f, 0f)) }, new FloorPlan(FloorPlanStatus.Ready, tiles, null), door.Areas().ConvertAll(area => area.Moved(shift)));
+        }
+
+        /// <summary>The outline that the game's own door had in the log. It is 2 cm narrower than the opening on both sides.</summary>
+        private static void CheckAshwoodDoor(string outputFolder)
+        {
+            Vector2[] top = { new Vector2(-2f, 0.24f), new Vector2(-1.98f, 2.09f), new Vector2(-1.94f, 2.37f), new Vector2(-1.92f, 2.42f), new Vector2(-1.8f, 2.63f), new Vector2(-1.6f, 2.83f), new Vector2(-1.34f, 2.96f), new Vector2(-1.26f, 2.97f), new Vector2(-1.24f, 3.01f), new Vector2(-0.76f, 3.01f), new Vector2(-0.74f, 2.97f), new Vector2(-0.66f, 2.96f), new Vector2(-0.4f, 2.83f), new Vector2(-0.2f, 2.63f), new Vector2(-0.06f, 2.37f), new Vector2(-0.02f, 2.09f), new Vector2(0f, 0.24f) };
+            List<Vector2> triangles = Enumerable.Range(1, top.Length - 1)
+                .SelectMany(i => new[] { new Vector2(top[i - 1].x, 0f), top[i - 1], top[i], new Vector2(top[i - 1].x, 0f), top[i], new Vector2(top[i].x, 0f) })
+                .ToList();
+            DoorOutline door = DoorOutline.Trace(triangles);
+            foreach (float gap in new[] { 0f, 0.02f })
+            {
+                List<ConvexPolygon> walls = new List<ConvexPolygon>
+                {
+                    ConvexPolygon.Rectangle(new Vector2(-4f, 0f), new Vector2(-2f - gap, 3f), EdgeKind.RoomBoundary),
+                    ConvexPolygon.Rectangle(new Vector2(gap, 0f), new Vector2(2f, 3f), EdgeKind.RoomBoundary),
+                    ConvexPolygon.Rectangle(new Vector2(-4f, 3f), new Vector2(2f, 4f), EdgeKind.RoomBoundary)
+                };
+                List<ConvexPolygon> gaps = DoorGaps.Find(door, walls);
+                float lowest = gaps.Min(area => area.Points.Min(point => point.y));
+                Expect($"ashwood door, {gap:F2} m beside it: {DoorGaps.ConnectedParts(gaps).Count} corners down to {lowest:F2}, area {gaps.Sum(area => area.Area):F3}", DoorGaps.ConnectedParts(gaps).Count == 2 && lowest > 2f && gaps.Sum(area => area.Area) > 0.2f);
+                FloorPlan plan = new FloorPlan(FloorPlanStatus.Ready, gaps.ConvertAll(area => new PlannedTile(new[] { new TilePart(area, Vector2.zero) }, false, Vector2.zero)), null);
+                Draw(System.IO.Path.Combine(outputFolder, $"door_ashwood_{gap * 100f:F0}.png"), new List<WallSegment> { new WallSegment(new Vector2(-2f - gap, 0f), new Vector2(-2f - gap, 3f)), new WallSegment(new Vector2(gap, 0f), new Vector2(gap, 3f)) }, plan, door.Areas());
+            }
+        }
+
+        private static void CheckTurnedWalls()
+        {
+            // A model from -1.1 to 0.9, cut to a slope. Turned around it must cover the same place.
+            const float ModelMiddle = -0.1f;
+            ConvexPolygon slope = new ConvexPolygon(
+                new[] { new Vector2(-0.5f, 0f), new Vector2(0.7f, 0f), new Vector2(0.7f, 1f) },
+                new[] { EdgeKind.TileBorder, EdgeKind.Internal, EdgeKind.RoomBoundary });
+            TilePart part = new TilePart(slope, new Vector2(0.3f, 0f));
+            TilePart turned = part.TurnedAround(ModelMiddle);
+            float modelStart = -(turned.ModelOffset.x + 0.9f);
+            Expect("turned wall: same area, still counterclockwise", Mathf.Abs(turned.Polygon.Area - slope.Area) < 0.0001f
+                && PolygonMath.Cross(turned.Polygon.Points[1] - turned.Polygon.Points[0], turned.Polygon.Points[2] - turned.Polygon.Points[1]) > 0f);
+            Expect("turned wall: the model covers the same place", Mathf.Abs(modelStart - (part.ModelOffset.x - 1.1f)) < 0.0001f);
+            int side = Enumerable.Range(0, 3).First(i => turned.Polygon.EdgeKinds[i] == EdgeKind.Internal);
+            Expect("turned wall: the edges keep their kind", Mathf.Abs(turned.Polygon.Points[side].x + 0.7f) < 0.0001f && Mathf.Abs(turned.Polygon.PointAfter(side).x + 0.7f) < 0.0001f);
+            TilePart back = turned.TurnedAround(ModelMiddle);
+            Expect("turned wall: turning twice changes nothing", (back.ModelOffset - part.ModelOffset).magnitude < 0.0001f);
+
+            foreach (bool isSwapped in new[] { false, true })
+            {
+                WallSegment first = isSwapped ? new WallSegment(new Vector2(4f, 0f), Vector2.zero) : new WallSegment(Vector2.zero, new Vector2(4f, 0f));
+                List<WallSegment> runs = WallRuns.FacingOut(new List<WallSegment> { first, new WallSegment(new Vector2(4f, 0f), new Vector2(4f, 4f)) });
+                Expect($"L of loose walls faces out, swapped {isSwapped}", runs[0].End.x > 3f && runs[1].End.y > 3f);
+            }
+        }
+
+        private static void CheckTurnedBoxes()
+        {
+            TurnedBox Box(Vector3 centre, float degrees, Vector3 half)
+            {
+                float turn = degrees * Mathf.Deg2Rad;
+                return new TurnedBox(centre, new Vector3(Mathf.Cos(turn), 0f, -Mathf.Sin(turn)), Vector3.up, new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn)), half);
+            }
+
+            Vector3 wall = new Vector3(1f, 1f, 0.15f);
+            Vector3 floor = new Vector3(1f, 0.05f, 1f);
+            TurnedBox first = Box(Vector3.zero, 0f, wall);
+            Expect("walls beside each other do not overlap", !first.IsInside(Box(new Vector3(2f, 0f, 0f), 0f, wall), 0.02f));
+            Expect("walls half inside each other overlap", first.IsInside(Box(new Vector3(1f, 0f, 0f), 180f, wall), 0.02f) && first.HasSideInSamePlane(Box(new Vector3(1f, 0f, 0f), 180f, wall), 0.01f));
+            Expect("walls at an angle overlap at the end", first.IsInside(Box(new Vector3(1.94f, 0f, -0.34f), 20f, wall), 0.02f) && !first.HasSideInSamePlane(Box(new Vector3(1.94f, 0.3f, -0.34f), 20f, wall), 0.01f));
+            Expect("turned floors at one height share a side", Box(Vector3.zero, 0f, floor).IsInside(Box(new Vector3(1.5f, 0f, 0f), 30f, floor), 0.02f) && Box(Vector3.zero, 0f, floor).HasSideInSamePlane(Box(new Vector3(1.5f, 0f, 0f), 30f, floor), 0.01f));
+            Expect("a floor on top of a wall does not share a side", !Box(new Vector3(0.5f, 1.05f, 0.5f), 0f, floor).IsInside(first, 0.02f));
+            Expect("far away at an angle", !first.IsInside(Box(new Vector3(1.6f, 0f, 1.6f), 45f, wall), 0.02f));
+            Bounds around = Box(new Vector3(5f, 1f, 2f), 90f, wall).Around;
+            Expect("box around a turned wall", Mathf.Abs(around.extents.x - 0.15f) < 0.001f && Mathf.Abs(around.extents.z - 1f) < 0.001f);
+        }
+
+        private static void ExpectGaps(string name, DoorOutline door, List<ConvexPolygon> walls, List<ConvexPolygon> gaps, float area, int partCount)
+        {
+            int parts = DoorGaps.ConnectedParts(gaps).Count;
+            float overlap = gaps.Sum(gap => walls.Concat(door.Areas()).Sum(blocked => gap.IntersectedWith(blocked)?.Area ?? 0f));
+            Expect($"{name}: {parts} parts, area {gaps.Sum(gap => gap.Area):F3} of {area:F3}", parts == partCount && Mathf.Abs(gaps.Sum(gap => gap.Area) - area) < 0.03f && overlap < 0.005f);
+        }
+
+        /// <summary>A door with the middle at x 0: a rectangle with half an ellipse on top.</summary>
+        private static List<Vector2> ArchTriangles(float width, float straightHeight, float archHeight)
+        {
+            const int Steps = 40;
+            float half = width * 0.5f;
+            List<Vector2> corners = new List<Vector2>
+            {
+                new Vector2(-half, 0f), new Vector2(half, 0f), new Vector2(half, straightHeight),
+                new Vector2(-half, 0f), new Vector2(half, straightHeight), new Vector2(-half, straightHeight)
+            };
+            Vector2 OnArch(int step) => new Vector2(half * Mathf.Cos(step * Mathf.PI / Steps), straightHeight + (archHeight * Mathf.Sin(step * Mathf.PI / Steps)));
+            for (int i = 0; i < Steps; i++)
+            {
+                corners.AddRange(new[] { new Vector2(0f, straightHeight), OnArch(i), OnArch(i + 1) });
+            }
+
+            return corners;
         }
 
         private static void CheckHoleForDoor()
@@ -1004,10 +1297,39 @@ namespace RyfylkiBuildingTools.Tests
         private static void CheckGridSnapping()
         {
             // The ends of a wall of 2 m.
-            Vector2 wall = GridSnapping.OffsetToGrid(new[] { new Vector2(-3.3f, 4.2f), new Vector2(-1.3f, 4.2f) }, 2f);
+            GridSnapping straight = new GridSnapping(2f, 0f);
+            Vector2 wall = straight.OffsetToGrid(new[] { new Vector2(-3.3f, 4.2f), new Vector2(-1.3f, 4.2f) }, GridPoints.Crossings);
             Expect("wall ends move onto the grid", (wall - new Vector2(-0.7f, -0.2f)).magnitude < 0.001f);
-            Vector2 half = GridSnapping.OffsetToGrid(new[] { new Vector2(0.9f, 0f), new Vector2(1.9f, 0f) }, 2f);
+            Vector2 half = straight.OffsetToGrid(new[] { new Vector2(0.9f, 0f), new Vector2(1.9f, 0f) }, GridPoints.Crossings);
             Expect("the closest end of a short wall is used", (half - new Vector2(0.1f, 0f)).magnitude < 0.001f);
+
+            Vector2[] point = { new Vector2(4.8f, 6.3f) };
+            ExpectClose("middle of a line", point[0] + straight.OffsetToGrid(point, GridPoints.LineMiddles), new Vector2(5f, 6f));
+            ExpectClose("middle of a square", point[0] + straight.OffsetToGrid(point, GridPoints.SquareMiddles), new Vector2(5f, 7f));
+            ExpectClose("no snap points", straight.OffsetToGrid(point, GridPoints.None), Vector2.zero);
+            CheckTurnedGrid();
+        }
+
+        private static void CheckTurnedGrid()
+        {
+            ExpectClose("a grid turns clockwise like pieces", new GridSnapping(2f, 90f).ToWorld(Vector2.up), Vector2.right);
+            ExpectClose("half a turn of a square", new GridSnapping(2f, 45f).ToWorld(new Vector2(0f, Mathf.Sqrt(2f))), Vector2.one);
+
+            // Far out in the world, where small errors in the angle count most.
+            Vector2 place = new Vector2(6123.4f, -7456.7f);
+            foreach (float degrees in new[] { 0f, 22.5f, 30.5f, 67.5f, 90f })
+            {
+                GridSnapping grid = new GridSnapping(2f, degrees);
+                ExpectClose($"there and back at {degrees} degrees", grid.ToWorld(grid.ToGrid(place)), place, 0.003f);
+                Vector2 snapped = grid.ToGrid(place + grid.OffsetToGrid(new[] { place }, GridPoints.SquareMiddles)) * 0.5f;
+                Vector2 share = snapped - Vector2Int.FloorToInt(snapped);
+                ExpectClose($"snaps to the middle of a square at {degrees} degrees", share, new Vector2(0.5f, 0.5f), 0.003f);
+            }
+        }
+
+        private static void ExpectClose(string name, Vector2 actual, Vector2 expected, float tolerance = 0.001f)
+        {
+            Expect($"{name}: {actual} is {expected}", (actual - expected).magnitude < tolerance);
         }
 
         private static void CheckDrawnRectangle()

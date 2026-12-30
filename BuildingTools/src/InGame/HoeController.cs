@@ -219,7 +219,7 @@ namespace RyfylkiBuildingTools.InGame
 
             // Otherwise the game levels a square, also when a circle is chosen.
             settings.m_square = false;
-            bool changesHeight = tool.Kind == HoeToolKind.Normal;
+            bool changesHeight = tool.Kind == HoeToolKind.Normal || tool.Kind == HoeToolKind.KeepRoad;
             settings.m_level &= changesHeight;
             settings.m_raise &= changesHeight;
             settings.m_smooth &= changesHeight;
@@ -439,8 +439,10 @@ namespace RyfylkiBuildingTools.InGame
             UseSettings(IsDoneByMod ? WithoutChanges(settings) : settings);
         }
 
-        /// <summary>The game can only make level circles.</summary>
-        private bool IsDoneByMod => _shape.IsSquare || _shape.IsTilted;
+        /// <summary>The game can only make level circles, and always paints over roads.</summary>
+        private bool IsDoneByMod => _shape.IsSquare || _shape.IsTilted || IsKeepingRoad;
+
+        private bool IsKeepingRoad => _tool.Kind == HoeToolKind.KeepRoad;
 
         public static TerrainOp.Settings CopyOf(TerrainOp.Settings settings) => (TerrainOp.Settings)ShallowCopy(settings);
 
@@ -449,7 +451,7 @@ namespace RyfylkiBuildingTools.InGame
             UseSettings(_normalSettings);
             if (IsDoneByMod)
             {
-                TerrainEditor.Apply(_zones, _shape, _position, _settings);
+                TerrainEditor.Apply(_zones, _shape, _position, _settings, IsKeepingRoad);
             }
 
             if (_tool.IsFlattening)

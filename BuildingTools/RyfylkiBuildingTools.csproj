@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>RyfylkiBuildingTools</AssemblyName>
     <RootNamespace>RyfylkiBuildingTools</RootNamespace>
-    <Version>0.9.12</Version>
+    <Version>0.9.25</Version>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <DebugType>embedded</DebugType>
     <PathMap>$(MSBuildProjectDirectory)=RyfylkiBuildingTools,$(MSBuildProjectDirectory)\..\Shared=Shared</PathMap>
@@ -25,6 +25,7 @@
     <Reference Include="netstandard" HintPath="$(ManagedFolder)\netstandard.dll" Private="false" />
     <Reference Include="UnityEngine" HintPath="$(ManagedFolder)\UnityEngine.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedFolder)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AnimationModule" HintPath="$(ManagedFolder)\UnityEngine.AnimationModule.dll" Private="false" />
     <Reference Include="UnityEngine.PhysicsModule" HintPath="$(ManagedFolder)\UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="UnityEngine.IMGUIModule" HintPath="$(ManagedFolder)\UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(ManagedFolder)\UnityEngine.TextRenderingModule.dll" Private="false" />
