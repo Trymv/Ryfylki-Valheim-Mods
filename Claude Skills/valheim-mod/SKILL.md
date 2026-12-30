@@ -477,12 +477,12 @@ Status 27 December 2026: the user tried 0.1.0: pieces, icons, climbing and stepp
 The user says the climbing animation looks great on upright ladders. 0.2.1 crashed the game with H on and Alt held, and climbing was wrong on leaning ladders.
 0.2.2 fixes both: the user tested everything on the list and found no other issues.
 0.2.3: removing connected scaffoldings includes hanging platforms (`TowerPart`), platforms cost 2 wood (older ones give 4 back). Installed, not tried yet. First release `buildables-v0.2.3`, 27 December 2026.
-0.2.4 (29 December 2026, branch `buildables-review-fixes`, not committed, not tried in the game): fixes from a code review. `Priority.Last` on `SupportPatch` and `SnapKeyPatch`, "Fill down" refuses tilted
+0.2.4 (29 December 2026, branch `buildables-review-fixes`, committed together with 0.3.1, most fixes not confirmed in the game): fixes from a code review. `Priority.Last` on `SupportPatch` and `SnapKeyPatch`, "Fill down" refuses tilted
 scaffoldings, and `AirReach` holds the numbers in a row: higher counts at once (`ClearCachedSupport`), lower waits for a new world, as in `BuildingStrength` of Quality of Life+.
-0.3.0 (30 December 2026, same branch, not committed, the user says the door "works great"): tall wooden door `ryfylki_door_wood_tall` (NEVER rename), the user's wish: 2.5 m door + 0.5 m beam = 3 m.
+0.3.0 (30 December 2026, same branch, the user says the door "works great"): tall wooden door `ryfylki_door_wood_tall` (NEVER rename), the user's wish: 2.5 m door + 0.5 m beam = 3 m.
 `TallDoorModel` stretches a clone of `wood_door` in place, so animation, worn look and sounds are the game's own.
 - `wood_door`: 2 x 2 m, middle at y 0, posts 0.3 wide and 0.5 deep, sill 0.1, no beam on top. Child `door` (hinge at x 0.686) is turned by the Animator; its planks are 1 m cubes with Z upwards.
-0.3.1 (30 December 2026, same branch, not committed, installed, not tried yet): ladders at trapdoors. `LadderAtTrapdoorPatch` (postfix on `Player.FindClosestSnapPoints`) prefers the middle of a side,
+0.3.1 (30 December 2026, same branch, in `dev` since 30 December (pull request 11), not in `main`, no release yet; Trym tested on 30 December: the hatch works fine now. Not confirmed: the wait for H with Building Tools 0.9.21): ladders at trapdoors. `LadderAtTrapdoorPatch` (postfix on `Player.FindClosestSnapPoints`) prefers the middle of a side,
 `HatchPassage` moves the climber into the opening, ignores the frame and the open lid, and chooses the side with the trapdoor.
 - The user's rule: scaffoldings must fall with more than 2 in a row without support. Hanging platforms are for building in the air.
 - The game snaps the two closest points of ANY piece, so a piece with two rails can pair the wrong rail or a floor corner. Correct the pair in a postfix on `FindClosestSnapPoints`.
@@ -581,6 +581,11 @@ Found while making Settlers, useful for every mod (30 December 2026):
 - Which side of a wall is out (0.9.25, not tried in the game yet): `woodwall` and others have a nice side and a back with beams, and the snap points run in
   different directions per model, so the direction from `WallShape.Start` to `End` says nothing about the nice side. `WallFacing` compares with the ghost
   piece and swaps Start and End to turn a whole row; `SeenSide` decides once for drawn rooms and chimneys, because the ghost is hidden while drawing.
+- Building Tools status 30 December 2026: 0.9.25 is the newest version and installed in `NewMod`. It is in `dev` on GitHub (pull request 10),
+  not in `main`. `dev` also has newer shared code (Enter leaves a text field, stricter server messages) that is not in the installed dll. The last release for players is 0.9.12. Not tried: the wall sides of 0.9.25,
+  the fixes of 0.9.22, and everything with a server or several players.
+- `git fetch` in a deep scratch folder can say "Filename too long" from git's own clean-up (`geometric-repack`). The fetch itself worked. Use
+  `git -c gc.auto=0 -c maintenance.auto=false fetch` to avoid it.
 - World grid in Building Tools 0.9.15: `GridSnapping(size, degrees)` turns around the middle of the world (doubles inside), clockwise like `Quaternion.Euler(0, y, 0)`.
   Alt + Shift + G goes through `GridPoints` (off, crossings, line middles, square middles) and only works while the grid is on; the user did not want it to
   turn the grid on. `Heightmap.GetHeight` only knows whole metres, so mix four of them for points between. The F7 sliders are about 220 pixels wide:
@@ -590,30 +595,30 @@ Found while making Settlers, useful for every mod (30 December 2026):
   first `Container.Load` (does nothing while `m_inUse`), then change. NEVER call `Container.Save` without having loaded: other PCs read changes only once a second.
   `Load` makes new `ItemData` objects, so find a dragged item again by place. Own RPCs on a `ZNetView`: an unknown one is only a warning on PCs without the mod, so wait for an answer
   with a time limit. In HarmonyX all prefixes run even when one returns false. A small Python model with random delays tested the protocol (28 December 2026; three players, no
-  loss), but it was NOT tried on a server. Installed 29 December 2026, not committed.
+  loss), but it was NOT tried on a server.
 - Recipe list at crafting stations (`src/Recipes`, Quality of Life+): `InventoryGui.UpdateRecipeList` fills the private `m_availableRecipes` (list of the private struct
   `RecipeDataPair`). In a postfix, take hidden recipes OUT of that list and destroy their elements: choosing goes by place in the list. Refresh with the private `UpdateCraftingPanel`.
   Recipes have no zone in the game: `RecipeZones` lists the materials by prefab name. All prefab names of the game can be read as text from
   `valheim_Data/StreamingAssets/SoftRef/manifest_extended`, with their folders (`Assets/GameElements/Items/materials/...`), so such lists can be checked by a script.
   Which zone the newest materials (Deep North) belong to is partly guessed from names. The user tried it on 29 December 2026: zones "nice", smooth scrolling "much better" but too slow at 2 recipes per wheel step, then also at 6, so 12 now (own setting,
-  not tried). Search not mentioned. Not committed. The list resizes around its middle, so put the visible part back
+  not tried). Search not mentioned. The list resizes around its middle, so put the visible part back
   after every change (`RecipeScroll.JumpTo`): the user wants an opened zone at the top.
 - Removing vehicles with the hammer (`VehicleRemoval`, Quality of Life+): boats, carts, `Catapult` and `SiegeMachine` are normal `Piece`s. `Player.RemovePiece` stops at
   `Piece.m_canBeRemoved`, so lift it only during the call (prefix + finalizer). `Piece.CanBeRemoved()` is the last check before removal: a good place to prepare. Claim ownership
   there, and `WearNTear.Remove` runs at once. `Container.m_destroyedLootPrefab` is the box for the cargo (prefab `CargoCrate`), loose items without it.
-  Built 28 December 2026, not tried in the game, not committed.
+  Built 28 December 2026; the user has not said if they tried it.
 - Console (F5) and its commands (`src/Commands`, Quality of Life+): every command, also from mods and Jotunn, is in the static `Terminal.commands` (names in lower case) with one
   help text and `GetTabOptions()` for the FIRST parameter only. The game keeps the first answer of that, also an empty one from the main menu. Its help leaves out parameters
   (`spawn` has no name) or is wrong (`w` has no player name), so `KnownCommands` holds own texts, checked against the code. For mods, `ParameterReader` reads
   `[name] [amount=1] - text` and `[a | b | c]`: write the help of new commands like that, and put texts for single parameters in `KnownCommands.s_parameterTexts`.
   Keys are read in the private `Terminal.UpdateInput` (Chat uses it too, so check for `Console`). A `TMP_InputField` moves its caret to the start or end with up and down.
-  The user tried it on 29 December 2026: "looks good", no errors in the log. Not committed.
+  The user tried it on 29 December 2026: "looks good", no errors in the log.
 - Free building (`Player.m_noPlacementCost`) is only asked before building: `UpdatePlacement` still calls `ConsumeResources`. Crafting does ask. Test it in a world
   without the modifier `nobuildcost`, which hides this (ModTest has it). Creative skips `ConsumeResources` (branch `creative-item-variants`, 29 December 2026, not tried yet).
 - A death calls `Skills.Clear` in worlds with `DeathSkillsReset`, otherwise `Skills.OnDeath` -> `LowerAllSkills`. Very small methods such as `OnDeath` may be built into their caller.
 - Leave out `Character.Faction.Players` when removing monsters: settlers have it.
 - Leave out `Character.Faction.Players` when removing monsters: settlers have it.
-- Lessons from the code review of Quality of Life+ (29 December 2026, 23 reports, 22 fixed; not tried in the game, not committed):
+- Lessons from the code review of Quality of Life+ (29 December 2026, 23 reports, 22 fixed):
   `Piece.CanBeRemoved` never asks a `Ship` with cargo room about its players. Stations drop their saved fuel in `OnDestroyed`, so free fuel must be set to 0 in a prefix.
   `s_tameTimeLeft` stays 0 on tamed animals. A prefix that uses the same click as another mod needs `bool __runOriginal` and `Priority.Last`. `ItemDrop.DropItem` saves the item
   at once: change a clone first. `Minimap.AddPin` turns a hidden icon type on again, except `PinType.None`. Replaced game methods must also count its statistics.
@@ -628,5 +633,8 @@ Found while making Settlers, useful for every mod (30 December 2026):
 - Changing arrows with Alt + scroll while a bow is raised (`ArrowWheel`, Quality of Life+, 30 December 2026, not tried in the game): `EquipItem` with ammo does not stop
   the draw. Raised = `IsDrawingBow()` or the private `Character.m_blocking`; `IsBlocking()` is false while a crossbow is loaded. It stays active until the key is let go,
   or the tool menu would open right after the shot.
-- Creative status 30 December 2026: branch `creative-item-variants` (look-alike items, Enter, fixes from the code review) is ready for `dev`. It ran in Trym's game without
+- Creative status 30 December 2026: branch `creative-item-variants` (look-alike items, Enter, fixes from the code review) was merged into `dev`, no release yet. It ran in Trym's game without
   errors in the log, but Trym has not said how the item pictures, Enter, free building and "Keep skills" work. `SettingsTabs.WindowVersion` is 5 there.
+- Quality of Life+ status 30 December 2026: everything since 0.9.0 is in `dev` (pull request 9), under "Unreleased", without a new version number or release. Not tried:
+  arrows with Alt + scroll, and shared chests with several players on a server.
+- Git in a deep scratch folder may say "Filename too long ... geometric-repack failed" after a commit or fetch. Only its own cleanup fails; the commit and push are fine.
