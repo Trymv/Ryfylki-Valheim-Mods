@@ -68,13 +68,17 @@ Visitors and clones of the last 14 days: `gh api repos/Trymv/<Name>/traffic/view
   LICENSE-EXCEPTION.md, built from a fresh clone of the pushed commit.
   `Creative/` is the second (`creative-v0.1.4`, 26 December 2026, with `building-tools-v0.9.4` for the shared F7 window). Links to the other
   mod's README become full GitHub links in the zip.
-  `QualityOfLife/` is the third (`quality-of-life-v0.7.0`, 27 December 2026).
+  `QualityOfLife/` is the third (`quality-of-life-v0.7.0`, 27 December 2026), `Buildables/` the fourth (`buildables-v0.2.3`), `Settlers/` the fifth (in `dev`, no release yet).
+
+- `Trymv/Settlers-IV-Settlers-III-Races-Mod`: public, MIT, first release `v0.9.0`, latest `v0.9.1`, both 29 December 2026. Its zip comes from `tools/make_release.py` and holds no game files. See the `settlers-4-mod` skill.
 
 ## Keep the uploaded skills up to date
 
 `Claude Skills/` in `Trymv/Ryfylki-Valheim-Mods` holds copies of the skills `valheim-mod`, `coding-standards` and `github` (the user's wish,
 27 December 2026). They do not follow the skills in `.claude/skills` by themselves, and the user wants changes merged and uploaded now and then.
 
+- `ryfylki-settlers` belongs there too since 30 December 2026.
+- When several mods are uploaded at once, one session uploads the skills after all the others are in `dev`. The others only change `.claude/skills`.
 - When: together with a push or release of a Ryfylki mod, or after a skill got much new knowledge. Not after every small change.
   Name the skill update when asking for the push; the rule to ask first also counts here.
 - Fetch first, then compare both ways with `diff -r --strip-trailing-cr`. Several sessions change the skills, so merge: never let an older copy
@@ -101,7 +105,8 @@ own branch -> `dev` -> `main`.
 - Start: `git fetch --prune`, then `git switch -c <branch> --no-track origin/dev`. First push: `git push -u origin <branch>`.
 - Before starting, look at `git branch -r --no-merged origin/dev` and the open pull requests. Tell the user if the other person is changing the same mod
   or `Shared/`, so they can agree on who does what.
-- Never commit straight to `dev` or `main`. Never push to, rebase, force-push or delete a branch of the other person. Never force-push or delete `dev` or `main`.
+- Never commit straight to `dev` or `main`. Never push to, rebase, force-push or delete a branch of the other person. Never force-push or delete `dev` or `main`:
+  GitHub blocks both for everyone (ruleset "Protect dev and main", 27 December 2026). Do not switch it off to get a push through. Pull requests are not enforced.
 - Several Claude sessions of one person use own clones or worktrees and own branches too.
 - Do not raise the version on a branch. Write changes in the changelog under `## Unreleased`. The version is chosen at the release, or both branches use the same number.
 
@@ -153,5 +158,4 @@ Only from `main`, after `dev` was merged into it, and only when both know about 
 ### Not decided yet, ask when it matters
 
 - Whether pushes to one's own branch may happen without asking each time. Until then: ask.
-- Whether `main` and `dev` should be protected on GitHub (no force-push, pull request needed).
 - Whether both may publish releases, or only Trym.

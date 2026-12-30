@@ -101,7 +101,7 @@ namespace RyfylkiCreative.Pages
         {
             CreativeSettings options = Plugin.Options;
             GUILayout.Label($"Flying speed: {options.FlyingSpeed.Value:0} m/s   ({options.SlowerKey.Value} and {options.FasterKey.Value}, {options.FlyKey.Value} to fly)", MenuStyle.Label);
-            float chosen = GUILayout.HorizontalSlider(options.FlyingSpeed.Value, CreativeSettings.SlowestFlying, 100f);
+            float chosen = GUILayout.HorizontalSlider(options.FlyingSpeed.Value, CreativeSettings.SlowestFlying, CreativeSettings.FastestFlying);
             if (GUI.changed && Mathf.Abs(chosen - options.FlyingSpeed.Value) >= 1f)
             {
                 options.FlyingSpeed.Value = Mathf.Round(chosen);

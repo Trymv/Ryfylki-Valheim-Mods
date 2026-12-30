@@ -83,9 +83,10 @@ namespace RyfylkiCreative.InGame
 
             _source = source;
             _sourceCount = source.m_items.Count;
-            _items = source.m_items.Where(IsRealItem)
-                .Select(prefab => new CatalogItem(prefab, prefab.GetComponent<ItemDrop>().m_itemData))
-                .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            List<CatalogItem> items = source.m_items.Where(IsRealItem)
+                .Select(prefab => new CatalogItem(prefab, prefab.GetComponent<ItemDrop>().m_itemData)).ToList();
+            ItemVariants.Mark(items);
+            _items = items.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
 
         /// <summary>The attacks of monsters are items too, but have no picture.</summary>

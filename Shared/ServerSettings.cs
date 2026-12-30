@@ -38,6 +38,7 @@ namespace Ryfylki.Shared
         {
             _askName = modId + ".AskSettings";
             _answerName = modId + ".Settings";
+            ServerMessages.Add(_answerName);
             _config = config;
             _log = log;
             _onValuesChanged = onValuesChanged;

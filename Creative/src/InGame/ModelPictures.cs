@@ -6,8 +6,8 @@ using Object = UnityEngine.Object;
 
 namespace RyfylkiCreative.InGame
 {
-    /// <summary>Takes a picture of the model of each monster that has no trophy. One per frame, so the game does not stop.</summary>
-    internal sealed class MonsterPortraits
+    /// <summary>Takes a picture of the model of monsters without a trophy, and of items that share their icon with others. One per frame, so the game does not stop.</summary>
+    internal sealed class ModelPictures
     {
         private const int PictureSize = 128;
 
@@ -46,7 +46,7 @@ namespace RyfylkiCreative.InGame
 
         private static Sprite TakePicture(GameObject prefab)
         {
-            // Nothing wakes up under an inactive object, so the copy never becomes a real monster.
+            // Nothing wakes up under an inactive object, so the copy never becomes a real monster or item.
             GameObject studio = new GameObject("RyfylkiCreativeStudio");
             studio.SetActive(false);
             studio.transform.position = s_studioPosition;
@@ -57,8 +57,16 @@ namespace RyfylkiCreative.InGame
                 model.transform.localRotation = Quaternion.identity;
                 KeepOnlyModel(model);
                 studio.SetActive(true);
-                Renderer[] renderers = model.GetComponentsInChildren<Renderer>().Where(renderer => renderer.enabled).ToArray();
-                return renderers.Length == 0 ? null : Photograph(studio, MeasureBounds(renderers));
+                bool isItem = prefab.GetComponent<ItemDrop>() != null;
+                Renderer[] renderers = model.GetComponentsInChildren<Renderer>()
+                    .Where(renderer => renderer.enabled && !(isItem && renderer is ParticleSystemRenderer)).ToArray();
+                if (renderers.Length == 0)
+                {
+                    return null;
+                }
+
+                bool isLongItem = isItem && TryTurnLikeIcon(model.transform, MeasureBounds(renderers));
+                return Photograph(studio, MeasureBounds(renderers), isLongItem ? Quaternion.identity : s_viewDirection);
             }
             catch (Exception exception)
             {
@@ -69,6 +77,23 @@ namespace RyfylkiCreative.InGame
             {
                 Object.DestroyImmediate(studio);
             }
+        }
+
+        /// <summary>Weapons lie in any direction. In the picture they stand diagonally with the flat side to the camera, like the icons of the game.</summary>
+        private static bool TryTurnLikeIcon(Transform model, Bounds bounds)
+        {
+            const float LongItem = 2f;
+            Vector3 size = bounds.size;
+            (Vector3 Direction, float Length)[] sides = new[] { (Vector3.right, size.x), (Vector3.up, size.y), (Vector3.forward, size.z) }
+                .OrderBy(side => side.Item2).ToArray();
+            if (sides[2].Length < sides[0].Length * LongItem)
+            {
+                return false;
+            }
+
+            Quaternion flatSideAndTip = Quaternion.LookRotation(sides[0].Direction, sides[2].Direction);
+            model.rotation = Quaternion.LookRotation(Vector3.forward, new Vector3(1f, 1f, 0f)) * Quaternion.Inverse(flatSideAndTip);
+            return true;
         }
 
         private static void KeepOnlyModel(GameObject model)
@@ -122,10 +147,10 @@ namespace RyfylkiCreative.InGame
             return vertices.Length == 0 ? renderer.bounds : GeometryUtility.CalculateBounds(vertices, renderer.transform.localToWorldMatrix);
         }
 
-        private static Sprite Photograph(GameObject studio, Bounds bounds)
+        private static Sprite Photograph(GameObject studio, Bounds bounds, Quaternion viewDirection)
         {
-            Camera camera = AddCamera(studio, bounds);
-            AddLight(studio);
+            Camera camera = AddCamera(studio, bounds, viewDirection);
+            AddLight(studio, viewDirection);
             bool hadFog = RenderSettings.fog;
             Color normalLight = RenderSettings.ambientLight;
             RenderTexture normalTarget = RenderTexture.active;
@@ -149,7 +174,7 @@ namespace RyfylkiCreative.InGame
             }
         }
 
-        private static Camera AddCamera(GameObject studio, Bounds bounds)
+        private static Camera AddCamera(GameObject studio, Bounds bounds, Quaternion viewDirection)
         {
             GameObject holder = new GameObject("Camera");
             holder.transform.SetParent(studio.transform);
@@ -160,19 +185,19 @@ namespace RyfylkiCreative.InGame
             camera.backgroundColor = s_backgroundColor;
             camera.fieldOfView = FieldOfView;
             camera.aspect = 1f;
-            float distance = HalfSizeInPicture(bounds) * SpaceAround / Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad);
+            float distance = HalfSizeInPicture(bounds, viewDirection) * SpaceAround / Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad);
             float depth = bounds.extents.magnitude;
-            holder.transform.rotation = s_viewDirection;
+            holder.transform.rotation = viewDirection;
             holder.transform.position = bounds.center - (holder.transform.forward * (distance + depth));
             camera.nearClipPlane = Mathf.Max(0.01f, distance * 0.5f);
             camera.farClipPlane = distance + (depth * 3f) + 1f;
             return camera;
         }
 
-        private static float HalfSizeInPicture(Bounds bounds)
+        private static float HalfSizeInPicture(Bounds bounds, Quaternion viewDirection)
         {
-            Vector3 right = s_viewDirection * Vector3.right;
-            Vector3 up = s_viewDirection * Vector3.up;
+            Vector3 right = viewDirection * Vector3.right;
+            Vector3 up = viewDirection * Vector3.up;
             return Mathf.Max(0.05f, HalfSizeAlong(bounds, right), HalfSizeAlong(bounds, up));
         }
 
@@ -182,15 +207,24 @@ namespace RyfylkiCreative.InGame
             return (Mathf.Abs(direction.x) * extents.x) + (Mathf.Abs(direction.y) * extents.y) + (Mathf.Abs(direction.z) * extents.z);
         }
 
-        private static void AddLight(GameObject studio)
+        private static void AddLight(GameObject studio, Quaternion viewDirection)
         {
             GameObject holder = new GameObject("Light");
             holder.transform.SetParent(studio.transform);
-            holder.transform.rotation = Quaternion.Euler(35f, 190f, 0f);
+            holder.transform.rotation = Quaternion.Euler(35f, viewDirection.eulerAngles.y - 25f, 0f);
             Light light = holder.AddComponent<Light>();
             light.type = LightType.Directional;
             light.intensity = 1.2f;
             light.cullingMask = 1 << StudioLayer;
+        }
+
+        /// <summary>Some materials of the game show nothing outside the world.</summary>
+        private static bool IsEmpty(Texture2D texture)
+        {
+            const int VisibleDifference = 6;
+            Color32[] pixels = texture.GetPixels32();
+            Color32 background = pixels[0];
+            return pixels.All(pixel => Mathf.Abs(pixel.r - background.r) + Mathf.Abs(pixel.g - background.g) + Mathf.Abs(pixel.b - background.b) < VisibleDifference);
         }
 
         private static Sprite ReadPicture()
@@ -200,6 +234,12 @@ namespace RyfylkiCreative.InGame
             // Without transparency, as some of the game's materials would leave holes in the picture.
             Texture2D texture = new Texture2D(PictureSize, PictureSize, TextureFormat.RGB24, false) { hideFlags = HideFlags.HideAndDontSave };
             texture.ReadPixels(area, 0, 0);
+            if (IsEmpty(texture))
+            {
+                Object.DestroyImmediate(texture);
+                return null;
+            }
+
             texture.Apply(false, true);
             Sprite picture = Sprite.Create(texture, area, new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
             picture.hideFlags = HideFlags.HideAndDontSave;

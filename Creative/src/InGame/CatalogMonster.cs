@@ -27,7 +27,7 @@ namespace RyfylkiCreative.InGame
         public string SearchText { get; }
 
         /// <summary>The trophy, or a picture of the model, which can be null until it is taken.</summary>
-        public Sprite Icon => _trophy != null ? _trophy : CreativePlugin.Instance.Portraits.Find(Prefab);
+        public Sprite Icon => _trophy != null ? _trophy : CreativePlugin.Instance.Pictures.Find(Prefab);
 
         /// <summary>The most stars that the monster has a look for.</summary>
         public int MostStars { get; }

@@ -4,12 +4,13 @@ namespace RyfylkiCreative.InGame
 {
     internal sealed class CatalogItem
     {
+        private readonly string _gameName;
+
         public CatalogItem(GameObject prefab, ItemDrop.ItemData item)
         {
             Prefab = prefab;
             Item = item;
-            Name = GameText.TranslateName(item.m_shared.m_name, prefab.name);
-            SearchText = (Name + " " + prefab.name).ToLowerInvariant();
+            _gameName = GameText.TranslateName(item.m_shared.m_name, prefab.name);
             Group = FindGroup(item.m_shared.m_itemType);
         }
 
@@ -19,13 +20,24 @@ namespace RyfylkiCreative.InGame
 
         public string Id => Prefab.name;
 
-        public string Name { get; }
+        /// <summary>Tells the item apart from others with the same name. Null for the normal one.</summary>
+        public string Variant { get; set; }
 
-        public string SearchText { get; }
+        public string Name => Variant == null ? _gameName : $"{_gameName} ({Variant})";
+
+        public string SearchText => (Name + " " + Id).ToLowerInvariant();
 
         public ItemGroup Group { get; }
 
-        public Sprite Icon => Item.m_shared.m_icons[0];
+        /// <summary>Variants have the icon of the normal item, so they get a picture of their model instead.</summary>
+        public Sprite Icon
+        {
+            get
+            {
+                Sprite picture = Variant == null ? null : CreativePlugin.Instance.Pictures.Find(Prefab);
+                return picture == null ? Item.m_shared.m_icons[0] : picture;
+            }
+        }
 
         public int HighestQuality => Mathf.Max(1, Item.m_shared.m_maxQuality);
 

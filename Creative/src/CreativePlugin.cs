@@ -33,7 +33,7 @@ namespace RyfylkiCreative
 
         internal MapMenu MapMenu { get; private set; }
 
-        internal MonsterPortraits Portraits { get; } = new MonsterPortraits();
+        internal ModelPictures Pictures { get; } = new ModelPictures();
 
         internal CreativeMenu Menu { get; private set; }
 
@@ -66,7 +66,7 @@ namespace RyfylkiCreative
             Settings.HandleKeys();
             World.Update();
             Cheats.Update();
-            Portraits.Update();
+            Pictures.Update();
         }
 
         private void LateUpdate() => Menu.Update();
