@@ -74,6 +74,7 @@ namespace RyfylkiQualityOfLife
 
         public ConfigEntry<bool> CraftFromChests { get; private set; }
         public ConfigEntry<bool> QuickStack { get; private set; }
+        public ConfigEntry<bool> SharedChests { get; private set; }
         public ConfigEntry<bool> SortButtons { get; private set; }
         public ConfigEntry<bool> Favourites { get; private set; }
         public ConfigEntry<bool> ChestSearch { get; private set; }
@@ -105,6 +106,7 @@ namespace RyfylkiQualityOfLife
         public ConfigEntry<bool> RepairAll { get; private set; }
         public ConfigEntry<bool> TimeLeft { get; private set; }
         public ConfigEntry<bool> FillStations { get; private set; }
+        public ConfigEntry<bool> FillBallistas { get; private set; }
         public ConfigEntry<bool> LargerSmelters { get; private set; }
         public ConfigEntry<float> SmelterSize { get; private set; }
         public ConfigEntry<bool> SmeltersTake { get; private set; }
@@ -116,6 +118,15 @@ namespace RyfylkiQualityOfLife
         public ConfigEntry<bool> UpgradeDistance { get; private set; }
         public ConfigEntry<float> UpgradeDistanceFactor { get; private set; }
         public ConfigEntry<bool> HotTubSwitch { get; private set; }
+        public ConfigEntry<bool> FuelSwitches { get; private set; }
+        public ConfigEntry<bool> RecipeSearch { get; private set; }
+        public ConfigEntry<bool> RecipeZones { get; private set; }
+        public ConfigEntry<bool> SmoothRecipeScroll { get; private set; }
+
+        public ConfigEntry<int> RecipesPerScroll { get; private set; }
+
+        public ConfigEntry<bool> ConsoleHelp { get; private set; }
+        public ConfigEntry<string> ClosedRecipeZones { get; private set; }
 
         public ConfigEntry<bool> PlantGrid { get; private set; }
         public ConfigEntry<int> PlantColumns { get; private set; }
@@ -155,6 +166,7 @@ namespace RyfylkiQualityOfLife
         public ConfigEntry<bool> SlopeCombat { get; private set; }
         public ConfigEntry<bool> ToolAim { get; private set; }
         public ConfigEntry<bool> ArrowDisplay { get; private set; }
+        public ConfigEntry<bool> ArrowWheel { get; private set; }
         public ConfigEntry<bool> ArrowRecovery { get; private set; }
         public ConfigEntry<float> ArrowRecoveryChance { get; private set; }
 
@@ -174,6 +186,7 @@ namespace RyfylkiQualityOfLife
         public ConfigEntry<bool> EasyStairs { get; private set; }
         public ConfigEntry<bool> PortalMap { get; private set; }
         public ConfigEntry<bool> PortalPins { get; private set; }
+        public ConfigEntry<bool> VehiclePins { get; private set; }
         public ConfigEntry<bool> SmoothPortals { get; private set; }
         public ConfigEntry<bool> FastPortals { get; private set; }
         public ConfigEntry<bool> MapDragFix { get; private set; }
@@ -193,6 +206,8 @@ namespace RyfylkiQualityOfLife
         public ConfigEntry<float> IconSize { get; private set; }
         public ConfigEntry<bool> EndlessOre { get; private set; }
         public ConfigEntry<bool> NoWeatherDamage { get; private set; }
+        public ConfigEntry<bool> RemoveVehicles { get; private set; }
+
         public ConfigEntry<bool> AreaRepair { get; private set; }
         public ConfigEntry<float> AreaRepairRadius { get; private set; }
         public ConfigEntry<bool> BuildAtSpawn { get; private set; }
@@ -264,7 +279,7 @@ namespace RyfylkiQualityOfLife
             AutoShieldKey = Key("Auto shield", KeyCode.L, "In the inventory, with the mouse on a shield: it is equipped together with one-handed weapons, or not any more.");
             PotionKeys = new[] { Key("Potion 1", KeyCode.Y, "Drinks from the first potion slot."), Key("Potion 2", KeyCode.U, "Drinks from the second potion slot."), Key("Potion 3", KeyCode.I, "Drinks from the third potion slot.") };
             ArrowKeys = new[] { Key("Arrows 1", KeyCode.H, "Uses the arrows or bolts in the first slot."), Key("Arrows 2", KeyCode.J, "Uses the arrows or bolts in the second slot."), Key("Arrows 3", KeyCode.N, "Uses the arrows or bolts in the third slot.") };
-            ToolWheelKey = Key("Tool menu", KeyCode.LeftAlt, "Hold and scroll to choose an axe, pickaxe, hoe or cultivator. With a plant in hand: choose between one plant and an area. Add Shift for the width and Ctrl for the depth.");
+            ToolWheelKey = Key("Tool menu", KeyCode.LeftAlt, "Hold and scroll to choose an axe, pickaxe, hoe or cultivator. While you aim or block with a bow: change arrows. With a plant in hand: choose between one plant and an area. Add Shift for the width and Ctrl for the depth.");
             DiveKey = Key("Dive", KeyCode.LeftControl, "Press while swimming to go under water. Then swim where you look.");
             GraveKey = Key("Empty gravestone", KeyCode.Alpha9, "Takes everything from your gravestone when you are close to it.");
         }
@@ -273,6 +288,7 @@ namespace RyfylkiQualityOfLife
         {
             CraftFromChests = Switch(Chests, "Craft from chests", "Crafting, building and refuelling use materials from nearby chests.");
             QuickStack = Switch(Chests, "Put away in chests", "The key and the button that put items into nearby chests.");
+            SharedChests = Switch(Chests, "Share open chests", "Several players can use the same chest, cart or boat at the same time. Only between players who have this mod.");
             SortButtons = OwnSwitch(Chests, "Sort buttons", "Buttons that sort the inventory and the open chest.");
             Favourites = OwnSwitch(Chests, "Favourite items", "Marked items are never put away, dropped or destroyed.");
             ChestSearch = OwnSwitch(Chests, "Search in chests", "A search in all nearby chests. Chests with the item are marked in the world.");
@@ -321,6 +337,7 @@ namespace RyfylkiQualityOfLife
             RepairAll = Switch(Stations, "Repair everything at once", "One click repairs all that the station can repair.");
             TimeLeft = OwnSwitch(Stations, "Show time left and contents", "On smelters, kilns, fermenters, beehives, cooking stations and plants.", false);
             FillStations = Switch(Stations, "Fill with Shift", "Hold Shift while adding wood or ore to fill the smelter or kiln completely. Kilns take normal wood first and never fine wood.");
+            FillBallistas = Switch(Stations, "Fill ballistas with Shift", "Shift and the use key load a ballista with all the missiles it has room for, from your inventory and nearby chests.");
             LargerSmelters = Switch(Stations, "Larger smelters and kilns", "They hold more ore and fuel." + WhenLoaded);
             SmelterSize = Decimal(Stations, "Smelter and kiln size", 2f, 1f, 10f, "Multiplies what smelters and kilns can hold.");
             SmeltersTake = Switch(Stations, "Smelters take from chests", "Smelters and kilns fetch fuel and ore from nearby chests.");
@@ -332,6 +349,12 @@ namespace RyfylkiQualityOfLife
             UpgradeDistance = Switch(Stations, "Upgrades further away", "Station upgrades can stand further from the station." + WhenLoaded);
             UpgradeDistanceFactor = Decimal(Stations, "Upgrade distance", 2f, 1f, 5f, "Multiplies how far from its station an upgrade can stand.");
             HotTubSwitch = Switch(Stations, "Hot tub on and off", "The use key turns the hot tub on and off. It needs no wood.");
+            FuelSwitches = Switch(Stations, "Ovens and fires on and off", "Ovens, campfires, hearths, torches and the hot tub never need fuel, and the use key turns them on and off.", false);
+            RecipeSearch = OwnSwitch(Stations, "Search in recipes", "A text field above the recipes at workbenches, forges and other stations.");
+            RecipeZones = OwnSwitch(Stations, "Recipes by zone", "Sorts the recipes by the zone where you find the ingredients. Click a zone to close or open it.");
+            SmoothRecipeScroll = OwnSwitch(Stations, "Smooth scrolling in recipes", "The mouse wheel lets the list glide instead of jumping several recipes at once.");
+            RecipesPerScroll = OwnNumber(Stations, "Recipes per wheel step", 12, 1, 40, "How far smooth scrolling moves the list for each step of the mouse wheel.");
+            ClosedRecipeZones = Text(Internal, "Closed recipe zones", string.Empty, "Remembers which zones you closed at the crafting stations.");
         }
 
         private void BindFarming()
@@ -377,6 +400,7 @@ namespace RyfylkiQualityOfLife
             SlopeCombat = Switch(Players, "Attack where you look", "Weapons hit where you look, also up and down slopes.");
             ToolAim = Switch(Players, "Chop and mine at the mark", "Axes and pickaxes hit the spot under the mark in the middle of the screen.");
             ArrowDisplay = OwnSwitch(Players, "Show arrows", "Shows your arrows beside the boss power while you hold a bow or crossbow.");
+            ArrowWheel = OwnSwitch(Players, "Change arrows with the wheel", "Hold the key of the tool menu and scroll while you aim or block with a bow or crossbow, to change between the arrow slots.");
             ArrowRecovery = Switch(Players, "Get arrows back", "Some of the arrows and bolts you shoot can be picked up again.");
             ArrowRecoveryChance = Decimal(Players, "Arrows you get back", 50f, 0f, 100f, "In percent.");
         }
@@ -402,6 +426,7 @@ namespace RyfylkiQualityOfLife
             EasyStairs = Switch(Travel, "Easy stairs", "Walk evenly up and down stairs and ladder stairs.");
             PortalMap = Switch(Travel, "Portal map", "Walking into a portal opens a map with all portals. Click one to go there. All portals light up, whatever their names are.");
             PortalPins = OwnSwitch(Travel, "Portals on the large map", "Shows all portals with their names when you open the map. The portal picture on the right side of the map does the same.");
+            VehiclePins = OwnSwitch(Travel, "Boats and carts on the large map", "Shows all boats and carts when you open the map. The boat picture on the right side of the map does the same. On a server of somebody else only those you have been near.", false);
             SmoothPortals = OwnSwitch(Travel, "Smoother portals", "Loads the place behind a portal in smaller steps, so the picture does not stop. The log tells how it went.");
             FastPortals = Switch(Travel, "Shorter portals", "You arrive as soon as the place is ready. The game always waits at least 8 seconds. Not on a server of somebody else.");
             MapDragFix = OwnSwitch(Travel, "Fix the map that follows the mouse", "The game sometimes moves the map as if the left button was held down.");
@@ -420,10 +445,12 @@ namespace RyfylkiQualityOfLife
             KeepDoorsOpen = Switch(World, "Keep a door open", "Shift with the use key opens a door, gate or drawbridge that then stays open.");
             DoubleDoors = Switch(World, "Double doors", "Both halves of a double door or gate open and close together.");
             SkipIntro = OwnSwitch(World, "Skip the intro", "No logos or film when the game starts, and no flight to the start with a new character.");
+            ConsoleHelp = OwnSwitch(World, "Suggestions in the console", "F5 shows matching commands while you write, with what they do and their parameters. Also for commands of other mods.");
             SmallIcons = OwnSwitch(World, "Smaller buff icons", "The icons at the top of the screen.");
             IconSize = OwnDecimal(World, "Buff icon size", 0.75f, 0.4f, 1f, "Compared to the normal size.");
             EndlessOre = Switch(World, "Mine ore from one spot", "Copper and silver give ore while you mine and break when they are empty. Shows how much is left.");
             NoWeatherDamage = Switch(World, "No weather damage", "Rain and water do not wear down buildings.");
+            RemoveVehicles = Switch(World, "Take down vehicles", "The hammer removes boats, carts, catapults and battering rams like buildings. You get the materials back, and the cargo is left in boxes.");
             AreaRepair = Switch(World, "Repair an area", "Hold Shift while repairing with the hammer to repair everything nearby.");
             AreaRepairRadius = Decimal(World, "Repair radius", 10f, 2f, 30f, "How far the repair reaches, in metres.");
             BuildAtSpawn = Switch(World, "Build at the start", "Allows building at the stones in the middle of the world.");

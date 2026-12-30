@@ -3,6 +3,7 @@ using System.Linq;
 using BepInEx.Bootstrap;
 using RyfylkiQualityOfLife.Common;
 using RyfylkiQualityOfLife.Farming;
+using RyfylkiQualityOfLife.Slots;
 using UnityEngine;
 
 namespace RyfylkiQualityOfLife.Combat
@@ -30,7 +31,7 @@ namespace RyfylkiQualityOfLife.Combat
 
         public static void Update(Player player)
         {
-            bool isWanted = QualityOfLifePlugin.Options.ToolWheel.Value && MenuKey.IsHeld && Keys.CanPlay(player) && (IsOpen || CanOpen(player));
+            bool isWanted = QualityOfLifePlugin.Options.ToolWheel.Value && !ArrowWheel.IsActive && MenuKey.IsHeld && Keys.CanPlay(player) && (IsOpen || CanOpen(player));
             if (!isWanted)
             {
                 IsOpen = false;

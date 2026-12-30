@@ -18,6 +18,7 @@ namespace RyfylkiQualityOfLife.Combat
         private static readonly List<TombStone> s_graves = new List<TombStone>();
         private static float s_nextCheck;
         private static float s_nearSince;
+        private static float s_lastCheck;
         private static TombStone s_closest;
 
         private static bool IsOn => QualityOfLifePlugin.Options.GraveHelp.Value;
@@ -61,6 +62,13 @@ namespace RyfylkiQualityOfLife.Combat
         /// <summary>The game remembers the place forever, so it is marked as done when the stone is gone.</summary>
         private static void Check(Player player)
         {
+            const float longestPause = 2f;
+            if (Time.time - s_lastCheck > longestPause)
+            {
+                s_nearSince = Time.time;
+            }
+
+            s_lastCheck = Time.time;
             s_graves.RemoveAll(grave => grave == null);
             s_closest = s_graves.Find(grave => Vector3.Distance(grave.transform.position, player.transform.position) < PickupDistance && GameAccess.IsOwnGrave(grave));
             if (!TryFindDeathPoint(player, out Vector3 point) || Vector3.Distance(point, player.transform.position) > LoadedDistance
@@ -70,7 +78,7 @@ namespace RyfylkiQualityOfLife.Combat
                 return;
             }
 
-            // The area may still be loading.
+            // The area may still be loading. Nothing is checked during a portal or after death, so that time does not count.
             const float secondsToLoad = 6f;
             if (Time.time - s_nearSince > secondsToLoad && !player.IsTeleporting())
             {

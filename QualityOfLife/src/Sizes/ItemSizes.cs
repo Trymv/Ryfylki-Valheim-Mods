@@ -14,9 +14,9 @@ namespace RyfylkiQualityOfLife.Sizes
 
         private static readonly HashSet<string> s_materials = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "Wood", "FineWood", "RoundLog", "ElderBark", "YggdrasilWood", "Blackwood", "Stone", "Flint", "Obsidian", "BlackMarble", "Grausten", "Coal",
-            "CopperOre", "CopperScrap", "TinOre", "IronScrap", "IronOre", "SilverOre", "BlackMetalScrap", "FlametalOre", "FlametalOreNew", "BronzeScrap",
-            "Copper", "Tin", "Bronze", "Iron", "Silver", "BlackMetal", "Flametal", "FlametalNew", "Crystal", "Chitin", "Softtissue"
+            "Wood", "FineWood", "RoundLog", "ElderBark", "YggdrasilWood", "Blackwood", "Frostwood", "Stone", "Flint", "Obsidian", "BlackMarble", "Grausten", "Coal",
+            "CopperOre", "CopperScrap", "TinOre", "IronScrap", "IronOre", "SilverOre", "BlackMetalScrap", "FlametalOre", "FlametalOreNew", "GoldOre", "BronzeScrap",
+            "Copper", "Tin", "Bronze", "Iron", "Silver", "BlackMetal", "Flametal", "FlametalNew", "Gold", "Crystal", "Chitin", "Softtissue"
         };
 
         private static readonly HashSet<string> s_tools = new HashSet<string> { "Hammer", "Hoe", "Cultivator" };

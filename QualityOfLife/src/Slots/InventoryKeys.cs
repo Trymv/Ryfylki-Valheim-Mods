@@ -31,7 +31,7 @@ namespace RyfylkiQualityOfLife.Slots
         private static bool CanUseInventory()
         {
             return !TextInput.IsVisible() && !Console.IsVisible() && !UnifiedPopup.IsVisible() && !Menu.IsVisible() && (Chat.instance == null || !Chat.instance.HasFocus())
-                && GameAccess.DraggedItem(InventoryGui.instance) == null;
+                && GameAccess.DraggedItem(InventoryGui.instance) == null && !InventoryGui.instance.m_splitDialog.IsActive;
         }
 
         private static void MarkHoveredItem(Player player)

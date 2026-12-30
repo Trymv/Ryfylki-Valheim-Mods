@@ -133,6 +133,8 @@ namespace RyfylkiQualityOfLife.Stands
 
         private static void Close()
         {
+            // Also without a window: it disappears by itself when the player leaves the world.
+            s_cells.Clear();
             if (s_window == null)
             {
                 return;
@@ -140,7 +142,6 @@ namespace RyfylkiQualityOfLife.Stands
 
             UITooltip.HideTooltip();
             s_menu.Close();
-            s_cells.Clear();
             UnityEngine.Object.Destroy(s_window.gameObject);
             s_window = null;
             s_stand = null;

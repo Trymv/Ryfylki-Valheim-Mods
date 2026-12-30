@@ -15,6 +15,7 @@ namespace RyfylkiQualityOfLife.Slots
     {
         public const int RowCount = 2;
         private const int VanillaRows = 4;
+        private const int RowsOutside = 1000;
         private const float SecondsBetweenTidying = 0.2f;
 
         private static ExtraSlot[] s_slots;
@@ -66,7 +67,8 @@ namespace RyfylkiQualityOfLife.Slots
             Inventory inventory = player.GetInventory();
             if (IsExtended(inventory) && normalRows != s_normalRows)
             {
-                MoveExtraItems(inventory, normalRows - s_normalRows);
+                MoveOutOfLostRows(inventory, normalRows);
+                MoveExtraItems(inventory, normalRows);
             }
 
             s_normalRows = normalRows;
@@ -186,11 +188,20 @@ namespace RyfylkiQualityOfLife.Slots
             return false;
         }
 
-        private static void MoveExtraItems(Inventory inventory, int rows)
+        /// <summary>The extra rows take the place of rows that disappear. What has no place left goes outside, where the game drops it.</summary>
+        private static void MoveOutOfLostRows(Inventory inventory, int normalRows)
         {
-            foreach (ItemDrop.ItemData item in inventory.GetAllItems().Where(item => item.m_gridPos.y >= s_normalRows))
+            foreach (ItemDrop.ItemData item in inventory.GetAllItems().Where(item => item.m_gridPos.y >= normalRows && item.m_gridPos.y < s_normalRows).ToList())
             {
-                item.m_gridPos = new Vector2i(item.m_gridPos.x, item.m_gridPos.y + rows);
+                item.m_gridPos = TryFindFreePlace(inventory, normalRows, out Vector2i place) ? place : new Vector2i(item.m_gridPos.x, item.m_gridPos.y + RowsOutside);
+            }
+        }
+
+        private static void MoveExtraItems(Inventory inventory, int normalRows)
+        {
+            foreach (ItemDrop.ItemData item in inventory.GetAllItems().Where(item => item.m_gridPos.y >= s_normalRows && item.m_gridPos.y < AllRows))
+            {
+                item.m_gridPos = new Vector2i(item.m_gridPos.x, item.m_gridPos.y + normalRows - s_normalRows);
             }
         }
 

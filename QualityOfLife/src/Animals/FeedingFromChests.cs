@@ -31,7 +31,12 @@ namespace RyfylkiQualityOfLife.Animals
         private static bool IsHungryPet(MonsterAI animal)
         {
             Tameable taming = animal.GetComponent<Tameable>();
-            return taming != null && taming.IsHungry() && ((taming.IsTamed() && (!PenSpace.IsFull(taming) || GameAccess.HasSaddle(taming))) || GameAccess.TamingTimeLeft(taming) < taming.m_tamingTime);
+            if (taming == null || !taming.IsHungry())
+            {
+                return false;
+            }
+
+            return taming.IsTamed() ? !PenSpace.IsFull(taming) || GameAccess.HasSaddle(taming) : GameAccess.TamingTimeLeft(taming) < taming.m_tamingTime;
         }
 
         private static ItemDrop TakeFood(MonsterAI animal)

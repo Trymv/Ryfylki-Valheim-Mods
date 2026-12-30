@@ -13,7 +13,7 @@ namespace RyfylkiQualityOfLife.World
 
         private static void Prefix(Fireplace __instance)
         {
-            if (!QualityOfLifePlugin.Options.EndlessFires.Value || __instance.m_infiniteFuel || !GameAccess.IsOwner(__instance))
+            if (!QualityOfLifePlugin.Options.EndlessFires.Value || __instance.m_infiniteFuel || FireSwitch.IsSwitched(__instance) || !GameAccess.IsOwner(__instance))
             {
                 return;
             }

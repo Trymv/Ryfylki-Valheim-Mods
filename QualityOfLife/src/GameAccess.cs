@@ -28,6 +28,10 @@ namespace RyfylkiQualityOfLife
         public static readonly Func<Smelter, int> GetQueueSize = Method<Func<Smelter, int>>(typeof(Smelter), "GetQueueSize");
         public static readonly Func<Smelter, float> GetBakeTimer = Method<Func<Smelter, float>>(typeof(Smelter), "GetBakeTimer");
         public static readonly Func<Smelter, Inventory, ItemDrop.ItemData> FindOre = Method<Func<Smelter, Inventory, ItemDrop.ItemData>>(typeof(Smelter), "FindCookableItem");
+        public static readonly Action<InventoryGui, bool> UpdateCraftingPanel = Method<Action<InventoryGui, bool>>(typeof(InventoryGui), "UpdateCraftingPanel");
+        public static readonly Action<Smelter> DropSmelterItems = Method<Action<Smelter>>(typeof(Smelter), "DropAllItems");
+        public static readonly Action<Container> DropCargo = Method<Action<Container>>(typeof(Container), "OnDestroyed");
+        public static readonly Action<Fireplace> ShowFireState = Method<Action<Fireplace>>(typeof(Fireplace), "UpdateState");
         public static readonly Func<Attack, Transform> AttackOrigin = Method<Func<Attack, Transform>>(typeof(Attack), "GetAttackOrigin");
         public static readonly Func<EnvMan, int> CurrentDay = Method<Func<EnvMan, int>>(typeof(EnvMan), "GetCurrentDay");
 
@@ -35,10 +39,24 @@ namespace RyfylkiQualityOfLife
         public static readonly AccessTools.FieldRef<InventoryGui, Inventory> DraggedFrom = Field<InventoryGui, Inventory>("m_dragInventory");
         public static readonly AccessTools.FieldRef<InventoryGui, int> DraggedAmount = Field<InventoryGui, int>("m_dragAmount");
         public static readonly AccessTools.FieldRef<InventoryGui, Container> OpenChest = Field<InventoryGui, Container>("m_currentContainer");
+        public static readonly AccessTools.FieldRef<InventoryGui, ItemDrop.ItemData> SplitItem = Field<InventoryGui, ItemDrop.ItemData>("m_splitItem");
+        public static readonly AccessTools.FieldRef<InventoryGui, Inventory> SplitFrom = Field<InventoryGui, Inventory>("m_splitInventory");
+        public static readonly AccessTools.FieldRef<InventoryGui, bool> IsWaitingForStack = Field<InventoryGui, bool>("m_waitForContainerStack");
+        public static readonly Action<InventoryGui> HideSplitDialog = Method<Action<InventoryGui>>(typeof(InventoryGui), "HideSplitDialog");
+        public static readonly Action<InventoryGui> CloseChest = Method<Action<InventoryGui>>(typeof(InventoryGui), "CloseContainer");
+        public static readonly Action<InventoryGui> TakeAllFromChest = Method<Action<InventoryGui>>(typeof(InventoryGui), "OnTakeAll");
+        public static readonly Action<InventoryGui> StackAllInChest = Method<Action<InventoryGui>>(typeof(InventoryGui), "OnStackAll");
+        public static readonly Action<InventoryGui> DropOutside = Method<Action<InventoryGui>>(typeof(InventoryGui), "OnDropOutside");
+        public static readonly Action<InventoryGui, InventoryGrid, ItemDrop.ItemData, Vector2i, InventoryGrid.Modifier> SelectItem =
+            Method<Action<InventoryGui, InventoryGrid, ItemDrop.ItemData, Vector2i, InventoryGrid.Modifier>>(typeof(InventoryGui), "OnSelectedItem");
+        public static readonly AccessTools.FieldRef<Container, bool> IsChestInUse = Field<Container, bool>("m_inUse");
+        public static readonly Func<Container, bool> LoadChest = Method<Func<Container, bool>>(typeof(Container), "Load");
+        public static readonly Action<Container> ShowChestUse = Method<Action<Container>>(typeof(Container), "UpdateUseVisual");
         public static readonly AccessTools.FieldRef<InventoryGrid, List<InventoryElement>> ElementsOf = Field<InventoryGrid, List<InventoryElement>>("m_elements");
         public static readonly AccessTools.FieldRef<Container, ZNetView> ViewOf = Field<Container, ZNetView>("m_nview");
         public static readonly Action<ArmorStand> UpdateStandSupports = Method<Action<ArmorStand>>(typeof(ArmorStand), "UpdateSupports");
         public static readonly AccessTools.FieldRef<ArmorStand, ZNetView> ViewOfStand = Field<ArmorStand, ZNetView>("m_nview");
+        public static readonly AccessTools.FieldRef<ZDOMan, List<ZDO>[]> ThingsByArea = Field<ZDOMan, List<ZDO>[]>("m_objectsBySector");
         public static readonly AccessTools.FieldRef<Player, GameObject> HeldPiece = Field<Player, GameObject>("m_placementGhost");
         public static readonly AccessTools.FieldRef<Player, PieceTable> HeldPieces = Field<Player, PieceTable>("m_buildPieces");
         public static readonly AccessTools.FieldRef<Character, Rigidbody> Body = Field<Character, Rigidbody>("m_body");
@@ -53,6 +71,7 @@ namespace RyfylkiQualityOfLife
         public static readonly AccessTools.FieldRef<BaseAI, ZSyncAnimation> AnimatorOf = Field<BaseAI, ZSyncAnimation>("m_animator");
 
         public static readonly AccessTools.FieldRef<Character, Vector3> MoveDirection = Field<Character, Vector3>("m_moveDir");
+        public static readonly AccessTools.FieldRef<Character, bool> IsBlockKeyUsed = Field<Character, bool>("m_blocking");
         public static readonly AccessTools.FieldRef<Character, bool> IsRunKeyUsed = Field<Character, bool>("m_run");
         public static readonly AccessTools.FieldRef<Character, Vector3> CurrentVelocity = Field<Character, Vector3>("m_currentVel");
         public static readonly AccessTools.FieldRef<Character, float> TimeSinceGround = Field<Character, float>("m_lastGroundTouch");
@@ -65,6 +84,12 @@ namespace RyfylkiQualityOfLife
         public static readonly Func<Door, bool> CanUseDoor = Method<Func<Door, bool>>(typeof(Door), "CanInteract");
         public static readonly Func<Tameable, bool> HasSaddle = Method<Func<Tameable, bool>>(typeof(Tameable), "HaveSaddle");
 
+        public static readonly AccessTools.FieldRef<Terminal.ConsoleCommand, Terminal.ConsoleEvent> CommandAction = Field<Terminal.ConsoleCommand, Terminal.ConsoleEvent>("action");
+        public static readonly AccessTools.FieldRef<Terminal.ConsoleCommand, Terminal.ConsoleEventFailable> FailableCommandAction = Field<Terminal.ConsoleCommand, Terminal.ConsoleEventFailable>("actionFailable");
+        public static readonly AccessTools.FieldRef<Dictionary<string, Terminal.ConsoleCommand>> Commands = AccessTools.StaticFieldRefAccess<Dictionary<string, Terminal.ConsoleCommand>>(AccessTools.Field(typeof(Terminal), "commands"));
+
+        private static readonly FieldInfo s_selectedRecipe = AccessTools.Field(typeof(InventoryGui), "m_selectedRecipe");
+        private static readonly PropertyInfo s_recipeOfPair = AccessTools.Property(AccessTools.Inner(typeof(InventoryGui), "RecipeDataPair"), "Recipe");
         private static readonly FieldInfo s_looseItems = AccessTools.Field(typeof(ItemDrop), "s_instances");
         private static readonly Action<Inventory, bool, bool> s_changed = Method<Action<Inventory, bool, bool>>(typeof(Inventory), "Changed");
         private static readonly FieldInfo s_rockParts = AccessTools.Field(typeof(MineRock5), "m_hitAreas");
@@ -117,6 +142,8 @@ namespace RyfylkiQualityOfLife
             ZNetView view = component.GetComponentInParent<ZNetView>();
             return view != null && view.IsValid() ? view.GetZDO() : null;
         }
+
+        public static Recipe SelectedRecipe(InventoryGui window) => (Recipe)s_recipeOfPair.GetValue(s_selectedRecipe.GetValue(window));
 
         /// <summary>True when this PC decides about the object. Always true for everything nearby in single player.</summary>
         public static bool IsOwner(Component component)
