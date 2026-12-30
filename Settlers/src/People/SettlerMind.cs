@@ -41,6 +41,7 @@ namespace RyfylkiSettlers.People
         private IJob _job;
         private SettlerJob _jobKind;
         private bool _isFreeTime;
+        private readonly Strike _strike = new Strike();
         private readonly Detour _detour = new Detour();
         private Journey _journey;
         private bool _isOutside;
@@ -340,6 +341,7 @@ namespace RyfylkiSettlers.People
 
             _job = null;
             _jobKind = Settler.Job;
+            _strike.End(this);
             _isOutside = true;
             _timeWithoutTable = 0f;
             if (companion.Boat == null)
@@ -448,6 +450,7 @@ namespace RyfylkiSettlers.People
                 return;
             }
 
+            _strike.End(this);
             _isDayFinished = _isDayFinished || _job.FinishDay(this, dt);
             if (_isDayFinished && part == DayPart.Evening)
             {
@@ -461,6 +464,16 @@ namespace RyfylkiSettlers.People
 
         private void Work(float dt)
         {
+            if (_job.CanFight(this))
+            {
+                // Also on strike, guards protect the town.
+                _strike.End(this);
+            }
+            else if (_strike.TryUpdate(this, dt))
+            {
+                return;
+            }
+
             string problem = _job.Problem(this);
             if (problem == null)
             {
@@ -529,6 +542,7 @@ namespace RyfylkiSettlers.People
                 return false;
             }
 
+            _strike.End(this);
             _home.Leave(this);
             Combat.Fight(this, enemy, dt);
             return true;
@@ -545,6 +559,7 @@ namespace RyfylkiSettlers.People
 
             Bed bed = FindBed();
             string status = isAttacked ? "Running from a monster" : "Hiding from monsters";
+            _strike.End(this);
             _home.Leave(this);
             Body.HoldTool(null);
             Body.Status = status;

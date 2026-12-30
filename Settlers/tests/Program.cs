@@ -62,6 +62,8 @@ internal static class Program
         TestSmith();
         TestLookingAt();
         TestFollowPlaces();
+        TestStrikeSign();
+        TestBallistaSupply();
         Console.WriteLine(s_failed == 0 ? "All tests passed" : $"{s_failed} checks failed");
         return s_failed;
     }
@@ -76,6 +78,33 @@ internal static class Program
     }
 
     private static bool IsNear(Vector3 first, Vector3 second) => (first - second).magnitude < 0.01f;
+
+    private static void TestStrikeSign()
+    {
+        Check(SignPicture.IsOnProhibition(new Vector2(0.5f, 0.5f)), "the line goes through the middle");
+        Check(SignPicture.IsOnProhibition(new Vector2(0.7f, 0.7f)) && !SignPicture.IsOnProhibition(new Vector2(0.7f, 0.3f)), "the line rises to the right, as in the letter");
+        Check(SignPicture.IsOnProhibition(new Vector2(0.11f, 0.5f)) && SignPicture.IsOnProhibition(new Vector2(0.5f, 0.89f)), "the ring goes all around");
+        Check(!SignPicture.IsOnProhibition(new Vector2(0.95f, 0.95f)), "the line ends at the ring");
+        Color icon = SignPicture.PixelAt(120, 72, 192, (across, up) => Color.blue);
+        Check(icon.b > 0.9f && icon.r < 0.1f, "the picture is seen beside the line");
+        Color hidden = SignPicture.PixelAt(96, 96, 192, (across, up) => Color.blue);
+        Check(hidden.r > 0.5f && hidden.b < 0.2f, "the line is on top of the picture");
+    }
+
+    private static void TestBallistaSupply()
+    {
+        Check(BallistaSupply.NeedsMissiles(0, 40) && BallistaSupply.NeedsMissiles(30, 40), "a ballista that is not nearly full is filled");
+        Check(!BallistaSupply.NeedsMissiles(31, 40), "nobody walks for a few missiles");
+        Check(!BallistaSupply.NeedsMissiles(0, 0), "a ballista that never runs out is left alone");
+        Check(BallistaSupply.AmountToBring(10, 40, 100) == 30 && BallistaSupply.AmountToBring(10, 40, 7) == 7, "never more than there is room for, or than there is");
+        Check(BallistaSupply.AmountToBring(50, 40, 100) == 0, "never less than nothing");
+        string[] bestFirst = { "Flametal", "Metal", "Wood" };
+        System.Collections.Generic.Dictionary<string, int> chest = new System.Collections.Generic.Dictionary<string, int> { ["Flametal"] = 0, ["Metal"] = 5, ["Wood"] = 80 };
+        Check(BallistaSupply.ChooseKind(string.Empty, 0, bestFirst, kind => chest[kind]) == "Metal", "an empty ballista gets the best there is");
+        Check(BallistaSupply.ChooseKind("Wood", 3, bestFirst, kind => chest[kind]) == "Wood", "a ballista keeps its kind");
+        Check(BallistaSupply.ChooseKind("Flametal", 3, bestFirst, kind => chest[kind]) == null, "another kind does not fit");
+        Check(BallistaSupply.ChooseKind("Flametal", 0, bestFirst, kind => chest[kind]) == "Metal", "what was in an empty ballista does not matter");
+    }
 
     private static void TestSideMoves()
     {

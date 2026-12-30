@@ -18,6 +18,8 @@ namespace RyfylkiSettlers.People
         private const string LyingAnimation = "attach_bed";
         private const string WakeUpAnimation = "wakeup";
         private const string DrawAnimation = "drawpercent";
+        private const string PoseNumber = "statef";
+        private const string PoseKind = "statei";
         private const string BoltKind = "$ammo_bolts";
 
         /// <summary>Settlers never block, so a shield gives some armour in its place.</summary>
@@ -33,6 +35,7 @@ namespace RyfylkiSettlers.People
         private static readonly int s_statusKey = "ryfylki.settlers.status".GetStableHashCode();
         private static readonly int s_fallenKey = "ryfylki.settlers.fallen".GetStableHashCode();
         private static readonly int s_damageKey = "ryfylki.settlers.damage".GetStableHashCode();
+        private static readonly int s_signKey = "ryfylki.settlers.sign".GetStableHashCode();
 
         private readonly HashSet<Component> _passable = new HashSet<Component>();
         private SettlerRecord _settler;
@@ -94,6 +97,19 @@ namespace RyfylkiSettlers.People
                 if (Status != value)
                 {
                     m_nview.GetZDO().Set(s_statusKey, value);
+                }
+            }
+        }
+
+        /// <summary>What the settler holds up during a strike, for everybody to see.</summary>
+        public StrikeReason Sign
+        {
+            get => m_nview.IsValid() ? (StrikeReason)m_nview.GetZDO().GetInt(s_signKey) : StrikeReason.None;
+            private set
+            {
+                if (Sign != value)
+                {
+                    m_nview.GetZDO().Set(s_signKey, (int)value);
                 }
             }
         }
@@ -183,6 +199,31 @@ namespace RyfylkiSettlers.People
             }
             else
             {
+                EquipGear();
+            }
+        }
+
+        /// <summary>With the weapons on the back. Call this again and again during the strike.</summary>
+        public void HoldSign(StrikeReason reason)
+        {
+            HoldTool(null);
+
+            // A player can give new gear at any time, which comes into the hands first.
+            if (LeftItem != null || RightItem != null)
+            {
+                HideHandItems(false, false);
+            }
+
+            Sign = reason;
+            PoseArms(ItemDrop.ItemData.AnimationState.Torch);
+        }
+
+        public void PutSignDown()
+        {
+            if (Sign != StrikeReason.None)
+            {
+                Sign = StrikeReason.None;
+                PoseArms(ItemDrop.ItemData.AnimationState.Unarmed);
                 EquipGear();
             }
         }
@@ -456,6 +497,7 @@ namespace RyfylkiSettlers.People
         {
             GetUp();
             Goal = null;
+            Sign = StrikeReason.None;
             m_nview.GetZDO().Set(s_fallenKey, true);
             SetHealth(0f);
             m_zanim.SetBool(LyingAnimation, true);
@@ -501,10 +543,20 @@ namespace RyfylkiSettlers.People
             _isDressed = true;
             _wornGear = _settler.Gear;
             _tool = null;
+
+            // Otherwise a weapon that was taken away stays on the back during a strike.
+            ShowHandItems(false, false);
             UnequipAllItems();
             GetInventory().RemoveAll();
             GearBox.ItemsOf(_settler).ToList().ForEach(item => GetInventory().AddItem(item.Clone()));
             EquipGear();
+        }
+
+        /// <summary>The game only does this for things that are held.</summary>
+        private void PoseArms(ItemDrop.ItemData.AnimationState state)
+        {
+            m_zanim.SetFloat(PoseNumber, (float)state);
+            m_zanim.SetInt(PoseKind, (int)state);
         }
 
         private void EquipGear()

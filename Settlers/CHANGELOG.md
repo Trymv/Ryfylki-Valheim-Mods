@@ -130,3 +130,5 @@
   - With Berserker or Troll Tactics, those without a bow go behind the enemy when it fights somebody else, and hit it there also during the slam.
   - Biomes and Efficiency are also paid from the chests in the town.
   - Towns from this version cannot be read by older ones.
+  - **Strike**: settlers without a bed or food walk around in the town with a sign that shows what is missing.
+  - Guards fill the ballistas in the town with missiles from their own chest.

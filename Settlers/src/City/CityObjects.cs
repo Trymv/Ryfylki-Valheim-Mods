@@ -23,6 +23,7 @@ namespace RyfylkiSettlers.City
         private List<Beehive> _beehives = new List<Beehive>();
         private List<SapCollector> _sapExtractors = new List<SapCollector>();
         private List<Piece> _torches = new List<Piece>();
+        private List<Turret> _ballistas = new List<Turret>();
 
         public IEnumerable<Bed> Beds => _beds.Where(bed => bed != null);
 
@@ -45,6 +46,9 @@ namespace RyfylkiSettlers.City
         /// <summary>Those on a pole in the ground.</summary>
         public IEnumerable<Piece> Torches => _torches.Where(torch => torch != null);
 
+        /// <summary>Those that need missiles and shoot at monsters. The others are traps, or never run out.</summary>
+        public IEnumerable<Turret> Ballistas => _ballistas.Where(ballista => ballista != null);
+
         /// <summary>Without drawbridges, trapdoors and doors that need a key.</summary>
         public IEnumerable<Door> Doors => _doors.Where(door => door != null);
 
@@ -64,6 +68,7 @@ namespace RyfylkiSettlers.City
             _fermenters = Find<Fermenter>();
             _beehives = Find<Beehive>();
             _sapExtractors = Find<SapCollector>();
+            _ballistas = Find<Turret>().Where(ballista => ballista.m_targetEnemies && ballista.m_maxAmmo > 0).ToList();
             _torches = _pieces.Where(piece => piece.name.StartsWith(TorchPrefab, System.StringComparison.Ordinal)).ToList();
 
             // A bench has several places to sit on.
