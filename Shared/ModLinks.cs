@@ -49,6 +49,23 @@ namespace Ryfylki.Shared
         /// <summary>Action(string): looks for this text in nearby chests, and shows the result. An empty text ends the search.</summary>
         public const string SearchChests = "quality.searchChests";
 
+        /// <summary>Func(bool): the key of the tool menu is held. Other mods cannot read it themselves while a menu hides it.</summary>
+        public const string IsMenuKeyHeld = "quality.isMenuKeyHeld";
+
+        // Offered by any mod that adds something for Ryfylki - UI to show.
+
+        /// <summary>
+        /// The start of the name of an attribute in the character window, such as "attribute.Vitality". Func(string): its value as text.
+        /// The names are in the class AttributeList of Ryfylki - UI.
+        /// </summary>
+        public const string Attribute = "attribute.";
+
+        /// <summary>Func(ItemData, bool): the item is a necklace.</summary>
+        public const string IsNecklace = "slot.necklace";
+
+        /// <summary>Func(ItemData, bool): the item is a ring.</summary>
+        public const string IsRing = "slot.ring";
+
         private const string DataName = "Ryfylki.ModLinks";
 
         private static Dictionary<string, Delegate> Offered
