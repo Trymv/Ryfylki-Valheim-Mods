@@ -117,6 +117,8 @@ namespace RyfylkiBuildables.Climbing
     [HarmonyPatch(typeof(ZInput), nameof(ZInput.GetButtonDown), typeof(string))]
     internal static class SnapKeyPatch
     {
+        /// <summary>Last, because Jotunn reads the button again and would bring back what is hidden here.</summary>
+        [HarmonyPriority(Priority.Last)]
         private static void Postfix(string name, ref bool __result)
         {
             if (__result && name == "TabRight" && IsUsedForLadder())

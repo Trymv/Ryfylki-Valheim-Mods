@@ -19,9 +19,14 @@ namespace RyfylkiBuildables.Pieces
         private const string LadderPrefab = "ryfylki_rungs";
 
         private const string PlatformPrefab = "ryfylki_platform";
+        private const string TallDoorPrefab = "ryfylki_door_wood_tall";
         private const string Hammer = "Hammer";
         private const string AnimatedDoorPart = "door";
         private const float IconHeight = 2f;
+        private const Piece.UsageTagFlags NormalUsage = Piece.UsageTagFlags.Stairs | Piece.UsageTagFlags.Building;
+
+        /// <summary>It is 3 m high, and the door of the game 2 m.</summary>
+        private const float TallDoorShare = 1.5f;
 
         public static PartSources Sources { get; private set; }
 
@@ -37,6 +42,7 @@ namespace RyfylkiBuildables.Pieces
                 AddTrapdoor("ryfylki_trapdoor_wood", "wood_door", TrapdoorMaterial.Wood, "Trapdoor");
                 AddTrapdoor("ryfylki_trapdoor_ashwood", "ashwood_door", TrapdoorMaterial.Ashwood, "Ashwood trapdoor");
                 AddTrapdoor("ryfylki_trapdoor_iron", "iron_grate", TrapdoorMaterial.Iron, "Iron trapdoor");
+                AddTallDoor();
             }
             catch (Exception exception)
             {
@@ -115,10 +121,7 @@ namespace RyfylkiBuildables.Pieces
 
             // Nothing that the game animates is visible, and it would stop the animation that tells when a door can be used.
             prefab.GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            foreach (Piece.Requirement requirement in prefab.GetComponent<Piece>().m_resources)
-            {
-                requirement.m_amount = Mathf.CeilToInt(requirement.m_amount * 0.5f);
-            }
+            MultiplyCost(prefab.GetComponent<Piece>(), 0.5f);
 
             GameObject example = new GameObject(name);
             TrapdoorModel.AddFrameLook(example.transform, Sources, material, false);
@@ -126,6 +129,27 @@ namespace RyfylkiBuildables.Pieces
             TrapdoorModel.AddLidLook(lid, Sources, material);
             lid.localRotation = Quaternion.Euler(-35f, 0f, 0f);
             Register(prefab, title, "A door in the floor, for ladders. It opens upwards, also while you are on the ladder.", example);
+        }
+
+        private static void AddTallDoor()
+        {
+            const string Title = "Tall wooden door";
+            GameObject prefab = PrefabManager.Instance.CreateClonedPrefab(TallDoorPrefab, "wood_door");
+            TallDoorModel.Raise(prefab);
+            prefab.GetComponent<Door>().m_name = Title;
+            Piece piece = prefab.GetComponent<Piece>();
+            MultiplyCost(piece, TallDoorShare);
+
+            // Still tagged as a door, so that other mods place it like one.
+            Register(prefab, Title, "A door of 2.5 m with a beam on top, 3 m in all.", TallDoorModel.CreateExample(prefab), piece.m_usage);
+        }
+
+        private static void MultiplyCost(Piece piece, float share)
+        {
+            foreach (Piece.Requirement requirement in piece.m_resources)
+            {
+                requirement.m_amount = Mathf.CeilToInt(requirement.m_amount * share);
+            }
         }
 
         /// <summary>The body keeps the lid from holding up other pieces, as with the doors of the game.</summary>
@@ -172,12 +196,12 @@ namespace RyfylkiBuildables.Pieces
             part.GetComponents<Component>().Where(component => !(component is Transform)).ToList().ForEach(Object.DestroyImmediate);
         }
 
-        private static void Register(GameObject prefab, string title, string description, GameObject example)
+        private static void Register(GameObject prefab, string title, string description, GameObject example, Piece.UsageTagFlags usage = NormalUsage)
         {
             Piece piece = prefab.GetComponent<Piece>();
             piece.m_name = title;
             piece.m_description = description;
-            piece.m_usage = Piece.UsageTagFlags.Stairs | Piece.UsageTagFlags.Building;
+            piece.m_usage = usage;
             Sprite icon = RenderManager.Instance.Render(example, RenderManager.IsometricRotation);
             piece.m_icon = icon != null ? icon : piece.m_icon;
             Object.DestroyImmediate(example);

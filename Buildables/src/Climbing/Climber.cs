@@ -185,12 +185,17 @@ namespace RyfylkiBuildables.Climbing
         {
             Vector3 better = FindBetterSide(ladder, feet);
             Vector3 place = StartOn(ladder, feet);
-            bool isBetterFree = ClimbSpace.IsChestFree(place + (better * DistanceToLadder), ladder.Up);
+            bool isBetterFree = IsSideFree(ladder, place, better);
             s_outward = isBetterFree ? better : -better;
-            return isBetterFree || (!ladder.IsOneSided && ClimbSpace.IsChestFree(place + (s_outward * DistanceToLadder), ladder.Up));
+            return isBetterFree || (!ladder.IsOneSided && IsSideFree(ladder, place, s_outward));
         }
 
-        /// <summary>The upper side of a leaning ladder, and otherwise the side of the player.</summary>
+        private static bool IsSideFree(ClimbableLadder ladder, Vector3 place, Vector3 side)
+        {
+            return ClimbSpace.IsChestFree(HatchPassage.MoveInto(place + (side * DistanceToLadder), ladder.Up), ladder.Up);
+        }
+
+        /// <summary>The upper side of a leaning ladder, then the side with a trapdoor, and otherwise the side of the player.</summary>
         private static Vector3 FindBetterSide(ClimbableLadder ladder, Vector3 feet)
         {
             Vector3 front = ladder.transform.forward;
@@ -200,8 +205,13 @@ namespace RyfylkiBuildables.Climbing
             }
 
             bool isLeaning = Mathf.Abs(front.y) > SmallestLean;
-            bool isFrontBetter = isLeaning ? front.y > 0f : Vector3.Dot(feet - ladder.Bottom, front) >= 0f;
-            return isFrontBetter ? front : -front;
+            if (isLeaning)
+            {
+                return front.y > 0f ? front : -front;
+            }
+
+            Vector3 sideOfPlayer = Vector3.Dot(feet - ladder.Bottom, front) >= 0f ? front : -front;
+            return HatchPassage.FindSide(ladder, feet) ?? sideOfPlayer;
         }
 
         /// <summary>At the height of the player, also when the aimed ladder is another one in the same row.</summary>
@@ -240,7 +250,10 @@ namespace RyfylkiBuildables.Climbing
             return s_height < 0f ? s_ladder.FindBelow(s_outward) : null;
         }
 
-        private static Vector3 PlaceAt(float height) => s_ladder.Bottom + (s_ladder.Up * height) + (s_outward * DistanceToLadder);
+        private static Vector3 PlaceAt(float height)
+        {
+            return HatchPassage.MoveInto(s_ladder.Bottom + (s_ladder.Up * height) + (s_outward * DistanceToLadder), s_ladder.Up);
+        }
 
         private static void Climb(Player player, float deltaTime)
         {

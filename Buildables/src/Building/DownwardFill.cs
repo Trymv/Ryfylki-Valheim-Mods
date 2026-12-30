@@ -19,14 +19,17 @@ namespace RyfylkiBuildables.Building
 
         private const float CornerInset = 0.1f;
 
+        /// <summary>In degrees. The parts are stacked along the piece but the ground is measured straight down, so both must agree.</summary>
+        private const float LargestTilt = 0.5f;
+
         private static readonly List<GameObject> s_preview = new List<GameObject>();
         private static float s_previewHeight;
 
-        /// <summary>The scaffolding in hand first, and then downwards. Empty when there is no ground below.</summary>
+        /// <summary>The scaffolding in hand first, and then downwards. Empty when it is not possible, see <see cref="ReasonForNoPlan"/>.</summary>
         public static List<StackedPart> Plan(AdjustablePiece held)
         {
             List<StackedPart> parts = new List<StackedPart>();
-            if (held.gameObject.activeInHierarchy && TryMeasureGap(held.transform, out float gap))
+            if (held.gameObject.activeInHierarchy && IsUpright(held.transform) && TryMeasureGap(held.transform, out float gap))
             {
                 parts.Add(new StackedPart(0f, held.Height));
                 parts.AddRange(ScaffoldStack.FillDown(gap, held.Height, PieceHeights.Smallest));
@@ -34,6 +37,8 @@ namespace RyfylkiBuildables.Building
 
             return parts;
         }
+
+        public static string ReasonForNoPlan(Transform held) => IsUpright(held) ? "No ground below" : "Only works with an upright scaffolding";
 
         public static int CostOf(List<StackedPart> parts) => parts.Sum(part => PieceHeights.CostOf(AdjustableKind.Scaffold, part.Height));
 
@@ -112,7 +117,7 @@ namespace RyfylkiBuildables.Building
             int limit = BuildablesPlugin.Options.MostScaffolds.Value;
             if (parts.Count == 0)
             {
-                return "No ground below";
+                return ReasonForNoPlan(held);
             }
 
             if (parts.Count > limit)
@@ -177,6 +182,8 @@ namespace RyfylkiBuildables.Building
                 tool.m_durability = Mathf.Max(0f, tool.m_durability - wear);
             }
         }
+
+        private static bool IsUpright(Transform held) => Vector3.Angle(held.up, Vector3.up) <= LargestTilt;
 
         private static Vector3 PlaceOf(Transform held, StackedPart part) => held.position + (held.up * part.Bottom);
 

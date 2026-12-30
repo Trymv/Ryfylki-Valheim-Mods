@@ -5,7 +5,7 @@ New pieces for the hammer in Valheim, made from the models and textures of the g
 **Needs [Jotunn](https://thunderstore.io/c/valheim/p/ValheimModding/Jotunn/).** Everybody on a server needs this mod, and the server too.
 
 > **Before you remove the mod:** the game deletes built pieces that it does not know. If you open a world without this mod, all
-> scaffoldings, ladders and trapdoors in the areas you visit are gone for good. The rest of the world is not changed.
+> scaffoldings, ladders, trapdoors and tall doors in the areas you visit are gone for good. The rest of the world is not changed.
 
 ## Pieces
 
@@ -17,6 +17,7 @@ New pieces for the hammer in Valheim, made from the models and textures of the g
 | Trapdoor | Half of the wood door, rounded up | 1 x 1 m, fits in a floor |
 | Ashwood trapdoor | Half of the ashwood door, rounded up | |
 | Iron trapdoor | Half of the iron gate, rounded up | |
+| Tall wooden door | One and a half times the wood door, rounded up | 2 m wide and 3 m high: a door of 2.5 m with a beam on top |
 
 ## Keys
 
@@ -42,16 +43,20 @@ climbed in one go.
 - **Build on top of the tower** puts the next one on top of the highest, wherever on the tower you are.
 - **Remove connected scaffoldings** takes down all that share a corner, and the hanging platforms connected to them. You get the materials in your inventory. What does not fit, or is too
   heavy, lands in front of you. If you stand on the tower, you fall.
-- **Fill down to the ground** builds the one in hand and as many as are needed below it. You need the materials for all of them.
+- **Fill down to the ground** builds the one in hand and as many as are needed below it. You need the materials for all of them. The one in
+  hand must be upright.
 
 The tower is the one you aim at, otherwise the one you are on or beside. One action handles at most 200 scaffoldings (a setting).
 
 ## Building in the air
 
 2 scaffoldings or at least 10 hanging platforms hold in a row with nothing below them, when they start from something solid. Change the
-numbers in the settings. Normal wooden pieces may not hold on the outermost ones.
+numbers in the settings. A higher number counts at once, a lower one when the world is loaded again. Normal wooden pieces may not hold on the outermost ones.
 
 ## Trapdoors
+
+A ladder close to a trapdoor snaps to the middle of one of its sides. Shift turns snapping off. A ladder that stands a bit to the side also
+works, as the opening is larger for climbers than it looks. You always climb on the side where the trapdoor is.
 
 They are doors for the game. With [Ryfylki - Quality of Life+](../QualityOfLife/README.md) they close by themselves, and Shift + E keeps them open.
 

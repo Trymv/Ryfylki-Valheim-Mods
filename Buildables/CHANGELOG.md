@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.1
+
+- A ladder close to a trapdoor now always snaps to the middle of one of its sides, and no longer to a corner of it or of the floor beside it.
+- Trapdoors are easier to climb through. The frame and the open lid do not stop climbers, and a ladder that stands a bit to the side leads you to the opening.
+- You climb on the side of the ladder where the trapdoor is, wherever you stand when you start.
+- Fixed: the height and the scaffolding menu did not wait for precise rotation (H) of Building Tools 0.9.21 and newer.
+
+## 0.3.0
+
+- New piece: tall wooden door, 3 m high. The door is 2.5 m, with a beam of half a metre on top. It costs one and a half times as much as the wood door.
+
+## 0.2.4
+
+- Fixed: with stronger wood in Quality of Life+, more scaffoldings and hanging platforms held in a row than the settings say. Rows that are too long because of this fall when the world is loaded. Raise the numbers in the settings first if you want to keep them.
+- A higher number of pieces in a row now also counts for pieces that already stand. A lower number waits until the world is loaded again.
+- Fixed: "Fill down to the ground" with a tilted scaffolding stopped above the ground and cost too much. It now asks for an upright one.
+- Fixed: E on a ladder or trapdoor with the hammer in hand could also change the snap point.
+
 ## 0.2.3
 
 - Removing connected scaffoldings also takes down the hanging platforms connected to them. You can also aim at a platform to start.

@@ -20,11 +20,13 @@ namespace RyfylkiBuildables.Pieces
 
         public bool IsScaffold;
 
-        private int PiecesInRow => IsScaffold ? BuildablesPlugin.Options.ScaffoldsInAir.Value : BuildablesPlugin.Options.PlatformsInAir.Value;
+        private int PiecesInRow => IsScaffold ? AirReach.ScaffoldsInRow : AirReach.PlatformsInRow;
 
         [HarmonyPatch(typeof(WearNTear), "GetMaterialProperties")]
         private static class SupportPatch
         {
+            /// <summary>Last, because Quality of Life+ makes the losses smaller, and these numbers must be the final ones.</summary>
+            [HarmonyPriority(Priority.Last)]
             private static void Postfix(WearNTear __instance, ref float minSupport, ref float horizontalLoss, ref float verticalLoss)
             {
                 AirSupport support = __instance.GetComponent<AirSupport>();

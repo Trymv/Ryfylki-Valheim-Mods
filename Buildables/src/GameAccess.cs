@@ -18,6 +18,7 @@ namespace RyfylkiBuildables
         public static readonly HoverSearch FindHoverObject = Method<HoverSearch>(typeof(Player), "FindHoverObject");
         public static readonly Func<Player, bool> IsHeldPieceInsidePlayer = Method<Func<Player, bool>>(typeof(Player), "CheckPlacementGhostVSPlayers");
         public static readonly Func<Humanoid, ItemDrop.ItemData> ToolInHand = Method<Func<Humanoid, ItemDrop.ItemData>>(typeof(Humanoid), "GetRightItem");
+        public static readonly Action<WearNTear> ForgetSupport = Method<Action<WearNTear>>(typeof(WearNTear), "ClearCachedSupport");
         public static readonly Action<Character> UpdateEyeRotation = Method<Action<Character>>(typeof(Character), "UpdateEyeRotation");
 
         public static readonly AccessTools.FieldRef<Player, GameObject> HeldPiece = Field<Player, GameObject>("m_placementGhost");

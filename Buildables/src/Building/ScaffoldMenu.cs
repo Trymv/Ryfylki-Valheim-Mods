@@ -24,6 +24,7 @@ namespace RyfylkiBuildables.Building
         private static AdjustablePiece s_current;
         private static List<TowerPart> s_connected = new List<TowerPart>();
         private static List<StackedPart> s_plan = new List<StackedPart>();
+        private static string s_reasonForNoPlan = string.Empty;
         private static float s_nextSearch;
         private static float s_nextHighlight;
 
@@ -74,6 +75,7 @@ namespace RyfylkiBuildables.Building
             }
 
             s_plan = DownwardFill.Plan(held);
+            s_reasonForNoPlan = DownwardFill.ReasonForNoPlan(held.transform);
             DownwardFill.ShowPreview(held, s_plan);
         }
 
@@ -146,7 +148,7 @@ namespace RyfylkiBuildables.Building
                 case Choice.Remove:
                     return s_connected.Count == 0 ? "Aim at a scaffolding or stand on one" : $"{TowerRemover.Count(s_connected)}. You get the materials back";
                 default:
-                    return s_plan.Count == 0 ? "No ground below" : $"{s_plan.Count} scaffoldings, {DownwardFill.CostOf(s_plan)} wood";
+                    return s_plan.Count == 0 ? s_reasonForNoPlan : $"{s_plan.Count} scaffoldings, {DownwardFill.CostOf(s_plan)} wood";
             }
         }
 

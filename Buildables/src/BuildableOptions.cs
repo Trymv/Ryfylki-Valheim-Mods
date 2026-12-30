@@ -12,6 +12,8 @@ namespace RyfylkiBuildables
         private const string Air = "4. Building in the air";
         private const string Internal = "9. Internal";
 
+        private const string LowerNumberWaits = "A lower number counts when the world is loaded again, and pieces that reach too far then fall.";
+
         private readonly ConfigFile _config;
 
         public BuildableOptions(ConfigFile config)
@@ -24,8 +26,8 @@ namespace RyfylkiBuildables
             HighestScaffold = Decimal(Heights, "Highest scaffolding", 6f, 2f, 10f, "In metres, for one scaffolding.");
             HighestLadder = Decimal(Heights, "Highest ladder", 10f, 2f, 20f, "In metres, for one ladder.");
             MostScaffolds = Number(Heights, "Most scaffoldings at once", 200, 10, 500, "For filling down and for removing a tower.");
-            ScaffoldsInAir = Number(Air, "Scaffoldings in a row", 2, 1, 20, "How many hold outwards, end to end, with nothing below them. Fewer when they start from something weak.");
-            PlatformsInAir = Number(Air, "Hanging platforms in a row", 10, 1, 40, "How many can at least be built outwards with nothing below them.");
+            ScaffoldsInAir = Number(Air, "Scaffoldings in a row", 2, 1, 20, "How many hold outwards, end to end, with nothing below them. Fewer when they start from something weak. " + LowerNumberWaits);
+            PlatformsInAir = Number(Air, "Hanging platforms in a row", 10, 1, 40, "How many can at least be built outwards with nothing below them. " + LowerNumberWaits);
             PassKey = config.Bind(Keys, "Go through a trapdoor", KeyCode.LeftControl, "Hold and press the use key to drop through a trapdoor, also without a ladder.");
             ClimbSpeed = Decimal(Climbing, "Climbing speed", 2.2f, 0.5f, 6f, "In metres each second.");
             FastClimbFactor = Decimal(Climbing, "Faster with the run key", 1.7f, 1f, 4f, "How many times faster you climb while you hold the run key.");
