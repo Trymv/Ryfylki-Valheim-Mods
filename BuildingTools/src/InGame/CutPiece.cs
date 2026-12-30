@@ -63,6 +63,17 @@ namespace RyfylkiBuildingTools.InGame
             return _createdPieceId;
         }
 
+        /// <summary>A few pieces have no health, so they are only noticed when the game writes down who built them.</summary>
+        public static void OnPieceWithoutHealthCreated(Piece piece)
+        {
+            ZDO savedData = _isWaitingForPiece ? piece.GetComponent<ZNetView>()?.GetZDO() : null;
+            if (savedData != null)
+            {
+                _isWaitingForPiece = false;
+                _createdPieceId = savedData.m_uid;
+            }
+        }
+
         public static void OnPieceCreated(GameObject pieceObject)
         {
             ZDO savedData = pieceObject.GetComponent<ZNetView>()?.GetZDO();
@@ -132,6 +143,22 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             CutTimer.AddPiece(cutting.Elapsed.TotalMilliseconds);
+        }
+
+        /// <summary>The box around what is left of a piece with these bounds.</summary>
+        public Bounds BoundsOfRest(Bounds whole)
+        {
+            Quaternion toPlan = PieceToPlan(View);
+            Vector3 centre = toPlan * whole.center;
+            Vector3 half = toPlan * whole.extents;
+            List<Vector2> corners = Parts.SelectMany(part => part.Polygon.Points).ToList();
+            Vector2 min = corners.Aggregate(Vector2.Min);
+            Vector2 max = corners.Aggregate(Vector2.Max);
+            Quaternion toPiece = Quaternion.Inverse(toPlan);
+            Vector3 size = toPiece * new Vector3(max.x - min.x, Mathf.Abs(half.y) * 2f, max.y - min.y);
+            return new Bounds(
+                toPiece * new Vector3((min.x + max.x) * 0.5f, centre.y + Parts[0].ModelHeight, (min.y + max.y) * 0.5f),
+                new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z)));
         }
 
         /// <summary>Turns a piece so that it can be cut as if it was seen from above.</summary>

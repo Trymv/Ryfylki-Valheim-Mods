@@ -108,7 +108,7 @@ namespace RyfylkiBuildingTools.InGame
             if (remaining.Count > 0)
             {
                 _pieces.AddRange(LooseParts(remaining).Select(parts => WithHoles(piece, middle, rowBottom, rowFrame, parts)));
-                _faces.AddRange(remaining.Select(part => ToFace(part, side)));
+                _faces.AddRange(remaining.SelectMany(part => FacesOf(part, side)));
             }
         }
 
@@ -181,31 +181,19 @@ namespace RyfylkiBuildingTools.InGame
             return new ConvexPolygon(part.Points, kinds);
         }
 
-        /// <summary>A mirrored polygon runs clockwise, so its points and edges are taken in the opposite order.</summary>
         private static ConvexPolygon Turned(ConvexPolygon part, System.Func<Vector2, Vector2> toModel, bool isMirrored)
         {
-            List<Vector2> points = part.Points.Select(toModel).ToList();
-            List<EdgeKind> kinds = part.EdgeKinds.ToList();
-            if (!isMirrored)
-            {
-                return new ConvexPolygon(points, kinds);
-            }
-
-            int count = points.Count;
-            return new ConvexPolygon(
-                Enumerable.Range(0, count).Select(i => points[count - 1 - i]).ToList(),
-                Enumerable.Range(0, count).Select(i => kinds[(2 * count - 2 - i) % count]).ToList());
+            return isMirrored ? part.Mirrored(toModel) : new ConvexPolygon(part.Points.Select(toModel).ToList(), part.EdgeKinds);
         }
 
-        private PreviewFace ToFace(ConvexPolygon part, int side)
+        private IEnumerable<PreviewFace> FacesOf(ConvexPolygon part, int side)
         {
-            const float LineWidth = 0.02f;
             Vector2 direction = DirectionOf(side);
             Vector2 outward = new Vector2(direction.y, -direction.x);
             Vector2 start = _boundary[side] + (outward * (_wall.Thickness * 0.5f));
-            return new PreviewFace(
+            return PreviewFaces.ForUprightShape(
                 part.Points.Select(point => _frame.ToWorld(start + (direction * point.x), point.y)).ToList(),
-                part.Points.Select(_ => LineWidth).ToList());
+                _frame.ToWorld(-outward * _wall.Thickness) - _frame.ToWorld(Vector2.zero));
         }
     }
 }

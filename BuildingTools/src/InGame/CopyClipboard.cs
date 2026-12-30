@@ -84,6 +84,7 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             Quaternion turn = Quaternion.Euler(0f, turnDegrees, 0f);
+            adjustment.BaseTurn = turnDegrees;
             Quaternion levelRotation = turn * adjustment.LevelRotation;
             Vector3? snapPoint = corner.HasValue ? SnapChoice.ClosestTo(hit.Value.point) : null;
             Vector3 held = corner ?? Vector3.zero;
@@ -98,7 +99,7 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             // Turned around the corner that is held, so that it stays in its place.
-            Vector3 pivot = level.Origin + (levelRotation * held) + (Vector3.up * (height + adjustment.Height));
+            Vector3 pivot = level.Origin + (levelRotation * held) + (Vector3.up * height) + adjustment.Offset;
             Quaternion rotation = turn * adjustment.Rotation;
             FloorFrame frame = new FloorFrame(pivot - (rotation * held), rotation);
             List<PlannedPiece> pieces = _copy.Pieces.Select(piece => new PlannedPiece(
@@ -142,6 +143,12 @@ namespace RyfylkiBuildingTools.InGame
             return _faces;
         }
 
+        /// <summary>Doors have a moving part too, but they stay where they were built.</summary>
+        private static bool CanMoveAround(Piece piece)
+        {
+            return piece.GetComponentInChildren<Rigidbody>() != null && piece.GetComponentInChildren<Door>() == null;
+        }
+
         /// <summary>Leaves out carts, ships, plants and dug ground, and pieces the player cannot build yet.</summary>
         public static bool CanCopy(Player player, Piece piece)
         {
@@ -149,7 +156,8 @@ namespace RyfylkiBuildingTools.InGame
             return prefab != null
                 && piece.m_canBeRemoved
                 && piece.GetComponent<WearNTear>() != null
-                && piece.GetComponentInChildren<Rigidbody>() == null
+                && !CanMoveAround(piece)
+                && !NormalBuilding.HasChosenSize(piece.gameObject)
                 && piece.GetComponent<TerrainModifier>() == null
                 && (player.NoCostCheat() || player.HaveRequirements(prefab, Player.RequirementMode.IsKnown));
         }

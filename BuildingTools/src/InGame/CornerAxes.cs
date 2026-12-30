@@ -25,6 +25,8 @@ namespace RyfylkiBuildingTools.InGame
         private GameObject _axes;
         private Mesh _arrowMesh;
 
+        public static Color ColorOf(int axis) => Colors[axis];
+
         /// <param name="corner">Which way out is along each axis: -1 or 1.</param>
         /// <param name="chosenSide">The direction of the arrow that is shown larger.</param>
         public void Show(Vector3 position, Quaternion rotation, Vector3Int corner, Vector3Int chosenSide)

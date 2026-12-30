@@ -133,10 +133,15 @@ namespace RyfylkiBuildingTools.InGame
 
             public PlannedPiece ToPiece(PlannedTile tile)
             {
-                Vector3 direction = new Vector3(_direction.x, 0f, _direction.y);
+                // The tiles are planned as for a model that runs from left to right.
+                bool isTurned = _wall.End.x < _wall.Start.x;
+                float modelMiddle = TileRect.center.x;
+                Vector3 direction = new Vector3(_direction.x, 0f, _direction.y) * (isTurned ? -1f : 1f);
                 Quaternion rotation = Quaternion.Euler(0f, Vector3.SignedAngle(Vector3.right, direction, Vector3.up), 0f);
-                Vector3 position = ToWorld(tile.Position) - (rotation * (Vector3.forward * _wall.Start.z));
-                return new PlannedPiece(position, rotation, tile.IsWhole ? null : tile.PartsRelativeToPosition(), CutView.Front);
+                Vector2 place = tile.Position + (isTurned && tile.IsWhole ? Vector2.right * (modelMiddle * 2f) : Vector2.zero);
+                Vector3 position = ToWorld(place) - (rotation * (Vector3.forward * _wall.Start.z));
+                IEnumerable<TilePart> parts = tile.PartsRelativeToPosition().Select(part => isTurned ? part.TurnedAround(modelMiddle) : part);
+                return new PlannedPiece(position, rotation, tile.IsWhole ? null : parts, CutView.Front);
             }
 
             public Vector3 ToPreview(Vector2 point) => ToWorld(point);
@@ -194,7 +199,7 @@ namespace RyfylkiBuildingTools.InGame
             {
                 return site.Walls
                     .Where(wall => wall.Top > _frame.Origin.y + 0.05f && IsOnThisSide(wall))
-                    .SelectMany(OutlinesOf)
+                    .SelectMany(wall => wall.Outlines)
                     .Select(outline => PolygonMath.ConvexHull(outline.Select(corner => ToFront(corner) + TileShift)))
                     .Where(hull => hull.Count >= 3)
                     .Select(hull => new ConvexPolygon(hull, hull.ConvertAll(_ => EdgeKind.Internal)))
@@ -206,16 +211,6 @@ namespace RyfylkiBuildingTools.InGame
                 Vector2 end = _start + (_direction * Length);
                 return PolygonMath.DistanceToSegment(_start, end, _frame.ToPlan(wall.Start)) < LargestDistanceToExistingWall + _halfCorner
                     && PolygonMath.DistanceToSegment(_start, end, _frame.ToPlan(wall.End)) < LargestDistanceToExistingWall + _halfCorner;
-            }
-
-            private static IEnumerable<List<Vector3>> OutlinesOf(StandingWall wall)
-            {
-                Vector3 up = Vector3.up * wall.Shape.Height;
-                Vector3 bottom = Vector3.up * wall.Shape.Bottom;
-                return wall.SlopingParts ?? new[]
-                {
-                    new List<Vector3> { wall.Start + bottom, wall.End + bottom, wall.End + bottom + up, wall.Start + bottom + up }
-                };
             }
         }
     }

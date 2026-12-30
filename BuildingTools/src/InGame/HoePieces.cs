@@ -16,7 +16,10 @@ namespace RyfylkiBuildingTools.InGame
 
         /// <summary>Fills low ground like FlattenWithStone, but not through walls and floors.</summary>
         FillToWalls,
-        PaintOnly
+        PaintOnly,
+
+        /// <summary>The same as the choice of the game, but paved road stays as it is.</summary>
+        KeepRoad
     }
 
     /// <summary>One choice in the menu of the hoe or the cultivator that changes the ground.</summary>
@@ -44,7 +47,7 @@ namespace RyfylkiBuildingTools.InGame
         public bool UsesStone => Kind == HoeToolKind.FlattenWithStone || Kind == HoeToolKind.FillToWalls;
     }
 
-    /// <summary>Adds the new choices to the menu of the hoe, and knows which choice of the hoe or the cultivator is in hand.</summary>
+    /// <summary>Adds the new choices to the menus of the hoe and the cultivator, and knows which choice of the hoe or the cultivator is in hand.</summary>
     internal static class HoePieces
     {
         private const string HoeName = "Hoe";
@@ -52,6 +55,8 @@ namespace RyfylkiBuildingTools.InGame
         private const string LevelName = "mud_road";
         private const string PathName = "path";
         private const string PavedName = "paved_road";
+        private const string CultivateName = "cultivate";
+        private const string GrassName = "replant";
 
         private static readonly Dictionary<string, HoeTool> OwnTools = new Dictionary<string, HoeTool>();
 
@@ -68,6 +73,12 @@ namespace RyfylkiBuildingTools.InGame
         }
 
         public static bool IsHoldingHoeOrCultivator(Player player) => IsHoldingHoe(player) || IsHolding(player, _cultivatorTable);
+
+        /// <summary>True for every tool that builds and removes, but not for the hoe, the cultivator or a serving tray.</summary>
+        public static bool IsHoldingHammer(Player player)
+        {
+            return player.InPlaceMode() && !IsHoldingHoeOrCultivator(player) && PiecesInHand(player).m_canRemovePieces;
+        }
 
         /// <summary>Null when something else than a change of the ground is chosen, such as a seed.</summary>
         public static HoeTool ToolInHand(Player player)
@@ -93,15 +104,15 @@ namespace RyfylkiBuildingTools.InGame
 
             _table = table;
             LogPieces(HoeName, table);
-            Piece level = Find(LevelName);
-            Add(level, HoeToolKind.FlattenWithStone, "Flatten with stone",
+            Piece level = Find(table, LevelName);
+            Add(table, level, HoeToolKind.FlattenWithStone, "Flatten with stone",
                 "Fills up low ground with stone from your inventory, until it is as high as where you stand. Hold Shift to use the height you look at.");
-            Add(level, HoeToolKind.FlattenByDigging, "Flatten by digging",
+            Add(table, level, HoeToolKind.FlattenByDigging, "Flatten by digging",
                 "Removes high ground, until it is as low as where you stand. Hold Shift to use the height you look at.");
-            Add(level, HoeToolKind.FillToWalls, "Fill",
+            Add(table, level, HoeToolKind.FillToWalls, "Fill",
                 "Fills low ground up to the walls, but never through walls or floors, until it is as high as where you stand. Uses stone. Hold Shift to use the height you look at.");
-            Add(Find(PathName), HoeToolKind.PaintOnly, null, "Makes a path without changing the height of the ground.");
-            Add(Find(PavedName), HoeToolKind.PaintOnly, null, "Paves the ground without changing its height.");
+            Add(table, Find(table, PathName), HoeToolKind.PaintOnly, " (Path)", "Makes a path without changing the height of the ground.");
+            Add(table, Find(table, PavedName), HoeToolKind.PaintOnly, " (Path)", "Paves the ground without changing its height.");
             ShowOrHide();
         }
 
@@ -130,20 +141,24 @@ namespace RyfylkiBuildingTools.InGame
             {
                 _cultivatorTable = table;
                 LogPieces(CultivatorName, table);
+                Add(table, Find(table, CultivateName), HoeToolKind.KeepRoad, " (Keep road)", "Cultivates the ground, but leaves paved road as it is.");
+                Add(table, Find(table, GrassName), HoeToolKind.KeepRoad, " (Keep road)", "Makes grass grow again, but leaves paved road as it is.");
+                ShowOrHide();
             }
         }
 
-        private static Piece Find(string nameStart)
+        private static Piece Find(PieceTable table, string nameStart)
         {
-            return _table.m_pieces.Where(piece => piece != null && piece.GetComponent<TerrainOp>() != null)
+            return table.m_pieces.Where(piece => piece != null && piece.GetComponent<TerrainOp>() != null)
                 .FirstOrDefault(piece => piece.name.StartsWith(nameStart, StringComparison.OrdinalIgnoreCase))?.GetComponent<Piece>();
         }
 
-        private static void Add(Piece basePiece, HoeToolKind kind, string title, string description)
+        /// <param name="title">The whole name, or something to add to the name in the game when it starts with a space.</param>
+        private static void Add(PieceTable table, Piece basePiece, HoeToolKind kind, string title, string description)
         {
             if (basePiece == null)
             {
-                BuildingToolsPlugin.Log.LogWarning($"The hoe has nothing to make '{description}' from, so it is left out.");
+                BuildingToolsPlugin.Log.LogWarning($"The menu has nothing to make '{description}' from, so it is left out.");
                 return;
             }
 
@@ -157,16 +172,19 @@ namespace RyfylkiBuildingTools.InGame
 
             Piece piece = Object.Instantiate(basePiece.gameObject, _holder.transform).GetComponent<Piece>();
             piece.name = $"ryfylki_{kind}_{basePiece.name}";
-            piece.m_name = title ?? basePiece.m_name + " (Path)";
+            piece.m_name = title.StartsWith(" ", StringComparison.Ordinal) ? basePiece.m_name + title : title;
             piece.m_description = description;
             piece.m_icon = HoeIcons.Create(basePiece.m_icon, kind);
-            if (kind != HoeToolKind.PaintOnly)
+            if (kind != HoeToolKind.PaintOnly && kind != HoeToolKind.KeepRoad)
             {
                 piece.m_resources = Array.Empty<Piece.Requirement>();
             }
 
             OwnTools[piece.name] = new HoeTool(piece, kind, basePiece);
-            _table.m_pieces.Add(piece.gameObject);
+
+            // The menu of the cultivator is full of seeds, so there the new choice stands beside the normal one.
+            int place = kind == HoeToolKind.KeepRoad ? table.m_pieces.IndexOf(basePiece.gameObject) + 1 : table.m_pieces.Count;
+            table.m_pieces.Insert(place, piece.gameObject);
         }
 
         private static void LogPieces(string itemName, PieceTable table)

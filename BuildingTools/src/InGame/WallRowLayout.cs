@@ -5,6 +5,14 @@ using UnityEngine;
 
 namespace RyfylkiBuildingTools.InGame
 {
+    /// <summary>What is left of one wall around doors and windows. Nothing when they fill all of it.</summary>
+    internal sealed class WallWithHoles
+    {
+        public List<PlannedPiece> Pieces { get; set; } = new List<PlannedPiece>();
+
+        public List<PreviewFace> Faces { get; set; } = new List<PreviewFace>();
+    }
+
     /// <summary>Turns a planned row of walls into pieces in the world.</summary>
     internal static class WallRowLayout
     {
@@ -42,6 +50,57 @@ namespace RyfylkiBuildingTools.InGame
             Vector2 half = piece.Direction * (piece.Length * 0.5f);
             return PreviewFaces.ForWall(
                 frame.ToWorld(piece.Centre - half), frame.ToWorld(piece.Centre + half), wall.Thickness, wall.Height);
+        }
+
+        /// <summary>Holes are cut as seen from the front, so the wall must lie along the x axis of the piece.</summary>
+        public static bool CanHaveHoles(WallShape wall) => wall.IsRectangular && Mathf.Abs(wall.End.z - wall.Start.z) < 0.01f;
+
+        public static WallWithHoles CutHoles(CoursePiece piece, WallShape wall, FloorFrame frame, IReadOnlyList<StandingWall> holes)
+        {
+            const float SmallestRestArea = 0.01f;
+            PlannedPiece whole = ToPiece(piece, wall, frame);
+            if (holes.Count == 0)
+            {
+                return new WallWithHoles { Pieces = { whole }, Faces = FacesOf(piece, wall, frame).ToList() };
+            }
+
+            Quaternion toPiece = Quaternion.Inverse(whole.Rotation);
+            Vector2 ToFront(Vector3 point) => toPiece * (point - whole.Position);
+            ConvexPolygon Upright(Vector3 start, Vector3 end, float bottom, float top, EdgeKind edges)
+            {
+                float first = ToFront(start).x;
+                float second = ToFront(end).x;
+                return ConvexPolygon.Rectangle(new Vector2(Mathf.Min(first, second), bottom), new Vector2(Mathf.Max(first, second), top), edges);
+            }
+
+            Vector2 half = piece.Direction * (piece.Length * 0.5f);
+            bool isShortened = piece.Length < wall.Length - 0.02f;
+            IEnumerable<ConvexPolygon> rest = new[]
+            {
+                Upright(frame.ToWorld(piece.Centre - half), frame.ToWorld(piece.Centre + half), wall.Bottom, wall.Top, isShortened ? EdgeKind.RoomBoundary : EdgeKind.TileBorder)
+            };
+            foreach (ConvexPolygon hole in holes.Select(standing => Upright(
+                standing.Start, standing.End, standing.Bottom - whole.Position.y, standing.Top - whole.Position.y, EdgeKind.RoomBoundary)))
+            {
+                rest = rest.SelectMany(polygon => polygon.Without(hole, SmallestRestArea)).ToList();
+            }
+
+            // The model is moved along the wall in the same way as for a wall that is only shortened.
+            float shift = isShortened ? UsedPart(piece, wall).ModelOffset.x : 0f;
+            List<TilePart> parts = rest.Select(polygon => new TilePart(polygon, new Vector2(shift, 0f))).ToList();
+            if (parts.Count == 0)
+            {
+                return new WallWithHoles();
+            }
+
+            float outside = wall.Start.z + (wall.Thickness * 0.5f);
+            Vector3 inward = whole.Rotation * (Vector3.back * wall.Thickness);
+            return new WallWithHoles
+            {
+                Pieces = { new PlannedPiece(whole.Position, whole.Rotation, parts, CutView.Front) },
+                Faces = parts.SelectMany(part => PreviewFaces.ForUprightShape(
+                    part.Polygon.Points.Select(corner => whole.Position + (whole.Rotation * new Vector3(corner.x, corner.y, outside))).ToList(), inward)).ToList()
+            };
         }
 
         /// <summary>The used part in the coordinates of the piece, which stands in the middle of that part.</summary>

@@ -65,21 +65,6 @@ namespace RyfylkiBuildingTools.InGame
         public bool IsPlacedByPlayer { get; }
     }
 
-    /// <summary>A flat surface of the preview, with a line along its edges.</summary>
-    internal sealed class PreviewFace
-    {
-        public PreviewFace(IReadOnlyList<Vector3> corners, IReadOnlyList<float> lineWidths)
-        {
-            Corners = corners;
-            LineWidths = lineWidths;
-        }
-
-        public IReadOnlyList<Vector3> Corners { get; }
-
-        /// <summary>Width of the line from each corner to the next. Zero for no line.</summary>
-        public IReadOnlyList<float> LineWidths { get; }
-    }
-
     /// <summary>Everything that one click will do, or the reason why nothing can be done.</summary>
     internal sealed class BuildPlan
     {
@@ -147,7 +132,10 @@ namespace RyfylkiBuildingTools.InGame
             {
                 Piece = piece.Piece
             }).ToList();
-            List<PreviewFace> faces = Faces.Select(face => new PreviewFace(face.Corners.Select(Moved).ToList(), face.LineWidths)).ToList();
+            Dictionary<PreviewSolid, PreviewSolid> movedSolids = Faces.Select(face => face.Solid).Where(solid => solid != null).Distinct()
+                .ToDictionary(solid => solid, solid => solid.Moved(Moved));
+            List<PreviewFace> faces = Faces.Select(face => new PreviewFace(
+                face.Corners.Select(Moved).ToList(), face.LineWidths, face.Solid == null ? null : movedSolids[face.Solid])).ToList();
             return new BuildPlan(pieces, faces) { Problem = Problem, Note = Note, OnClick = OnClick };
         }
 

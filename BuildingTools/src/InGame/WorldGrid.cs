@@ -26,21 +26,38 @@ namespace RyfylkiBuildingTools.InGame
         private const float Lift = 0.05f;
         private const float SmallestLevelChange = 0.05f;
         private const float SteepestFloor = 0.9f;
+        private const float MarkerReach = 10f;
+        private const float MarkerHalfWidth = 0.09f;
+        private const float MarkerLift = 0.02f;
 
         private static readonly Color NormalColor = new Color(1f, 1f, 1f, 0.4f);
         private static readonly Color BrightColor = new Color(1f, 0.8f, 0.35f, 0.75f);
+        private static readonly Color MarkerColor = new Color(0.35f, 0.9f, 1f, 0.9f);
+
+        private static readonly Dictionary<GridPoints, string> PointNames = new Dictionary<GridPoints, string>
+        {
+            [GridPoints.None] = "off",
+            [GridPoints.Crossings] = "where lines cross",
+            [GridPoints.LineMiddles] = "middle of the lines",
+            [GridPoints.SquareMiddles] = "middle of the squares"
+        };
 
         private readonly BuildingToolsPlugin _plugin;
         private readonly List<Vector3> _vertices = new List<Vector3>();
         private readonly List<Color> _colors = new List<Color>();
         private readonly List<int> _triangles = new List<int>();
+
+        // The game only knows the height of the ground at every whole metre, and asking for it is slow.
+        private readonly Dictionary<Vector2Int, float> _groundHeights = new Dictionary<Vector2Int, float>();
         private GameObject _gridObject;
         private Mesh _mesh;
         private Material _material;
         private bool _isOn;
-        private bool _isSnapping;
+        private GridPoints _snapPoints = GridPoints.None;
         private float _nextCheckTime;
         private float _nextUpdateTime;
+
+        /// <summary>In metres along the lines of the grid.</summary>
         private Vector2Int _centre;
 
         /// <summary>Null when the grid follows the ground.</summary>
@@ -51,8 +68,10 @@ namespace RyfylkiBuildingTools.InGame
             _plugin = plugin;
         }
 
-        /// <summary>True in the frame when the grid is switched, so the same key does not open a menu of the game.</summary>
-        public bool IsPressingToggle(Player player)
+        private GridSnapping Lines => new GridSnapping(_plugin.GridSize.Value, _plugin.GridRotation.Value);
+
+        /// <summary>True in the frame when a key of the grid is pressed, so the same key does not open a menu of the game.</summary>
+        public bool IsPressingKey(Player player)
         {
             return player != null && player == Player.m_localPlayer && _plugin.HasGrid.Value && player.InPlaceMode()
                 && HeldKeys.IsBuildKeyHeld && ZInput.GetKeyDown(_plugin.GridKey.Value, false);
@@ -61,12 +80,12 @@ namespace RyfylkiBuildingTools.InGame
         public void HandleKeys()
         {
             Player player = Player.m_localPlayer;
-            if (IsPressingToggle(player) && FillController.CanTakeInput(player))
+            if (IsPressingKey(player) && FillController.CanTakeInput(player))
             {
-                Toggle(HeldKeys.IsShiftHeld);
+                string state = HeldKeys.IsShiftHeld ? ChooseNextSnapPoints() : Toggle();
                 _nextCheckTime = 0f;
                 _nextUpdateTime = 0f;
-                player.Message(MessageHud.MessageType.TopLeft, DescribeState());
+                player.Message(MessageHud.MessageType.TopLeft, state);
             }
         }
 
@@ -81,7 +100,7 @@ namespace RyfylkiBuildingTools.InGame
             List<Transform> snapPoints = new List<Transform>();
             ghostPiece.GetComponent<Piece>().GetSnapPoints(snapPoints);
             IEnumerable<Vector3> points = snapPoints.Count > 0 ? snapPoints.Select(point => point.position) : new[] { ghostPiece.transform.position };
-            Vector2 offset = GridSnapping.OffsetToGrid(points.Select(PieceShapeSource.SeenFromAbove), _plugin.GridSize.Value);
+            Vector2 offset = Lines.OffsetToGrid(points.Select(PieceShapeSource.SeenFromAbove), _snapPoints);
             Vector3 position = ghostPiece.transform.position + new Vector3(offset.x, 0f, offset.y);
             if (IsAllowedAt(position, ghostPiece))
             {
@@ -89,7 +108,7 @@ namespace RyfylkiBuildingTools.InGame
             }
         }
 
-        /// <summary>The closest crossing of two lines, or the same point when snapping is off.</summary>
+        /// <summary>The closest chosen point of the grid, or the same point when snapping is off.</summary>
         public Vector3 Snapped(Player player, Vector3 point)
         {
             if (!IsSnapping(player))
@@ -97,7 +116,7 @@ namespace RyfylkiBuildingTools.InGame
                 return point;
             }
 
-            Vector2 offset = GridSnapping.OffsetToGrid(new[] { PieceShapeSource.SeenFromAbove(point) }, _plugin.GridSize.Value);
+            Vector2 offset = Lines.OffsetToGrid(new[] { PieceShapeSource.SeenFromAbove(point) }, _snapPoints);
             return point + new Vector3(offset.x, 0f, offset.y);
         }
 
@@ -131,26 +150,26 @@ namespace RyfylkiBuildingTools.InGame
             Object.Destroy(_material);
         }
 
-        private void Toggle(bool isAboutSnapping)
+        private string Toggle()
         {
-            if (isAboutSnapping)
-            {
-                // Snapping to lines that cannot be seen would be confusing, so they are shown as well.
-                _isSnapping = !(_isOn && _isSnapping);
-                _isOn = true;
-            }
-            else
-            {
-                _isOn = !_isOn;
-            }
+            _isOn = !_isOn;
+            return _isOn
+                ? $"World grid on ({_plugin.GridSize.Value} m, {_plugin.GridRotation.Value:0.#} degrees), snapping: {PointNames[_snapPoints]}"
+                : "World grid off";
         }
 
-        private string DescribeState()
+        private string ChooseNextSnapPoints()
         {
-            return _isOn ? $"World grid on ({_plugin.GridSize.Value} m), snapping {(_isSnapping ? "on" : "off")}" : "World grid off";
+            if (!_isOn)
+            {
+                return $"Turn on the world grid first ({_plugin.SimKey.Value} + {_plugin.GridKey.Value})";
+            }
+
+            _snapPoints = (GridPoints)(((int)_snapPoints + 1) % PointNames.Count);
+            return $"Snapping to the world grid: {PointNames[_snapPoints]}";
         }
 
-        private bool IsSnapping(Player player) => _isOn && _isSnapping && _plugin.HasGrid.Value && player == Player.m_localPlayer;
+        private bool IsSnapping(Player player) => _isOn && _snapPoints != GridPoints.None && _plugin.HasGrid.Value && player == Player.m_localPlayer;
 
         /// <summary>The game has checked the place where the piece was, and never puts two of the same in one place.</summary>
         private static bool IsAllowedAt(Vector3 position, GameObject ghostPiece)
@@ -174,7 +193,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private bool FollowPlayer(Vector3 position)
         {
-            Vector2Int spot = new Vector2Int(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
+            Vector2Int spot = Vector2Int.RoundToInt(Lines.ToGrid(PieceShapeSource.SeenFromAbove(position)));
             Vector2Int offset = spot - _centre;
             bool hasMoved = Mathf.Max(Mathf.Abs(offset.x), Mathf.Abs(offset.y)) >= MetresBeforeMove;
             _centre = hasMoved ? spot : _centre;
@@ -204,17 +223,22 @@ namespace RyfylkiBuildingTools.InGame
             _vertices.Clear();
             _colors.Clear();
             _triangles.Clear();
+            _groundHeights.Clear();
 
             // Positions far from the middle of the map lose precision, so the mesh starts at the player.
-            Vector3 origin = new Vector3(_centre.x, playerHeight, _centre.y);
-            _gridObject.transform.position = origin;
-            float[,] heights = ReadHeights(playerHeight);
+            GridSnapping lines = Lines;
+            Vector2 origin = lines.ToWorld(_centre);
+            _gridObject.transform.SetPositionAndRotation(
+                new Vector3(origin.x, playerHeight, origin.y), Quaternion.Euler(0f, _plugin.GridRotation.Value, 0f));
+            float HeightAt(Vector2 place) => (_floorLevel ?? GroundAt(lines.ToWorld(_centre + place), playerHeight)) - playerHeight + Lift;
             int size = _plugin.GridSize.Value;
             for (int offset = -Reach; offset <= Reach; offset++)
             {
-                AddLineIfOnGrid(_centre.x + offset, size, along => new Vector2Int(offset, along), Vector3.right, heights);
-                AddLineIfOnGrid(_centre.y + offset, size, along => new Vector2Int(along, offset), Vector3.forward, heights);
+                AddLineIfOnGrid(_centre.x + offset, size, along => new Vector2Int(offset, along), Vector3.right, HeightAt);
+                AddLineIfOnGrid(_centre.y + offset, size, along => new Vector2Int(along, offset), Vector3.forward, HeightAt);
             }
+
+            AddSnapPoints(size, HeightAt);
 
             _mesh.Clear();
             _mesh.SetVertices(_vertices);
@@ -224,29 +248,65 @@ namespace RyfylkiBuildingTools.InGame
             _gridObject.SetActive(true);
         }
 
-        /// <summary>Heights compared to the player, for every metre. The ground has its own points at the same places.</summary>
-        private float[,] ReadHeights(float playerHeight)
+        /// <summary>Between the whole metres the height is a mix of the four closest ones.</summary>
+        private float GroundAt(Vector2 place, float heightWhenUnknown)
         {
-            const int Count = (2 * Reach) + 1;
-            float[,] heights = new float[Count, Count];
-            for (int x = 0; x < Count; x++)
+            // A turned grid hits whole metres only almost exactly.
+            const float SamePlace = 0.001f;
+            Vector2Int corner = Vector2Int.FloorToInt(place + (Vector2.one * SamePlace));
+            Vector2 share = Vector2.Max(place - corner, Vector2.zero);
+            float near = MixedAlongX(corner, share.x, heightWhenUnknown);
+            return share.y < SamePlace ? near : Mathf.Lerp(near, MixedAlongX(corner + Vector2Int.up, share.x, heightWhenUnknown), share.y);
+        }
+
+        private float MixedAlongX(Vector2Int corner, float share, float heightWhenUnknown)
+        {
+            return Mathf.Lerp(GroundAtMetre(corner, heightWhenUnknown), GroundAtMetre(corner + Vector2Int.right, heightWhenUnknown), share);
+        }
+
+        private float GroundAtMetre(Vector2Int place, float heightWhenUnknown)
+        {
+            if (!_groundHeights.TryGetValue(place, out float height))
             {
-                for (int z = 0; z < Count; z++)
-                {
-                    float height = _floorLevel ?? GroundAt(_centre.x + x - Reach, _centre.y + z - Reach, playerHeight);
-                    heights[x, z] = height - playerHeight + Lift;
-                }
+                height = Heightmap.GetHeight(new Vector3(place.x, 0f, place.y), out float ground) ? ground : heightWhenUnknown;
+                _groundHeights[place] = height;
             }
 
-            return heights;
+            return height;
         }
 
-        private static float GroundAt(int x, int z, float heightWhenUnknown)
+        /// <summary>Shows where pieces snap to, close to the player.</summary>
+        private void AddSnapPoints(int size, Func<Vector2, float> heightAt)
         {
-            return Heightmap.GetHeight(new Vector3(x, 0f, z), out float height) ? height : heightWhenUnknown;
+            Vector2Int first = Vector2Int.FloorToInt((_centre - (Vector2.one * MarkerReach)) / size);
+            int count = Mathf.CeilToInt(2f * MarkerReach / size) + 1;
+            for (int x = 0; x < count; x++)
+            {
+                for (int z = 0; z < count; z++)
+                {
+                    foreach (Vector2 place in GridSnapping.PlacesOf(_snapPoints))
+                    {
+                        AddMarkerIfClose(((first + new Vector2(x, z) + place) * size) - _centre, heightAt);
+                    }
+                }
+            }
         }
 
-        private void AddLineIfOnGrid(int coordinate, int size, Func<int, Vector2Int> pointAt, Vector3 side, float[,] heights)
+        private void AddMarkerIfClose(Vector2 place, Func<Vector2, float> heightAt)
+        {
+            if (place.magnitude > MarkerReach)
+            {
+                return;
+            }
+
+            Vector3 middle = new Vector3(place.x, heightAt(place) + MarkerLift, place.y);
+            int first = _vertices.Count;
+            _vertices.AddRange(new[] { Vector3.left, Vector3.forward, Vector3.right, Vector3.back }.Select(side => middle + (side * MarkerHalfWidth)));
+            _colors.AddRange(Enumerable.Repeat(MarkerColor, 4));
+            _triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
+        }
+
+        private void AddLineIfOnGrid(int coordinate, int size, Func<int, Vector2Int> pointAt, Vector3 side, Func<Vector2, float> heightAt)
         {
             if (coordinate % size != 0)
             {
@@ -257,7 +317,7 @@ namespace RyfylkiBuildingTools.InGame
             for (int along = -Reach; along <= Reach; along++)
             {
                 Vector2Int point = pointAt(along);
-                Vector3 position = new Vector3(point.x, heights[point.x + Reach, point.y + Reach], point.y);
+                Vector3 position = new Vector3(point.x, heightAt(point), point.y);
                 Color faded = color;
                 faded.a *= Mathf.Clamp01(1.2f - (new Vector2(point.x, point.y).magnitude / Reach));
                 int first = _vertices.Count;
@@ -297,7 +357,7 @@ namespace RyfylkiBuildingTools.InGame
     {
         private static void Postfix(Player __instance, ref bool __result)
         {
-            __result = __result && !BuildingToolsPlugin.Instance.Grid.IsPressingToggle(__instance);
+            __result = __result && !BuildingToolsPlugin.Instance.Grid.IsPressingKey(__instance);
         }
     }
 }

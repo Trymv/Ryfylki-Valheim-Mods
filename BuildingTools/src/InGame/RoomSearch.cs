@@ -21,7 +21,7 @@ namespace RyfylkiBuildingTools.InGame
                 positions.Add(frame.ToPlan(camera.position + (camera.forward * distance)));
             }
 
-            positions.Add(frame.ToPlan(request.HeldPiece.position));
+            positions.Add(frame.ToPlan(request.Position));
             positions.Add(frame.ToPlan(request.Player.transform.position));
             return RoomFinder.FindRoomAround(
                 walls.Select(wall => wall.ToSegment(frame)).ToList(),

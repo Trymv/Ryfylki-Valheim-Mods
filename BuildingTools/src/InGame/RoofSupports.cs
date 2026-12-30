@@ -33,6 +33,7 @@ namespace RyfylkiBuildingTools.InGame
 
         private static List<Vector3> _lastPositions;
         private static string _lastCircumstances;
+        private static string _lastPieceName;
         private static float _lastTime = float.NegativeInfinity;
         private static Findings _lastFindings;
 
@@ -71,11 +72,12 @@ namespace RyfylkiBuildingTools.InGame
             // The preview asks several times per second, mostly for the same roof.
             string circumstances = DescribeCircumstances(request.Player, heldPiece, site);
             bool isOutdated = circumstances != _lastCircumstances && Time.unscaledTime > _lastTime + SecondsBetweenUpdates;
-            if (isOutdated || !IsSameRoof(roof))
+            if (isOutdated || heldPiece.name != _lastPieceName || !IsSameRoof(roof))
             {
                 _lastFindings = FindFor(request.Player, heldPiece, roof, boundary, frame);
                 _lastPositions = roof.Pieces.Select(planned => planned.Position).ToList();
                 _lastCircumstances = circumstances;
+                _lastPieceName = heldPiece.name;
                 _lastTime = Time.unscaledTime;
             }
 

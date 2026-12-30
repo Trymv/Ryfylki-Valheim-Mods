@@ -46,6 +46,17 @@ namespace RyfylkiBuildingTools.InGame
         public IEnumerable<List<Vector3>> SlopingParts => _slopingCut?.Parts.Select(part =>
             part.Polygon.Points.Select(corner => Piece.transform.TransformPoint(new Vector3(corner.x, corner.y, Shape.Start.z))).ToList());
 
+        /// <summary>The corners in the world, seen from the front.</summary>
+        public IEnumerable<List<Vector3>> Outlines
+        {
+            get
+            {
+                Vector3 bottom = Vector3.up * Shape.Bottom;
+                Vector3 top = Vector3.up * Shape.Top;
+                return SlopingParts ?? new[] { new List<Vector3> { Start + bottom, End + bottom, End + top, Start + top } };
+            }
+        }
+
         public WallSegment ToSegment(FloorFrame frame)
         {
             return new WallSegment(frame.ToPlan(Start), frame.ToPlan(End), Shape.Thickness * 0.5f);

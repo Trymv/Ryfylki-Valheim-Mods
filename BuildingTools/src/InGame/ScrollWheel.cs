@@ -40,4 +40,28 @@ namespace RyfylkiBuildingTools.InGame
             return steps;
         }
     }
+
+    /// <summary>Reads the wheel itself, for when the game has no piece in hand that it turns.</summary>
+    internal sealed class WheelReader
+    {
+        // The same as in the game, so a touchpad does not scroll many steps at once.
+        private const float Threshold = 0.1f;
+
+        private float _wheel;
+
+        public void Forget() => _wheel = 0f;
+
+        public int ReadSteps()
+        {
+            _wheel += ZInput.GetMouseScrollWheel();
+            if (UnityEngine.Mathf.Abs(_wheel) <= Threshold)
+            {
+                return 0;
+            }
+
+            int step = System.Math.Sign(_wheel);
+            _wheel = 0f;
+            return step;
+        }
+    }
 }

@@ -36,19 +36,24 @@ hidden meanwhile, so it does not cover the preview ("Always show the ghost piece
   A round room always gets a hip roof when a gable is chosen, because a circle has no ends. Poles are added only where the roof
   would fall without them, and they are strong enough for the material: stone roofs get iron poles if you know them.
 - **New wall row** builds on top of a closed loop. Scroll moves the joints. When a roof already rests on the walls, it closes
-  the open gables under the roof instead.
+  the open gables under the roof instead. Look at a **door or window** to fill the gaps around it, such as the corners above an
+  arched door, up to 1 m to the walls beside and above it. When there are no gaps, a normal row is built.
+- **Which side is out**: new walls turn the same side towards you as the ghost piece does. Turn it with the scroll wheel before you hold
+  Left Alt. For drawn rooms and chimneys, the side you see when you choose the tool becomes the outside.
 - **Swap material** changes the whole floor, roof side or wall row you look at to the piece in your hand. You pay for the new
   pieces and get the old materials back.
 - **Remove** takes away the whole floor, roof or wall row you look at, and gives the materials back.
 - **Draw square** and **Draw circle**: click to put down the first corner or the middle, which then stays. Scroll to change the
   size, and click to build. A square grows on the side you look at, so look around to change the other sides. Shift + scroll is
-  faster. Before you click, scroll turns it, Shift + scroll moves it up and down, and **Q** and **E** choose a corner (or the middle of a circle) that snaps to what is
+  faster. With thick walls such as stone, **Ctrl + scroll** makes the inside even or odd in each direction. Let go of Left Alt first. Before you click, scroll turns it, Shift + scroll moves it up and down, and **Q** and **E** choose a corner (or the middle of a circle) that snaps to what is
   built already. **M** picks up the whole room with the size it has, so you can put it down somewhere else in
   the same way as a copy selection. You stay in draw mode when you let go of Left Alt, until you press Esc or choose another tool.
 - **Chimney**: click on the floor or on a fire to put it down, scroll to move the side you look at, and click to build. It gets a
   hole through every floor and roof above it, and ends a bit above the roof. Shift + scroll changes the opening for the fire, on
   the side where you stood. A small roof on top keeps the rain out, and the smoke leaves through the holes below it. It is made
-  of the same material as the roof of the house if you know a piece that fits. The height is in the settings.
+  of the same material as the roof of the house if you know a piece that fits. The height is in the settings. Before the first click,
+  **Q** and **E** choose a corner or the middle that snaps to what is built already. **M** picks it up with the
+  size it has, so you can put it down somewhere else. If the fire is no longer inside, it stands on the ground like any other chimney.
 - **Doors and windows** go into the wall you look at. What is left of the old walls is built again around them. Scroll moves the
   door, Shift + scroll turns it around. The door is shown in the wall before you click. A door right next to another one is
   turned the opposite way, so that they open as a double door.
@@ -57,7 +62,15 @@ hidden meanwhile, so it does not cover the preview ("Always show the ghost piece
 - **Supports** places poles under a roof or ceiling that stands but is weak, so that more can be built on it.
 - **Copy a room**: look at a wall and click to copy. Then look somewhere else, scroll to turn, Shift + scroll to
   move it up and down, and click to place it. Shift + click takes the last copy, also after a restart.
-- **Left Alt + Z** undoes the last builds, and **Left Alt + Shift + Z** builds them again.
+- **Left Alt + Z** undoes the last builds, and **Left Alt + Shift + Z** builds them again. This also works for what you build and remove one
+  piece at a time. Bringing back a removed piece costs what you got for it, so pick up the materials first. It comes back without what was in it,
+  such as the text on a sign or the name of a portal.
+
+## Pick a piece
+
+With the hammer in hand, look at something that is built and press **C**. You then hold the same kind of piece, turned the same way.
+C still switches between walking and running when you do not look at a piece, and while you use one of the building tools. The key is in
+the settings.
 
 ## Copy and paste with the hammer
 
@@ -82,15 +95,27 @@ choose. Repair is the normal hammer.
   - **N** shows only that corner, so you can see exactly where it goes. Press N again to see everything. The key is in the settings.
 - **Esc** goes back to Repair.
 
-## Precise rotation
+## Precise rotation and moving
 
-Press **H** with the hammer in hand to turn the piece in small steps around all axes. Press H again to go back to normal.
+Press **H** with the hammer in hand to turn the ghost piece in small steps. Press **H** again to switch between turning and moving, and **Esc** to
+end it. The panel shows the keys, and lights up those you press.
 
-- **Scroll** turns it, **Shift + scroll** tilts it, and **Ctrl + scroll** rolls it.
-- **Ctrl + Shift + scroll** changes the step, from 0.5 to 90 degrees. The step is remembered, and is in the settings too.
-- **Left Alt + scroll** raises and lowers it by 5 cm, and **Left Alt + Shift + scroll** by 50 cm. The building tools wait until you
-  press H again.
-- While you **draw a square or circle**, or use the copy and paste of the hammer, H turns and moves the whole thing. Press H again to
+| | Turning | Moving |
+|---|---|---|
+| **Scroll** | turns | away and back |
+| **Shift + scroll** | tilts | right and left |
+| **Ctrl + scroll** | rolls | up and down |
+| **Ctrl + Shift + scroll** | step, 0.5 to 90 degrees | step, 1 cm to 2 m |
+| **Left Alt + scroll** | up and down by 5 cm, with Shift by 50 cm | |
+
+- When you **move** the ghost piece, it stays where it is from the first scroll step, also when you look away. Click to build it. The next one
+  follows your aim again.
+- Arrows show the directions, in the same colours as in the panel. They follow the sides of the piece, and are chosen from where you look when you start.
+  Something can be moved up to 10 m.
+- **Pieces that are already built:** look at one and press H with **Repair** chosen, or **Left Alt + H** with a piece in hand. Click to put it down, or
+  press Esc to put it back. It is free, everything in it is kept, and Left Alt + Z moves it back. Boats and carts cannot be moved like this. A piece
+  without support falls, like a new one.
+- While you **draw a square or circle**, or use the copy and paste of the hammer, H turns and moves the whole thing. Press Esc to
   keep it like that and go on with the size.
 - **Shift + middle click** on a built piece copies its exact rotation.
 
@@ -98,9 +123,13 @@ Press **H** with the hammer in hand to turn the piece in small steps around all 
 
 **Left Alt + G** with the hammer or hoe in hand shows and hides a grid. It always lies at the same places in the world, and follows
 the ground, or is level with the floor you look at. The lines are 2 m apart (1 to 8 m in the settings), and every fifth is yellow.
-**Left Alt + Shift + G** makes
-pieces snap to the grid, and turns that off again. The end or corner closest to a crossing is put exactly on it, also for the first
-click of a drawing. The height stays as the game has it. Hold Shift to place a piece freely.
+
+The setting "Grid rotation" turns the grid by 0 to 90 degrees. A piece turns 22.5 degrees per scroll step, so 22.5, 45 and 67.5 fit turned houses.
+
+**Left Alt + Shift + G** chooses which points of the grid pieces snap to, while the grid is on: off, where lines cross, the middle of the
+lines, or the middle of the squares. Blue marks show the points around you. The end or corner of the piece that is closest to such a point is
+put exactly on it, also for the first click of a drawing. The height stays as the game has it, and the piece is not turned with the grid.
+Hold Shift to place a piece freely.
 
 ## The hoe
 
@@ -116,13 +145,14 @@ click of a drawing. The height stays as the game has it. Hold Shift to place a p
 - **Left Alt + Z** with the hoe in hand undoes the hoe, and not what was built with the hammer. Add Shift for redo.
 
 The **cultivator** has the same circle, square, size, angle and slope, with the same keys, for cultivating and for growing grass.
+**Cultivate (Keep road)** and **Grass (Keep road)** do the same, but never change paved road or its height, so you can work right up to it.
 Planting works as normal, and **Left Alt + Z** also undoes it and gives the seeds back, as long as the plant has not grown up yet.
 The hoe and the cultivator share the shape and the list of what can be undone, so the last thing you did with either is undone first.
 
 ## Picking things up
 
-- **Left Alt + E** picks something up and removes the place where it grows, so it never comes back.
-- **Shift + E** picks up everything within 4 m. **Left Alt + Shift + E** does both.
+- **Delete + E** picks something up and removes the place where it grows, so it never comes back.
+- **Shift + E** picks up everything within 4 m. **Delete + Shift + E** does both.
 - While a key is held, the text at the thing you look at tells what will happen.
 
 **F7** opens the settings: change the keys, turn features off, and set the limits.
@@ -131,12 +161,15 @@ On a server of somebody else that has this mod, the server decides the limits, t
 settings are grey in the window, and your own come back when you leave. Your keys, and choices that only change what you see or plan yourself,
 stay your own. Nothing is locked when the server does not have the mod.
 
+**Stop blinking where pieces overlap** (on from the start) shows one of two overlapping walls or floors a few millimetres to the side, so
+they do not blink. The piece itself does not move, and only you see it.
+
 **Disable collision checks** (off from the start) lets you build pieces through other pieces, players and animals. Wards, and rules such
 as "needs open ground", still count.
 
 ## Limits
 
-- Undo works up to 50 m away, for the last 50 builds. Both can be changed in the settings.
+- Undo works up to 50 m away, for the last 50 builds, where every single piece counts as one. Both can be changed in the settings.
 - The ground can be raised or dug down 20 m from its original height, or up to 100 m if you change the settings. The normal game
   has 8 m, so players without this mod see everything beyond that cut off, and so do you if you remove the mod. The points of the ground are 1 m apart, so turned squares get
   slightly uneven edges.

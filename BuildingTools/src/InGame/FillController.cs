@@ -43,6 +43,7 @@ namespace RyfylkiBuildingTools.InGame
         private bool _isDoorTurned;
         private int _drawingEndedFrame = -1;
         private int _scrollSteps;
+        private int _paidFrame = -1;
         private GameObject _hiddenPiece;
         private PlannedPiece _doorInWall;
 
@@ -63,20 +64,26 @@ namespace RyfylkiBuildingTools.InGame
             _roofMenu.Dispose();
         }
 
+        /// <summary>True in the frame when a tool has built and paid for everything, so the game must not take materials as well.</summary>
+        public bool HasJustPaid => _paidFrame == Time.frameCount;
+
         /// <summary>True while a tool is in use that shows something else than the ghost piece.</summary>
         public bool IsActive => _isActive;
 
         /// <summary>What precise rotation changes while a room is drawn. Null at all other times.</summary>
         public Adjustment Adjustable => _isActive && IsRoomDrawn ? _adjustment : null;
 
-        /// <summary>True while a room can still be snapped to something.</summary>
-        public bool IsUsingSnapKeys => _isActive && IsRoomDrawn && !_roomDrawer.HasStarted;
+        /// <summary>True while a room or chimney can still be snapped to something.</summary>
+        public bool IsUsingSnapKeys => _isActive
+            && ((IsRoomDrawn && !_roomDrawer.HasStarted) || (_tools.Current == BuildTool.Chimney && !_chimneyDrawer.HasStarted));
 
         private bool IsChangingRoomSize => _isActive && IsRoomDrawn && _roomDrawer.HasStarted;
 
+        private bool IsChangingChimneySize => _isActive && _tools.Current == BuildTool.Chimney && _chimneyDrawer.HasStarted;
+
         private bool IsRoomDrawn => _tools.Current == BuildTool.DrawRoom || _tools.Current == BuildTool.DrawCircle;
 
-        public bool IsTakenFromGame(string buttonName) => _moveKey.IsTakenFromGame(buttonName, IsChangingRoomSize);
+        public bool IsTakenFromGame(string buttonName) => _moveKey.IsTakenFromGame(buttonName, IsChangingRoomSize || IsChangingChimneySize);
 
         /// <summary>Call when the game itself has turned the held piece.</summary>
         public void ForgetWheel() => _scrollWheel.Release();
@@ -92,6 +99,10 @@ namespace RyfylkiBuildingTools.InGame
             string message = HoePieces.IsHoldingHoeOrCultivator(player) ? _plugin.Hoe.UndoOrRedo(player, HeldKeys.IsShiftHeld) : UndoOrRedoBuild(player);
             _nextPlanTime = 0f;
             player.Message(MessageHud.MessageType.Center, message);
+            if (_plugin.IsLoggingDetails.Value)
+            {
+                BuildingToolsPlugin.Log.LogInfo($"{(HeldKeys.IsShiftHeld ? "Redo" : "Undo")}: {message.Replace('\n', '|')}");
+            }
         }
 
         private string UndoOrRedoBuild(Player player) => HeldKeys.IsShiftHeld ? _runner.Redo(player) : _runner.Undo(player);
@@ -121,7 +132,7 @@ namespace RyfylkiBuildingTools.InGame
                 return;
             }
 
-            if (_isDrawing && ZInput.GetKeyDown(KeyCode.Escape, false) && CanTakeInput(player))
+            if (_isDrawing && ZInput.GetKeyDown(KeyCode.Escape, false) && !_plugin.Precise.IsUsingEscape && CanTakeInput(player))
             {
                 StopDrawing();
                 return;
@@ -134,14 +145,14 @@ namespace RyfylkiBuildingTools.InGame
 
             ReadScrollWheel(player);
             _isDrawing = _tools.IsDrawing;
-            if (IsUsingSnapKeys && CanTakeInput(player) && _roomDrawer.ReadSnapKeys(_tools.Current == BuildTool.DrawCircle))
+            if (IsUsingSnapKeys && CanTakeInput(player) && ReadSnapKeys())
             {
                 _nextPlanTime = 0f;
             }
 
-            if (IsChangingRoomSize && CanTakeInput(player) && _moveKey.ReadPress())
+            if ((IsChangingRoomSize || IsChangingChimneySize) && CanTakeInput(player) && _moveKey.ReadPress())
             {
-                _roomDrawer.StartMoving(_tools.Current == BuildTool.DrawCircle, _adjustment);
+                StartMoving();
                 _nextPlanTime = 0f;
             }
 
@@ -152,6 +163,25 @@ namespace RyfylkiBuildingTools.InGame
                 bool isSlow = _tools.Current == BuildTool.Swap || (_tools.Current == BuildTool.CopyRoom && !_roomCopier.IsPlacing);
                 _nextPlanTime = Time.unscaledTime + (isSlow ? SecondsBetweenSlowPlans : SecondsBetweenPlans);
                 ShowPlan(player);
+            }
+        }
+
+        private bool ReadSnapKeys()
+        {
+            return _tools.Current == BuildTool.Chimney
+                ? _chimneyDrawer.ReadSnapKeys()
+                : _roomDrawer.ReadSnapKeys(_tools.Current == BuildTool.DrawCircle);
+        }
+
+        private void StartMoving()
+        {
+            if (IsChangingChimneySize)
+            {
+                _chimneyDrawer.StartMoving();
+            }
+            else
+            {
+                _roomDrawer.StartMoving(_tools.Current == BuildTool.DrawCircle, _adjustment);
             }
         }
 
@@ -175,7 +205,8 @@ namespace RyfylkiBuildingTools.InGame
                 heldPiece.transform.SetPositionAndRotation(_doorInWall.Position, _doorInWall.Rotation);
             }
 
-            if (isToolInUse && !isDoorShown && !_plugin.IsAlwaysShowingHeldPiece.Value)
+            bool isHiddenByTool = isToolInUse && !isDoorShown && !_plugin.IsAlwaysShowingHeldPiece.Value;
+            if (isHiddenByTool || (_plugin.Precise.IsForPlacedPiece && heldPiece != null))
             {
                 HideHeldPiece(player, heldPiece);
             }
@@ -187,7 +218,7 @@ namespace RyfylkiBuildingTools.InGame
             if (!_isActive && heldPiece != null)
             {
                 _plugin.Grid.Snap(player, heldPiece);
-                _plugin.Rotating.Raise(player, heldPiece);
+                _plugin.Precise.PlaceGhost(player, heldPiece);
             }
         }
 
@@ -238,7 +269,7 @@ namespace RyfylkiBuildingTools.InGame
                 return;
             }
 
-            if (HeldKeys.IsBuildKeyHeld && !_plugin.Rotating.IsOn)
+            if (HeldKeys.IsBuildKeyHeld && !_plugin.Precise.IsOn)
             {
                 _tools.Draw();
             }
@@ -268,7 +299,7 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             GameObject heldPiece = HeldPieceField(player);
-            bool isToolKeyHeld = HeldKeys.IsBuildKeyHeld && !_plugin.Rotating.IsOn;
+            bool isToolKeyHeld = HeldKeys.IsBuildKeyHeld && !_plugin.Precise.IsOn;
             if (heldPiece == null || !(isToolKeyHeld || _isDrawing))
             {
                 return false;
@@ -278,11 +309,20 @@ namespace RyfylkiBuildingTools.InGame
 
             // The game hides the held piece when the player looks too far away for the hammer. Large tools reach further.
             BuildTool? tool = _tools.Current;
-            return tool.HasValue && HoePieces.ToolInHand(player) == null && (heldPiece.activeInHierarchy || _tools.IsDrawing || tool == BuildTool.CopyRoom)
+            return tool.HasValue && HoePieces.ToolInHand(player) == null && (heldPiece.activeInHierarchy || _tools.IsDrawing || tool == BuildTool.CopyRoom || IsWallAimedAtDoor(player, heldPiece))
                 && (isToolKeyHeld || _tools.IsDrawing);
         }
 
-        /// <summary>Returns true when the held piece was built, so the game takes the materials for one of them.</summary>
+        /// <summary>The game shows no ghost piece on the part of a door that moves, but the gaps around the door can still be filled.</summary>
+        private static bool IsWallAimedAtDoor(Player player, GameObject heldPiece)
+        {
+            Piece target = player.GetHoveringPiece();
+            return target != null
+                && PieceShapeCatalog.ShapeOf(heldPiece).Wall != null
+                && PieceShapeCatalog.ShapeOf(target.gameObject).Wall?.IsDoor == true;
+        }
+
+        /// <summary>Returns true when the held piece was built, so the game uses stamina and the hammer.</summary>
         public bool TryFill(Player player, Piece piece)
         {
             if (_runner.IsBuilding)
@@ -307,7 +347,8 @@ namespace RyfylkiBuildingTools.InGame
             }
 
             bool hasHeldPiece = plan.Pieces.Any(planned => planned.Piece == piece);
-            _runner.Build(player, plan, hasHeldPiece ? piece : null);
+            _runner.Build(player, plan);
+            _paidFrame = hasHeldPiece ? Time.frameCount : _paidFrame;
             ResetDrawing();
             ForgetDoorMoves();
             _nextPlanTime = 0f;
@@ -343,7 +384,8 @@ namespace RyfylkiBuildingTools.InGame
             _isDrawing = isPaused;
             if (!isPaused)
             {
-                _roomDrawer.ForgetSnapPoint();
+                _roomDrawer.ForgetChoices();
+                _chimneyDrawer.ForgetChoices();
             }
 
             _doorInWall = null;
@@ -373,7 +415,7 @@ namespace RyfylkiBuildingTools.InGame
         {
             _roomDrawer.Reset();
             _chimneyDrawer.Reset();
-            _plugin.Rotating.Stop(_adjustment);
+            _plugin.Precise.Stop(_adjustment);
         }
 
         private void ForgetSteps()
@@ -381,7 +423,8 @@ namespace RyfylkiBuildingTools.InGame
             _scrollSteps = 0;
             _nextPlanTime = 0f;
             ResetDrawing();
-            _roomDrawer.ForgetSnapPoint();
+            _roomDrawer.ForgetChoices();
+            _chimneyDrawer.ForgetChoices();
             _roomCopier.Reset();
         }
 
@@ -403,7 +446,7 @@ namespace RyfylkiBuildingTools.InGame
                     return _roomCopier.IsPlacing;
                 case BuildTool.DrawRoom:
                 case BuildTool.DrawCircle:
-                    return _roomDrawer.HasStarted || HeldKeys.IsShiftHeld;
+                    return _roomDrawer.HasStarted || HeldKeys.IsShiftHeld || IsChoosingEvenSides(shape);
                 case BuildTool.Chimney:
                     return _chimneyDrawer.HasStarted;
                 default:
@@ -411,13 +454,18 @@ namespace RyfylkiBuildingTools.InGame
             }
         }
 
+        private bool IsChoosingEvenSides(PieceShape shape)
+        {
+            return HeldKeys.IsControlHeld && _tools.Current == BuildTool.DrawRoom && shape.Wall != null && RoomDrawer.CanBeEven(shape.Wall);
+        }
+
         private void ReadScrollWheel(Player player)
         {
-            if (_plugin.Rotating.IsAdjusting(_adjustment))
+            if (_plugin.Precise.IsAdjusting(_adjustment))
             {
                 int turnSteps = _scrollWheel.ReadSteps(player);
                 _nextPlanTime = turnSteps == 0 ? _nextPlanTime : 0f;
-                _plugin.Rotating.Use(turnSteps);
+                _plugin.Precise.Use(turnSteps);
                 return;
             }
 
@@ -445,6 +493,11 @@ namespace RyfylkiBuildingTools.InGame
             else if (_tools.Current == BuildTool.Chimney)
             {
                 ChangeChimney(shape, steps);
+            }
+            else if (IsChoosingEvenSides(shape))
+            {
+                _plugin.Crouching.OnWheelUsed();
+                _roomDrawer.ChangeEvenSides(steps);
             }
             else if (_tools.IsDrawing && !_roomDrawer.HasStarted)
             {

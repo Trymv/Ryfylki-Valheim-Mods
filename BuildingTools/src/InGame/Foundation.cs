@@ -14,8 +14,7 @@ namespace RyfylkiBuildingTools.InGame
 
         public static BuildPlan Plan(FillRequest request)
         {
-            WallShape wall = request.HeldShape.Wall;
-            BuildingSite site = new BuildingSite(request.HeldPiece.position);
+            BuildingSite site = new BuildingSite(request.Position);
             StandingWall targetWall = site.TargetWall(request);
             if (targetWall == null)
             {
@@ -26,10 +25,12 @@ namespace RyfylkiBuildingTools.InGame
             FloorFrame frame = new FloorFrame(new Vector3(lowest.Middle.x, lowest.Bottom, lowest.Middle.z), Quaternion.identity);
             List<StandingWall> row = site.Walls.Where(other => Mathf.Abs(other.Bottom - lowest.Bottom) <= SameHeightTolerance).ToList();
             WalledRoom room = RoomSearch.Find(request, row, frame, lowest);
+            List<WallSegment> lines = room != null ? WallFacing.SidesOf(room.Boundary) : ConnectedRuns(row, lowest, frame);
+            WallShape wall = WallFacing.AlongLines(request, lines, frame, targetWall);
             FoundationRows rows = new FoundationRows(site, wall, frame, request.ScrollSteps);
             List<CoursePiece> CreateRow(CourseSettings settings) => room != null
                 ? WallCoursePlanner.Plan(room.Boundary, settings)
-                : ConnectedRuns(row, lowest, frame).SelectMany(run => WallCoursePlanner.PlanOpen(run, settings)).ToList();
+                : lines.SelectMany(run => WallCoursePlanner.PlanOpen(run, settings)).ToList();
             rows.PlanBelow(CreateRow);
             return rows.ToPlan("There is no gap below these walls.");
         }
@@ -39,7 +40,7 @@ namespace RyfylkiBuildingTools.InGame
             float joinDistance = BuildingToolsPlugin.Instance.WallJoinDistance.Value;
             List<WallSegment> segments = walls.ConvertAll(wall => wall.ToSegment(frame));
             List<int> connected = WallRuns.FindConnected(segments, walls.IndexOf(first), joinDistance);
-            return WallRuns.Join(connected.Select(i => segments[i]), joinDistance);
+            return WallRuns.FacingOut(WallRuns.Join(connected.Select(i => segments[i]), joinDistance));
         }
 
         /// <summary>Rows of walls below a height, only where the ground is lower.</summary>

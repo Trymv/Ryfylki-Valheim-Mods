@@ -31,6 +31,20 @@ namespace RyfylkiBuildingTools.Geometry
             return runs;
         }
 
+        /// <summary>
+        /// Gives the runs the direction they would have around a room, so the outside of an L shape is the same side of
+        /// both walls. A single straight run has no outside and stays as it is.
+        /// </summary>
+        public static List<WallSegment> FacingOut(List<WallSegment> runs)
+        {
+            const float SmallestDistance = 0.05f;
+            Vector2 sum = runs.Aggregate(Vector2.zero, (total, run) => total + run.Start + run.End);
+            Vector2 middle = sum / (runs.Count * 2f);
+            return runs.ConvertAll(run => PolygonMath.Cross((run.End - run.Start).normalized, middle - run.Start) < -SmallestDistance
+                ? new WallSegment(run.End, run.Start, run.HalfThickness)
+                : run);
+        }
+
         /// <summary>All walls that are connected to the first one, also around corners.</summary>
         public static List<int> FindConnected(IReadOnlyList<WallSegment> walls, int first, float joinDistance)
         {

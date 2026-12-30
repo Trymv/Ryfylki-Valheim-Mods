@@ -11,6 +11,12 @@ namespace RyfylkiBuildingTools.InGame
     {
         private static bool Prefix(Player __instance, Piece piece, ref bool __result)
         {
+            if (BuildingToolsPlugin.Instance.Precise.TryClick(__instance))
+            {
+                __result = false;
+                return false;
+            }
+
             FillController filling = BuildingToolsPlugin.Instance.Filling;
             if (!filling.ShouldReplaceNormalPlacement(__instance))
             {
@@ -25,6 +31,24 @@ namespace RyfylkiBuildingTools.InGame
 
             __result = filling.TryFill(__instance, piece);
             return false;
+        }
+    }
+
+    /// <summary>
+    /// After a tool has built, the game would take the materials for one piece. The tools pay for everything in one go
+    /// instead, because what a swap gives back can land on the ground when the inventory is full. Goes first, so mods that take
+    /// from chests see an empty list too.
+    /// </summary>
+    [HarmonyPatch(typeof(Player), nameof(Player.ConsumeResources))]
+    internal static class DoNotPayTwicePatch
+    {
+        [HarmonyPriority(Priority.First)]
+        private static void Prefix(Player __instance, ref Piece.Requirement[] requirements)
+        {
+            if (__instance == Player.m_localPlayer && BuildingToolsPlugin.Instance.Filling.HasJustPaid)
+            {
+                requirements = System.Array.Empty<Piece.Requirement>();
+            }
         }
     }
 
@@ -70,9 +94,9 @@ namespace RyfylkiBuildingTools.InGame
         private static void Finalizer(HoeStroke __state) => __state?.Finish();
     }
 
-    /// <summary>Remembers what is planted with the cultivator, so it can be undone.</summary>
+    /// <summary>Remembers what is planted with the cultivator or built with the hammer, so it can be undone.</summary>
     [HarmonyPatch(typeof(Player), nameof(Player.PlacePiece))]
-    internal static class RememberPlantsPatch
+    internal static class RememberPlacedPiecesPatch
     {
         private static void Prefix() => PlantRecorder.Start();
 
@@ -84,13 +108,21 @@ namespace RyfylkiBuildingTools.InGame
             {
                 hoe.RememberPlant(__instance, new PlantedPiece { Prefab = piece, Position = pos, Rotation = rot, Id = newId.Value }, cheated);
             }
+            else if (newId.HasValue && !PlantRecorder.IsPlantingAgain)
+            {
+                NormalBuilding.OnPlaced(__instance, new PlannedPiece(pos, rot, (byte[])null) { Piece = piece }, newId.Value, cheated);
+            }
         }
     }
 
     [HarmonyPatch(typeof(Piece), nameof(Piece.SetCreator))]
     internal static class FindNewPlantPatch
     {
-        private static void Postfix(Piece __instance) => PlantRecorder.OnPieceCreated(__instance);
+        private static void Postfix(Piece __instance)
+        {
+            PlantRecorder.OnPieceCreated(__instance);
+            CutPiece.OnPieceWithoutHealthCreated(__instance);
+        }
     }
 
     [HarmonyPatch(typeof(Player), "Interact")]
@@ -119,7 +151,11 @@ namespace RyfylkiBuildingTools.InGame
     [HarmonyPatch(typeof(WearNTear), "Awake")]
     internal static class ShapeCutPiecePatch
     {
-        private static void Postfix(WearNTear __instance) => CutPiece.OnPieceCreated(__instance.gameObject);
+        private static void Postfix(WearNTear __instance)
+        {
+            CutPiece.OnPieceCreated(__instance.gameObject);
+            BuildingToolsPlugin.Instance.Overlaps.OnPieceCreated(__instance);
+        }
     }
 
     /// <summary>In debug mode the game toggles flying with Z, also when the player wants to undo.</summary>
@@ -164,7 +200,7 @@ namespace RyfylkiBuildingTools.InGame
         private static void Postfix(Player __instance, Player.RequirementMode mode, ref bool __result)
         {
             __result = __result || (mode == Player.RequirementMode.CanBuild
-                && BuildingToolsPlugin.Instance.Filling.ShouldReplaceNormalPlacement(__instance));
+                && (BuildingToolsPlugin.Instance.Filling.ShouldReplaceNormalPlacement(__instance) || BuildingToolsPlugin.Instance.Precise.IsForPlacedPiece));
         }
     }
 
@@ -193,14 +229,14 @@ namespace RyfylkiBuildingTools.InGame
     {
         private static void Postfix(Player __instance, ref bool __result)
         {
-            __result = __result && !BuildingToolsPlugin.Instance.Hammer.IsUsingWheel(__instance);
+            __result = __result && !BuildingToolsPlugin.Instance.IsUsingWheel(__instance);
         }
     }
 
     [HarmonyPatch(typeof(Player), "Repair")]
     internal static class UseHammerMenuInsteadOfRepairingPatch
     {
-        private static bool Prefix(Player __instance) => !BuildingToolsPlugin.Instance.Hammer.TryClick(__instance);
+        private static bool Prefix(Player __instance) => !BuildingToolsPlugin.Instance.Precise.TryClick(__instance) && !BuildingToolsPlugin.Instance.Hammer.TryClick(__instance);
     }
 
     [HarmonyPatch(typeof(Player), nameof(Player.SetControls))]
@@ -231,6 +267,10 @@ namespace RyfylkiBuildingTools.InGame
     [HarmonyPatch(typeof(Menu), nameof(Menu.Show))]
     internal static class ExitDrawModeInsteadOfOpeningMenuPatch
     {
-        private static bool Prefix() => !BuildingToolsPlugin.Instance.Filling.IsUsingEscape && !BuildingToolsPlugin.Instance.Hammer.IsUsingEscape;
+        private static bool Prefix()
+        {
+            BuildingToolsPlugin plugin = BuildingToolsPlugin.Instance;
+            return !plugin.Filling.IsUsingEscape && !plugin.Hammer.IsUsingEscape && !plugin.Precise.IsUsingEscape;
+        }
     }
 }

@@ -29,20 +29,40 @@ namespace RyfylkiBuildingTools.InGame
                     .ToList();
         }
 
-        /// <summary>The top and both long sides of a wall piece.</summary>
+        /// <summary>All sides of a wall piece except the bottom.</summary>
         public static IEnumerable<PreviewFace> ForWall(Vector3 start, Vector3 end, float thickness, float height)
         {
             Vector3 up = Vector3.up * height;
             Vector3 side = Vector3.Cross(Vector3.up, (end - start).normalized) * (thickness * 0.5f);
-            yield return Outlined(start - side + up, end - side + up, end + side + up, start + side + up);
-            yield return Outlined(start - side, end - side, end - side + up, start - side + up);
-            yield return Outlined(start + side, end + side, end + side + up, start + side + up);
+            PreviewSolid solid = PreviewSolid.Create(new[] { start - side, end - side, end + side, start + side }, up);
+            return solid == null
+                ? new[] { Outlined(start - side + up, end - side + up, end + side + up, start + side + up) }
+                : solid.Faces(PieceLineWidth, true);
         }
+
+        /// <summary>A part of a wall seen from outside. The bottom and the inside are left out.</summary>
+        public static IEnumerable<PreviewFace> ForUprightShape(IReadOnlyList<Vector3> outerCorners, Vector3 inward)
+        {
+            const float FacingDown = -0.5f;
+            PreviewSolid solid = PreviewSolid.Create(outerCorners, inward);
+            if (solid == null)
+            {
+                return new[] { Outlined(outerCorners.ToArray()) };
+            }
+
+            Vector3 middle = (solid.Smallest + solid.Largest) * 0.5f;
+            return solid.Faces(PieceLineWidth, false).Where(face =>
+                face.Normal.y * Mathf.Sign(Vector3.Dot(face.Normal, face.Corners[0] - middle)) > FacingDown);
+        }
+
+        /// <summary>The same faces, but nothing else in the preview hides them, and they hide nothing.</summary>
+        private static IEnumerable<PreviewFace> Loose(IEnumerable<PreviewFace> faces) => faces.Select(face => new PreviewFace(face.Corners, face.LineWidths));
 
         /// <summary>A simple shape for any piece: the slope of a roof, and otherwise the box around it.</summary>
         public static IEnumerable<PreviewFace> ForPiece(Piece prefab, Vector3 position, Quaternion rotation)
         {
-            RoofShape roof = PieceShapeCatalog.ShapeOf(prefab.gameObject).Roof;
+            PieceShape shape = PieceShapeCatalog.ShapeOf(prefab.gameObject);
+            RoofShape roof = shape.Roof;
             if (roof != null)
             {
                 Rect area = roof.Area;
@@ -57,7 +77,10 @@ namespace RyfylkiBuildingTools.InGame
             Bounds bounds = PieceShapeCatalog.BoundsOf(prefab);
             Vector3 middle = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
             Vector3 half = Vector3.right * bounds.extents.x;
-            return ForWall(position + (rotation * (middle - half)), position + (rotation * (middle + half)), bounds.size.z, bounds.size.y);
+            IEnumerable<PreviewFace> faces = ForWall(position + (rotation * (middle - half)), position + (rotation * (middle + half)), bounds.size.z, bounds.size.y);
+
+            // The box around a chair or a stair is mostly empty, so it must not hide what is next to it.
+            return shape.CanFill ? faces : Loose(faces);
         }
 
         /// <summary>A small post that shows which point snaps.</summary>
@@ -66,7 +89,7 @@ namespace RyfylkiBuildingTools.InGame
             const float Width = 0.16f;
             const float Height = 0.7f;
             Vector3 half = Vector3.right * (Width * 0.5f);
-            return ForWall(point - half, point + half, Width, Height);
+            return Loose(ForWall(point - half, point + half, Width, Height));
         }
 
         /// <summary>One flat surface, lifted a bit so it is not hidden inside the piece.</summary>

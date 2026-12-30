@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using RyfylkiBuildingTools.Geometry;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -60,7 +61,7 @@ namespace RyfylkiBuildingTools.InGame
             Vector3 origin = frame.HasValue ? Vector3.zero : faces[0].Corners[0];
             _previewObject.transform.SetPositionAndRotation(frame?.Origin ?? origin, frame?.Rotation ?? Quaternion.identity);
             _previewObject.SetActive(true);
-            if (ReferenceEquals(faces, _shownFaces) && kind == _shownKind)
+            if (kind == _shownKind && AreSame(faces, _shownFaces))
             {
                 return;
             }
@@ -69,12 +70,20 @@ namespace RyfylkiBuildingTools.InGame
             _shownKind = kind;
             PreviewMeshBuilder builder = new PreviewMeshBuilder(origin);
             (Color fill, Color line) = ColorsOf(kind);
-            foreach (PreviewFace face in faces)
+            foreach (PreviewFace face in HiddenFaceRemover.VisibleParts(faces))
             {
                 builder.AddFace(face, fill, line);
             }
 
             builder.WriteTo(_mesh);
+        }
+
+        /// <summary>Plans are made again many times each second, mostly with the same result.</summary>
+        private static bool AreSame(IReadOnlyList<PreviewFace> faces, IReadOnlyList<PreviewFace> shownFaces)
+        {
+            return ReferenceEquals(faces, shownFaces)
+                || (shownFaces != null && faces.Count == shownFaces.Count && faces.Zip(shownFaces, (face, shown) =>
+                    face.Corners.SequenceEqual(shown.Corners) && face.LineWidths.SequenceEqual(shown.LineWidths)).All(isSame => isSame));
         }
 
         private static (Color Fill, Color Line) ColorsOf(PreviewKind kind)
@@ -119,6 +128,7 @@ namespace RyfylkiBuildingTools.InGame
                 return;
             }
 
+            _shownFaces = null;
             _mesh = _mesh != null ? _mesh : new Mesh { name = "RyfylkiBuildingTools_Preview", indexFormat = IndexFormat.UInt32 };
             _material = _material != null ? _material : new Material(Shader.Find("Sprites/Default"));
             _previewObject = new GameObject("RyfylkiBuildingTools_Preview");
@@ -146,7 +156,7 @@ namespace RyfylkiBuildingTools.InGame
             public void AddFace(PreviewFace face, Color fillColor, Color lineColor)
             {
                 AddPolygon(face.Corners, fillColor);
-                Vector3 normal = Vector3.Cross(face.Corners[1] - face.Corners[0], face.Corners[2] - face.Corners[0]).normalized;
+                Vector3 normal = face.Normal;
                 Vector3 lift = normal * (normal.y < 0f ? -LineLift : LineLift);
                 for (int i = 0; i < face.Corners.Count; i++)
                 {
