@@ -3,7 +3,6 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using BepInEx.Configuration;
 using HarmonyLib;
-using RyfylkiQualityOfLife.Slots;
 using UnityEngine;
 
 namespace RyfylkiQualityOfLife.Sizes
@@ -99,8 +98,6 @@ namespace RyfylkiQualityOfLife.Sizes
             {
                 if (__instance.GetComponent<TombStone>() != null)
                 {
-                    // Items from the extra slots keep their rows in the grave, and must be seen when it is opened by hand.
-                    __instance.m_height = Mathf.Max(__instance.m_height, ExtraSlots.AllRows);
                     return;
                 }
 
@@ -123,6 +120,12 @@ namespace RyfylkiQualityOfLife.Sizes
 
             private static void Postfix(Container __instance, ZNetView ___m_nview, Inventory ___m_inventory, bool __result, bool __state)
             {
+                if (__result && __instance.GetComponent<TombStone>() != null)
+                {
+                    // Items from the slots of Ryfylki - UI keep their rows in the grave, and must be seen when it is opened by hand.
+                    ___m_inventory.SetHeight(Mathf.Max(___m_inventory.GetHeight(), ContainerLayout.RowsUsed(___m_inventory.GetAllItems())));
+                }
+
                 if (!__state || !__result || ___m_nview.GetZDO().GetByteArray(ZDOVars.s_items) == null || !s_normalSizes.TryGetValue(__instance, out NormalSize normal))
                 {
                     return;

@@ -1,21 +1,10 @@
 using HarmonyLib;
-using UnityEngine;
 
 namespace RyfylkiQualityOfLife.World
 {
-    /// <summary>Small changes to buildings, buffs and mist.</summary>
+    /// <summary>Small changes to buildings, resting and mist.</summary>
     internal static class WorldPatches
     {
-        [HarmonyPatch(typeof(Hud), "UpdateStatusEffects")]
-        internal static class SmallIconsPatch
-        {
-            private static void Postfix(Hud __instance)
-            {
-                float size = QualityOfLifePlugin.Options.SmallIcons.Value ? QualityOfLifePlugin.Options.IconSize.Value : 1f;
-                __instance.m_statusEffectListRoot.localScale = new Vector3(size, size, 1f);
-            }
-        }
-
         /// <summary>Damage comes when this timer has run for a minute. Wet buildings still look wet.</summary>
         [HarmonyPatch(typeof(WearNTear), nameof(WearNTear.UpdateWear))]
         internal static class NoWeatherDamagePatch

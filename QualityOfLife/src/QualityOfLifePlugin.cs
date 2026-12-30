@@ -42,6 +42,7 @@ namespace RyfylkiQualityOfLife
             Config.SettingChanged += ContainerSizes.OnSettingChanged;
             _serverSettings = new ServerSettings(PluginId, Config, Log, ItemSizes.Refresh);
             SurfaceTextures.Prepare();
+            OfferedFeatures.Offer();
             _harmony = new Harmony(PluginId);
             PatchInstaller.PatchAll(_harmony, Log);
             Logger.LogInfo($"{PluginName} {PluginVersion} is ready. Press F7 for the settings.");
@@ -78,14 +79,9 @@ namespace RyfylkiQualityOfLife
         private static void UpdateFeatures(Player player)
         {
             ContainerSizes.Update();
-            StrengthBelt.Update(player);
-            ExtraSlots.Update(player);
             InventoryKeys.Update(player);
-            SlotKeys.Update(player);
             ChestSearch.Update();
             SharedChest.Update();
-            // Before the tool menu, which stays closed while the wheel changes arrows.
-            ArrowWheel.Update(player);
             ToolWheel.Update(player);
             PlantGrid.Update();
             PlantMenu.Update(player);
@@ -108,7 +104,6 @@ namespace RyfylkiQualityOfLife
             {
                 UnderwaterView.Draw();
                 Breath.Draw();
-                ArrowDisplay.Draw();
                 PlantMenu.Draw();
                 ToolWheel.Draw();
                 WorldClock.Draw();
@@ -124,6 +119,7 @@ namespace RyfylkiQualityOfLife
 
         private void OnDestroy()
         {
+            OfferedFeatures.Withdraw();
             _serverSettings?.Dispose();
             Config.SettingChanged -= ContainerSizes.OnSettingChanged;
             Settings?.Dispose();

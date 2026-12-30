@@ -1,7 +1,6 @@
 using HarmonyLib;
 using RyfylkiQualityOfLife.Combat;
 using RyfylkiQualityOfLife.Farming;
-using RyfylkiQualityOfLife.Slots;
 using UnityEngine;
 
 namespace RyfylkiQualityOfLife.Common
@@ -28,7 +27,7 @@ namespace RyfylkiQualityOfLife.Common
 
         private static void Postfix(KeyCode key, ref bool __result)
         {
-            if (__result && !s_isReading && key == QualityOfLifePlugin.Options.ToolWheelKey.Value && (ToolWheel.IsOpen || ArrowWheel.IsActive || PlantGrid.IsHoldingPlant))
+            if (__result && !s_isReading && key == QualityOfLifePlugin.Options.ToolWheelKey.Value && (ToolWheel.IsOpen || PlantGrid.IsHoldingPlant))
             {
                 __result = false;
             }

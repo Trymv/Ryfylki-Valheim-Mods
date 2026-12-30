@@ -3,7 +3,6 @@ using System.Linq;
 using BepInEx.Bootstrap;
 using RyfylkiQualityOfLife.Common;
 using RyfylkiQualityOfLife.Farming;
-using RyfylkiQualityOfLife.Slots;
 using UnityEngine;
 
 namespace RyfylkiQualityOfLife.Combat
@@ -19,8 +18,10 @@ namespace RyfylkiQualityOfLife.Combat
         private static readonly HashSet<string> s_groundTools = new HashSet<string> { "Hoe", "Cultivator" };
         private static List<ItemDrop.ItemData> s_tools = new List<ItemDrop.ItemData>();
         private static int s_chosen;
+        private static bool s_isOpen;
 
-        public static bool IsOpen { get; private set; }
+        /// <summary>Never while the same key and the wheel choose arrows.</summary>
+        public static bool IsOpen => s_isOpen && !UiMod.IsChangingArrows;
 
         private enum Target
         {
@@ -31,10 +32,10 @@ namespace RyfylkiQualityOfLife.Combat
 
         public static void Update(Player player)
         {
-            bool isWanted = QualityOfLifePlugin.Options.ToolWheel.Value && !ArrowWheel.IsActive && MenuKey.IsHeld && Keys.CanPlay(player) && (IsOpen || CanOpen(player));
+            bool isWanted = QualityOfLifePlugin.Options.ToolWheel.Value && !UiMod.IsChangingArrows && MenuKey.IsHeld && Keys.CanPlay(player) && (IsOpen || CanOpen(player));
             if (!isWanted)
             {
-                IsOpen = false;
+                s_isOpen = false;
                 return;
             }
 
@@ -87,7 +88,7 @@ namespace RyfylkiQualityOfLife.Combat
 
             s_tools = player.GetInventory().GetAllItems().Where(IsTool).OrderByDescending(item => IsFor(item, target)).ThenBy(IsGroundTool).ThenByDescending(item => item.m_shared.m_toolTier).ToList();
             s_chosen = s_tools.FindIndex(player.IsItemEquiped);
-            IsOpen = s_tools.Count > 0;
+            s_isOpen = s_tools.Count > 0;
         }
 
         private static void Choose(Player player, int step)

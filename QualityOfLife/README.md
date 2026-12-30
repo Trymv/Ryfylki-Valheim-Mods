@@ -1,13 +1,13 @@
 # Ryfylki - Quality of Life+
 
-A Valheim mod that removes chores: crafting from chests, sorting, own slots for armour, potions and arrows, planting in rows, a portal
+A Valheim mod that removes chores: crafting from chests, sorting, planting in rows, a portal
 map, diving and much more. Every feature has its own switch in the F7 window.
 
 > Unofficial fan project. It is not made by or affiliated with Iron Gate or Coffee Stain. The code was written with Claude.
 
 ## Install
 
-Made for Valheim 1.0.32 with BepInExPack Valheim. No other mod is needed.
+Made for Valheim 1.0.32 with BepInExPack Valheim. No other mod is needed. The slots for armour, potions and arrows are in Ryfylki - UI.
 
 1. Install BepInExPack Valheim, for example with the r2modman mod manager.
 2. Put `RyfylkiQualityOfLife.dll` in the `BepInEx/plugins` folder of the game, or of your r2modman profile
@@ -27,10 +27,7 @@ All keys can be changed in the F7 window.
 | K, in the inventory | The type below the mouse is never put away, or is again |
 | F, in the inventory | The item below the mouse is a favourite: never put away, sorted, dropped or destroyed |
 | L, in the inventory | The shield below the mouse is equipped together with one-handed weapons |
-| Y, U, I | Drink from potion slot 1, 2 or 3 |
-| H, J, N | Use arrow slot 1, 2 or 3 (not with the hammer, hoe or cultivator in hand) |
 | Left Alt + scroll | Choose an axe, pickaxe, hoe or cultivator |
-| Left Alt + scroll, while you aim or block with a bow or crossbow | Change between the three arrow slots |
 | Left Alt + scroll, with a plant in hand | Choose between one plant and an area. Add Shift for the width, Ctrl for the depth. |
 | Left Ctrl | Dive while swimming. Then swim where you look. Space takes you up. |
 | Shift, while swimming or diving | Swim fast, for more stamina |
@@ -45,8 +42,8 @@ All keys can be changed in the F7 window.
   puts things in them when you are within 4 m.
 - **Shared chests:** several players can use the same chest, cart or boat at the same time on a server. A click may take a moment when somebody else used the
   chest last. All who share need this mod, and gravestones and carts that are being pulled are not shared.
-- **Inventory:** a gear window beside the inventory with slots for armour, three potions and three arrows around a picture of you. The strength belt has its own slot, so you can wear it with a Wisplight or wishbone. And a trash can that asks first (pick up the item with the mouse, then
-  click Trash).
+- **Inventory:** buttons above the inventory for sorting, putting away, restocking, searching and a trash can that asks first (pick up the item with
+  the mouse, then click Trash). Marks for favourites and for types that are never put away. With Ryfylki - UI installed, that mod shows these buttons.
 - **Sizes:** 200 in a stack and half the weight for ores, metals, logs and stones. Chests hold about 2, carts 2.5 and boats 3 times as much, and
   every type of chest, cart and boat has its own number of columns (up to 8) and rows in F7.
   Carts ignore weight.
@@ -60,14 +57,14 @@ All keys can be changed in the F7 window.
 - **Player:** use tools and weapons while swimming, get stamina back when you lie still in the water, walk only 25 % slower with too much weight (but no running, jumping or new stamina), dive with a visible surface above you (30 seconds of breath, up to 3 minutes with full skill), food at full strength until it runs out,
   the way to your gravestone, lower crouching, and weapons that hit where you look on slopes.
   Axes and pickaxes hit the spot under the mark on the screen, unless an enemy is close.
-- **Bows:** your arrows are shown beside the boss power with the ones in use marked, Left Alt + scroll changes them while you aim or block, and half of the arrows you shoot can be picked up again.
+- **Bows:** half of the arrows you shoot can be picked up again.
 - **Skills:** death only takes the progress to the next level. Three times as much experience for swimming and 1.5 times for sneaking.
 - **Boss powers:** Eikthyr (15 % less stamina), The Elder (20 % more chopping and mining, 10 % faster healing) and Moder (full strength) are
   passive. Only the power you have chosen works, and a passive power cannot be used by key. All other powers are as normal.
 - **Travel:** "On the road" gives 30 % more speed on stone roads and 20 % on dirt roads. Portals light up and open a map with all portals, which closes when you walk away. The normal map shows them too, and the portal picture on its right side turns that on and off. The boat picture below it shows all boats and carts, and is off from the start. You uncover
   more of the map, most at sea. Even walking up and down stairs and ladder stairs. Clock and day above the small map. Share map button when others are online.
 - **Fixes in the game:** the map no longer follows the mouse by itself, portals load in smaller steps and let you out as soon as the place is ready, and stairs no longer make you jump.
-- **World:** fires that never need fuel, doors, gates and drawbridges that close, double doors that open together, no intro, smaller buff icons, no weather damage, building at the start,
+- **World:** fires that never need fuel, doors, gates and drawbridges that close, double doors that open together, no intro, no weather damage, building at the start,
   rested after 10 seconds by a fire, comfort from further away, tools that last twice as long, and a three times larger area without mist around
   Wisplights and wisp torches.
 - **Console (F5):** suggests commands while you write, with what they do, their parameters and the values you can choose. Tab uses the marked one, and up
@@ -90,7 +87,6 @@ All keys can be changed in the F7 window.
 - Buildings that are higher or reach further out than the game allows **fall down** without the mod, or when you choose lower numbers and
   load the world again. Add supports first.
 - Stacks that are larger than the game allows **are cut** when the world or character is loaded without the mod. Split them first.
-- Items in the armour, potion and arrow slots fall to the ground where you enter the world.
 - Items in extra rows and columns of chests are kept, and the game shows them in rows at the bottom. The rows disappear when they are empty.
 
 ## Servers

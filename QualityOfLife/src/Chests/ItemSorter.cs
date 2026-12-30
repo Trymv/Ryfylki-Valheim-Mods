@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using RyfylkiQualityOfLife.Slots;
+using RyfylkiQualityOfLife.Common;
 using UnityEngine;
 
 namespace RyfylkiQualityOfLife.Chests
@@ -11,7 +11,7 @@ namespace RyfylkiQualityOfLife.Chests
         public static void SortPlayer(Player player)
         {
             Inventory inventory = player.GetInventory();
-            Sort(inventory, 1, ExtraSlots.NormalRowsOf(inventory), item => !item.m_equipped && !ItemMarks.IsFavourite(item) && !player.IsEquipActionQueued(item));
+            Sort(inventory, 1, UiMod.NormalRowsOf(inventory), item => !item.m_equipped && !ItemMarks.IsFavourite(item) && !player.IsEquipActionQueued(item));
         }
 
         public static void SortChest(Container chest)
