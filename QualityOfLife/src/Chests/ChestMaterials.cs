@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
+using RyfylkiQualityOfLife.Stations;
+using RyfylkiQualityOfLife.World;
 using UnityEngine;
 
 namespace RyfylkiQualityOfLife.Chests
@@ -9,6 +11,7 @@ namespace RyfylkiQualityOfLife.Chests
     internal static class ChestMaterials
     {
         private static int s_scopes;
+        private static bool s_isShowingChoice;
 
         private static bool IsOn => QualityOfLifePlugin.Options.CraftFromChests.Value;
 
@@ -41,7 +44,7 @@ namespace RyfylkiQualityOfLife.Chests
 
             private static void Prefix(out bool __state)
             {
-                __state = IsOn;
+                __state = IsOn && !s_isShowingChoice;
                 s_scopes += __state ? 1 : 0;
             }
 
@@ -59,6 +62,15 @@ namespace RyfylkiQualityOfLife.Chests
             }
 
             private static void Finalizer(bool __state) => s_scopes -= __state ? 1 : 0;
+        }
+
+        /// <summary>The ingredients shown for such a recipe must not look available either.</summary>
+        [HarmonyPatch(typeof(InventoryGui), "SetupRequirementList")]
+        internal static class ShowChoicePatch
+        {
+            private static void Prefix(InventoryGui __instance) => s_isShowingChoice = GameAccess.SelectedRecipe(__instance)?.m_requireOnlyOneIngredient ?? false;
+
+            private static void Finalizer() => s_isShowingChoice = false;
         }
 
         [HarmonyPatch(typeof(Inventory), nameof(Inventory.CountItems))]
@@ -91,7 +103,7 @@ namespace RyfylkiQualityOfLife.Chests
         {
             private static void Prefix(Player __instance, Piece.Requirement[] requirements, int qualityLevel, int itemQuality, int multiplier)
             {
-                if (!IsOn || __instance != Player.m_localPlayer)
+                if (!IsOn || __instance != Player.m_localPlayer || __instance.NoCostCheat())
                 {
                     return;
                 }
@@ -126,7 +138,7 @@ namespace RyfylkiQualityOfLife.Chests
             private static void Prefix(Fireplace __instance, Humanoid user, bool hold)
             {
                 float fuel = GameAccess.SavedData(__instance)?.GetFloat(ZDOVars.s_fuel) ?? float.MaxValue;
-                if (!hold && __instance.m_canRefill && !__instance.m_infiniteFuel && Mathf.CeilToInt(fuel) < __instance.m_maxFuel)
+                if (!hold && !FireSwitch.IsSwitched(__instance) && __instance.m_canRefill && !__instance.m_infiniteFuel && Mathf.CeilToInt(fuel) < __instance.m_maxFuel)
                 {
                     FetchOneIfMissing(user, __instance.m_fuelItem);
                 }
@@ -139,7 +151,7 @@ namespace RyfylkiQualityOfLife.Chests
             private static void Prefix(CookingStation __instance, Humanoid user, ItemDrop.ItemData item)
             {
                 float fuel = GameAccess.SavedData(__instance)?.GetFloat(ZDOVars.s_fuel) ?? float.MaxValue;
-                if (item == null && fuel <= __instance.m_maxFuel - 1)
+                if (item == null && !OvenSwitch.IsSwitched(__instance) && fuel <= __instance.m_maxFuel - 1)
                 {
                     FetchOneIfMissing(user, __instance.m_fuelItem);
                 }

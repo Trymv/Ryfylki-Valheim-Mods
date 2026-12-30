@@ -9,6 +9,7 @@ namespace RyfylkiCreative.Pages
     internal sealed class RecipeView
     {
         private const float IconSize = 64f;
+        private const float VariantPictureSize = 128f;
 
         private readonly ItemCatalog _catalog;
         private readonly Stack<CatalogItem> _earlierItems = new Stack<CatalogItem>();
@@ -100,7 +101,8 @@ namespace RyfylkiCreative.Pages
         private void DrawDescription()
         {
             GUILayout.BeginHorizontal();
-            MenuStyle.DrawIcon(GUILayoutUtility.GetRect(IconSize, IconSize, GUILayout.Width(IconSize)), _item.Icon);
+            float size = _item.Variant == null ? IconSize : VariantPictureSize;
+            MenuStyle.DrawIcon(GUILayoutUtility.GetRect(size, size, GUILayout.Width(size)), _item.Icon);
             GUILayout.BeginVertical();
             GUILayout.Label(_item.Name, MenuStyle.Heading);
             GUILayout.Label(GameText.Translate(_item.Item.m_shared.m_description), MenuStyle.Hint);

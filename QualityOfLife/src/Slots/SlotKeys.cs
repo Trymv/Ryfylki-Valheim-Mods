@@ -9,12 +9,14 @@ namespace RyfylkiQualityOfLife.Slots
     {
         public static void Update(Player player)
         {
-            if (!Keys.CanPlay(player) || player.InPlaceMode())
+            if (!Keys.CanPlay(player))
             {
                 return;
             }
 
-            foreach (ExtraSlot slot in ExtraSlots.All.Where(slot => slot.IsOn && slot.Key != null && Keys.IsPressed(slot.Key)))
+            // Building Tools uses some of the arrow keys.
+            bool isBuilding = player.InPlaceMode();
+            foreach (ExtraSlot slot in ExtraSlots.All.Where(slot => slot.IsOn && slot.Key != null && !(isBuilding && slot.IsForArrows) && Keys.IsPressed(slot.Key)))
             {
                 Use(player, ExtraSlots.ItemIn(slot));
             }

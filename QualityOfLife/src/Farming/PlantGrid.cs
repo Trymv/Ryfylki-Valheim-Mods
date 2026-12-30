@@ -173,10 +173,14 @@ namespace RyfylkiQualityOfLife.Farming
 
                 List<Vector3> cells = s_cells.GetRange(0, Mathf.Min(s_cells.Count, CountAffordable(__instance, piece)));
                 Quaternion rotation = GameAccess.HeldPiece(__instance).transform.rotation;
+                bool isCheated = (__instance.GetInventory().ItemCheated(piece.m_resources) || __instance.NoCostCheat()) && !PlayerProfile.s_bypassCheatChecks;
                 for (int i = 0; i < cells.Count; i++)
                 {
-                    __instance.PlacePiece(piece, cells[i], rotation, i == 0, __instance.NoCostCheat());
+                    __instance.PlacePiece(piece, cells[i], rotation, i == 0, isCheated);
                 }
+
+                Game.instance.IncrementPlayerStat(PlayerStatType.Builds, cells.Count, isCheated);
+                Game.instance.GetPlayerProfile().IncrementStatBuildPiecePlaced(piece.m_name, cells.Count, isCheated);
 
                 if (cells.Count > 1)
                 {

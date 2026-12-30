@@ -18,30 +18,13 @@ namespace RyfylkiCreative.InGame
         public static ZNetPeer FindPlayer() => ZNet.instance.GetPeers().Find(peer => peer.m_rpc == Connection);
     }
 
-    /// <summary>Remembers the connection, and stops players who pretend to answer for the server.</summary>
+    /// <summary>Remembers the connection while the game handles a message.</summary>
     [HarmonyPatch(typeof(ZRoutedRpc), "RPC_RoutedRPC")]
     internal static class RememberMessageOriginPatch
     {
-        private static bool Prefix(ZRpc rpc, ZPackage pkg)
-        {
-            MessageOrigin.Connection = rpc;
-            return !ZNet.instance.IsServer() || ReadMessageHash(pkg) != WorldControl.StateMessageHash;
-        }
+        private static void Prefix(ZRpc rpc) => MessageOrigin.Connection = rpc;
 
         /// <summary>A finalizer also runs after an error. Otherwise the next message of the host would look like one from this player.</summary>
         private static void Finalizer() => MessageOrigin.Connection = null;
-
-        /// <summary>Reads the start of the message in the same order as the game, and goes back so the game can read it too.</summary>
-        private static int ReadMessageHash(ZPackage message)
-        {
-            int start = message.GetPos();
-            message.ReadLong();
-            message.ReadLong();
-            message.ReadLong();
-            message.ReadZDOID();
-            int hash = message.ReadInt();
-            message.SetPos(start);
-            return hash;
-        }
     }
 }

@@ -23,8 +23,10 @@ namespace RyfylkiQualityOfLife.Chests
 
             s_loaded.RemoveWhere(container => container == null);
             float range = QualityOfLifePlugin.Options.ChestRange.Value;
-            return s_loaded.Where(container => DistanceTo(container, point) <= range && CanUse(container))
+            List<Container> chests = s_loaded.Where(container => DistanceTo(container, point) <= range && CanUse(container))
                 .OrderBy(container => DistanceTo(container, point)).Take(MostChests).ToList();
+            chests.ForEach(ReadNewContent);
+            return chests;
         }
 
         /// <summary>Only the owner of a chest may save its content, so this must come before every change.</summary>
@@ -46,10 +48,23 @@ namespace RyfylkiQualityOfLife.Chests
             return isVehicle && DistanceTo(container, point) > QualityOfLifePlugin.Options.VehicleDistance.Value;
         }
 
+        /// <summary>The game looks for changes by other players once in a second. Older content must not be changed and saved.</summary>
+        private static void ReadNewContent(Container container)
+        {
+            if (container != GameAccess.OpenChest(InventoryGui.instance))
+            {
+                GameAccess.LoadChest(container);
+            }
+            else if (!container.IsOwner())
+            {
+                SharedChest.ReadContent(InventoryGui.instance, container);
+            }
+        }
+
         private static bool CanUse(Container container)
         {
             ZNetView view = GameAccess.ViewOf(container);
-            return view != null && view.IsValid() && container.GetInventory() != null && IsBuiltByPlayer(container) && !IsOpenElsewhere(container, view) && IsAllowed(container);
+            return view != null && view.IsValid() && container.GetInventory() != null && IsBuiltByPlayer(container) && !IsOpenElsewhere(container) && IsAllowed(container);
         }
 
         private static bool IsBuiltByPlayer(Container container)
@@ -58,8 +73,10 @@ namespace RyfylkiQualityOfLife.Chests
             return piece != null && piece.IsPlacedByPlayer() && container.GetComponent<TombStone>() == null;
         }
 
-        private static bool IsOpenElsewhere(Container container, ZNetView view)
+        /// <summary>Open on the PC of another player, who then decides about the content.</summary>
+        public static bool IsOpenElsewhere(Container container)
         {
+            ZNetView view = GameAccess.ViewOf(container);
             return !view.IsOwner() && view.GetZDO().GetInt(ZDOVars.s_inUse) == 1;
         }
 

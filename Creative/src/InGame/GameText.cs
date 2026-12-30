@@ -16,7 +16,9 @@ namespace RyfylkiCreative.InGame
         {
             string name = Translate(text).Trim();
             bool isMissing = name.Length == 0 || name.StartsWith("[", System.StringComparison.Ordinal);
-            return isMissing ? s_wordStarts.Replace(prefabName.Replace('_', ' '), " ") : name;
+            return isMissing ? MakeReadable(prefabName) : name;
         }
+
+        public static string MakeReadable(string prefabName) => s_wordStarts.Replace(prefabName.Replace('_', ' '), " ");
     }
 }

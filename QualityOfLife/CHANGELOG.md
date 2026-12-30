@@ -1,5 +1,43 @@
 # Changelog
 
+## Unreleased
+
+- New: the console (F5) suggests commands while you write, and shows what they do and which parameters they take. It also suggests names of items,
+  monsters, weather, raids and more. Tab uses the marked one, and up and down choose. Commands of other mods are included, with as much as their
+  help says. "Suggestions in the console", under World and comfort.
+- New: several players can use the same chest, cart or boat at the same time on a server. Everybody sees what the others change. All who share must
+  have this version; others get "in use" as before. "Share open chests", under Inventory and chests.
+- New: a search field above the recipes at workbenches, forges and all other crafting stations.
+- New: recipes are sorted by zone (Meadows, Black Forest and so on). Click a zone to close or open it, and it stays that way.
+  An opened zone begins at the top of the list.
+- New: the mouse wheel scrolls smoothly through the recipes instead of jumping several at once. "Recipes per wheel step", under Crafting and stations, sets how fast.
+- New: the hammer takes down boats, carts, catapults and battering rams the same way as buildings. You get the materials back, and the cargo is
+  left in boxes. Not while somebody is on board, pulls the cart or has the cargo open. "Take down vehicles", under World and comfort.
+- New: all boats and carts on the large map, off from the start. The boat picture on the right side of the map turns them on and off, and so does
+  "Boats and carts on the large map", under Travel. On a server of somebody else it only knows those you have been near.
+- New: Shift + E on a ballista loads all the missiles it has room for, from your inventory and nearby chests. "Fill ballistas with Shift", under
+  Crafting and stations.
+- New: Left Alt + scroll changes between the three arrow slots while you aim or block with a bow or crossbow. The tool menu stays closed then.
+  "Change arrows with the wheel", under Player and combat.
+- New setting: "Ovens and fires on and off", under Stations and off from the start. Ovens, campfires, hearths, torches and the hot tub never need
+  fuel, and E turns them on and off. Smelters, blast furnaces and kilns work as before.
+- Fixed: taking down a hot tub that was turned on gave a full load of wood for free.
+- Fixed: animals you had tamed yourself ate from chests although the pen was full.
+- Fixed: free building with Ryfylki - Creative no longer takes materials from chests.
+- Fixed: a click with a tool of Building Tools on the hammer no longer repairs the area too when you hold Shift.
+- Fixed: restocking and refuelling take what there is room for, not nothing, when only a part fits.
+- Fixed: the potion keys also work with the hammer, hoe or cultivator in hand.
+- Fixed: typing 0 while splitting a stack no longer restocks, and dying while typing in a search field closes the inventory.
+- Fixed: recipes that need one of several ingredients no longer look possible with things from chests.
+- Fixed: an arrow you get back is no longer marked as worn after loading.
+- Fixed: copper, silver and planted fields count in the statistics, and plants from cheated seeds are marked as in the game.
+- Fixed: the portal map no longer shows map icons again that you had hidden.
+- Fixed: the way to a gravestone could disappear right after a portal.
+- Fixed: the cheat "inventorysize" with fewer rows could put two items in one place, and one was lost.
+- Gold, gold ore and frostwood have large stacks and half weight like other metals and wood.
+- Both Enter keys leave the search field for chests. In the F7 window, Enter leaves a text field too.
+- Servers check messages from players more strictly. Not tested on a server yet.
+
 ## 0.9.0
 
 - New: E on an armour stand opens a window with the gear of the stand, your own gear and your inventory. Left-click puts an item from the

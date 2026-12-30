@@ -38,7 +38,16 @@ namespace RyfylkiQualityOfLife.Slots
         private static void Destroy(Player player, Inventory inventory, ItemDrop.ItemData item, int amount)
         {
             UnifiedPopup.Pop();
-            if (player == null || !inventory.ContainsItem(item))
+            if (!SharedChest.IsContentOfOpenChest(inventory) || !SharedChest.MustWait(() => Remove(player, inventory, item, amount)))
+            {
+                Remove(player, inventory, item, amount);
+            }
+        }
+
+        private static void Remove(Player player, Inventory inventory, ItemDrop.ItemData chosenItem, int amount)
+        {
+            ItemDrop.ItemData item = SharedChest.FindAgain(inventory, chosenItem);
+            if (player == null || item == null)
             {
                 return;
             }

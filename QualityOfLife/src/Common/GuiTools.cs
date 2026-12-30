@@ -67,9 +67,9 @@ namespace RyfylkiQualityOfLife.Common
 
         public static GUIStyle Label(int size, TextAnchor anchor)
         {
-            if (!s_isFontSearched)
+            if (!s_isFontSearched && Player.m_localPlayer != null)
             {
-                // This looks through everything that is loaded, so never more than once.
+                // This looks through everything that is loaded, so never more than once, and not before the game has loaded its fonts.
                 s_isFontSearched = true;
                 s_font = Resources.FindObjectsOfTypeAll<Font>().FirstOrDefault(font => font.name == "AveriaSerifLibre-Bold");
             }

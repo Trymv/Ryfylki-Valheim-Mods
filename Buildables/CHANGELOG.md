@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Enter leaves a text field in the F7 window.
+- Servers check messages from players more strictly. Not tested on a server yet.
+
 ## 0.3.1
 
 - A ladder close to a trapdoor now always snaps to the middle of one of its sides, and no longer to a corner of it or of the floor beside it.

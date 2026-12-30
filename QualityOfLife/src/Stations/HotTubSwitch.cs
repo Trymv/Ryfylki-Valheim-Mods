@@ -1,4 +1,5 @@
 using HarmonyLib;
+using RyfylkiQualityOfLife.Common;
 
 namespace RyfylkiQualityOfLife.Stations
 {
@@ -6,7 +7,9 @@ namespace RyfylkiQualityOfLife.Stations
     internal static class HotTubSwitch
     {
         /// <summary>The game builds the hot tub as a smelter that only takes fuel.</summary>
-        public static bool IsSwitched(Smelter smelter) => QualityOfLifePlugin.Options.HotTubSwitch.Value && smelter.m_maxOre == 0 && smelter.m_maxFuel > 0;
+        public static bool IsSwitched(Smelter smelter) => IsOn && smelter.m_maxOre == 0 && smelter.m_maxFuel > 0;
+
+        private static bool IsOn => QualityOfLifePlugin.Options.HotTubSwitch.Value || QualityOfLifePlugin.Options.FuelSwitches.Value;
 
         private static bool IsTurnedOn(Smelter tub) => GameAccess.GetFuel(tub) > 0f;
 
@@ -23,7 +26,7 @@ namespace RyfylkiQualityOfLife.Stations
                 __result = item == null;
                 if (item != null)
                 {
-                    user.Message(MessageHud.MessageType.Center, "It needs no fuel");
+                    user.Message(MessageHud.MessageType.Center, SwitchText.NeedsNoFuel);
                     return false;
                 }
 
@@ -40,8 +43,20 @@ namespace RyfylkiQualityOfLife.Stations
             {
                 if (IsSwitched(__instance))
                 {
-                    bool isOn = IsTurnedOn(__instance);
-                    __result = Localization.instance.Localize($"{__instance.m_name} ({(isOn ? "On" : "Off")})\n[<color=yellow><b>$KEY_Use</b></color>] Turn {(isOn ? "off" : "on")}");
+                    __result = SwitchText.For(__instance.m_name, IsTurnedOn(__instance));
+                }
+            }
+        }
+
+        /// <summary>Its fuel came for free, so taking the tub down must not give wood.</summary>
+        [HarmonyPatch(typeof(Smelter), "OnDestroyed")]
+        internal static class NoFreeWoodPatch
+        {
+            private static void Prefix(Smelter __instance)
+            {
+                if (IsSwitched(__instance) && GameAccess.IsOwner(__instance))
+                {
+                    GameAccess.SetFuel(__instance, 0f);
                 }
             }
         }

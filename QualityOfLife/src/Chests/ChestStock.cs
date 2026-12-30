@@ -23,6 +23,20 @@ namespace RyfylkiQualityOfLife.Chests
             return name != null && s_counts.TryGetValue((name, quality < 0 ? AnyQuality : quality), out int count) ? count : 0;
         }
 
+        /// <summary>The inventory first, then chests when crafting from chests is on. Returns how many were taken.</summary>
+        public static int TakeFromUserAndChests(Humanoid user, string name, int most)
+        {
+            int carried = Mathf.Clamp(user.GetInventory().CountItems(name), 0, Mathf.Max(0, most));
+            if (carried > 0)
+            {
+                user.GetInventory().RemoveItem(name, carried);
+            }
+
+            int missing = most - carried;
+            bool canUseChests = missing > 0 && QualityOfLifePlugin.Options.CraftFromChests.Value;
+            return carried + (canUseChests ? Take(name, missing) : 0);
+        }
+
         /// <summary>Removes items from the chests and returns how many there were to remove.</summary>
         public static int Take(string name, int amount, int quality = AnyQuality) => TakeFrom(NearbyChests.AroundPlayer(), name, amount, quality);
 
@@ -67,7 +81,7 @@ namespace RyfylkiQualityOfLife.Chests
             ItemDrop.ItemData part = item.Clone();
             part.m_stack = Mathf.Min(most, item.m_stack);
             int amount = part.m_stack;
-            if (amount <= 0 || !player.GetInventory().CanAddItem(part, amount))
+            if (amount <= 0 || !player.GetInventory().CanAddItem(part, 1))
             {
                 return 0;
             }
@@ -79,7 +93,11 @@ namespace RyfylkiQualityOfLife.Chests
                 amount -= part.m_stack;
             }
 
-            chest.GetInventory().RemoveItem(item, amount);
+            if (amount > 0)
+            {
+                chest.GetInventory().RemoveItem(item, amount);
+            }
+
             return amount;
         }
 
