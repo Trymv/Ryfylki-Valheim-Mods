@@ -8,6 +8,7 @@ A collection of mods for Valheim. Each mod has its own folder and can be used wi
 | [Ryfylki - Creative](Creative/README.md) | Flying, god mode, free building, every item with its recipe, monsters, time and weather. Has a white list for servers. |
 | [Ryfylki - Quality of Life+](QualityOfLife/README.md) | Crafting from chests, sorting, slots for armour, potions and arrows, planting in rows, a portal map, diving, faster roads and much more. Every feature can be switched off. |
 | [Ryfylki - Buildables](Buildables/README.md) | New pieces for the hammer: scaffolding, ladders that you really climb, and trapdoors. Needs Jotunn. |
+| [Ryfylki - Settlers](Settlers/README.md) | Build a city and hire settlers who guard it and work for you. Early version. Needs Jotunn. |
 
 The [Claude Skills](Claude%20Skills/README.md) folder has the Claude Code skills used to make the mods.
 

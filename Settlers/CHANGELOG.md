@@ -1,0 +1,132 @@
+# Changelog
+
+## Unreleased
+
+- First version: commander table, city area, protected buildings, settlers with house, food and chest, guards, foresters, and 1.2 seeds for each tree.
+- After the first test: areas are changed like the copy box of Building Tools and limited by square metres; the city border, beds, chests, work areas and settlers can be shown.
+- Settlers go home in the evening, sit on a chair, and sleep in their bed. They rest between rounds of work and walk around steep hills.
+- New window: equipment beside your inventory, tool slots, job list, shares of 100% with locks. Press E on a settler for their gear. Commander Book.
+- Dead settlers can be revived on the spot for five minutes. Settlers have more health, do less damage and fight back.
+- Guards need pay, can patrol or protect the settlers, and fetch what their kills drop.
+- After the second test:
+  - **Stop working**: the settler walks around in the city and talks to the others, without food and pay.
+  - Settlers prefer paths and paved roads. Guards walk on patrol, or run if you choose it. They fetch all loot of their fights.
+  - Foresters without other work take care of small trees, which then grow faster.
+  - Doors are closed again when a guard stands beside them. "On guard" no longer flickers.
+  - Less health: 200, 150 more for guards and 2 for each point of armour (before 300, 300 and 12). Settings you changed yourself stay.
+  - Work areas up to 100 m from the city. Right-click chooses the corner closest to you, and the yellow side only changes when you clearly look along the other one.
+  - The price of a new settler rises by 50 coins for every five settlers.
+  - New look for the window, made from the game's own wood, buttons and letters: stars for the level, pictures of what things cost, a health bar, and the most used buttons always at the bottom.
+  - Window: dark slots, right-click moves items, normal drop-down lists, red buttons for what takes something away, Escape closes it, new book icon. The table is in the category "Settlers" of the hammer.
+- More jobs (not played yet):
+  - Foresters can be told to only plant and take care of trees, and to keep up to 10 m more between them.
+  - **Miner** and buildable **mine**: stone on plain ground, metal and stone above a vein. New veins deep in the ground, also in places that were visited before.
+  - **Farmer**: harvests and plants crops on cultivated ground.
+  - **Cook**: makes the dishes you choose from what is in the chest, at the stations in the city.
+  - **Gatherer**, **hunter** and **fisherman**: leave the city and come back with what they found. Gatherers and hunters are away from morning to evening.
+  - Cities from this version cannot be read by older ones.
+- After the third test (not played yet):
+  - The city is now called town, and has a name of your choice. Tabs **General** and **Research**. Settlers can be sorted by name and job.
+  - **Research**: a level for each job, bought with coins and metal after the boss of a biome is dead. Without it, gatherers, hunters, fishermen and miners only bring what the first biome has.
+  - **Work while you are away**: worked out when you come back, with real food and ingredients, up to 30 days.
+  - Guards can fight with a bow or crossbow. Hunters need stronger bows for stronger animals.
+  - Miners go inside a mine near the town, which also fixes those who found no way to it. Mines can have a name, and mines too far away are shown as such. The limit is 5000 m (before 1500).
+  - A vein gives 5 times what a player gets (before 10), in the same time. More plain stone, and much more with a better pickaxe.
+  - Fishermen get a work area with water, and fish there from the shore or a dock, in place of leaving the town.
+  - Cooks keep the food in their own chest and make up to 3 portions at a time.
+  - Settlers with a bed but no job walk around in the town or stay at home.
+- Travel and thralls (not played yet):
+  - **Travel** upgrades in the tab Research, from Raft to Moose Sleigh. Mines further away than 1500 m need them (before, up to 5000 m was always possible). They are paid from the inventory and the chests in the town.
+  - **Efficiency** is an own upgrade for each job, 10% each time. The levels only open the biomes now, and cost 25 coins more each time and something that belongs to the job. Foresters, farmers, cooks and guards have no levels any more: what was bought became efficiency.
+  - New job **thrall**: follows you, fights with you, pulls carts, goes through portals. New item **Thrall Horn**.
+  - Towns from this version cannot be read by older ones.
+- After the fourth test (not played yet):
+  - **Raids** only come to towns, from outside (or from outside the gates that you mark), are larger in larger towns, and never come within 5 minutes after a death. Upgrade **Scout** and **Warning Bell**.
+  - A **travelling merchant** with a cart visits the town for a day.
+  - Upgrade **Portals**: metals and other heavy things may go through portals, one biome at a time.
+  - **Stamina** for guards and thralls, with an own upgrade. All settlers can stagger.
+  - Armour only stops damage and gives no more health. Guards and thralls have 350 without upgrades.
+  - Upgrade **Call to arms**: during a raid, everybody with a weapon fights for 3 minutes, and everybody, guards too, has 150 more health and 15% more damage. From the bell or the table.
+  - Hunters use their bow when they have to fight.
+  - The **Thrall Horn** is held in the hand and has a menu: Aggressive, Defensive, Passive and Stay. Thralls are 25% faster and get stuck less.
+  - Guards and thralls hold a torch at night when nothing attacks.
+  - Settlers walk around players and each other and no longer push. They step around small trees, get up beside their bed, and are put beside the table if nothing else helps.
+  - Cooks light the fire, take the real time for each dish, count bread as dough that was used, and tell what is really missing.
+  - Foresters need as many chops as a player with the same axe, and bring more wood with efficiency.
+  - Miners get a quarter of the stone and half the ore. Fishermen get half the fish, and catch everything they have bait and level for.
+  - Efficiency is shown as more resources, or less craft time. Lists only show what can be brought now. Bows for guards cost 25 coins once.
+  - The town levels cost twice as much, and some first upgrades cost less. The window remembers the tab. Settlers call you Bóndi, Jarl or Konungr.
+  - The wishbone finds veins within 45 m (before 25).
+  - Upgrade **Fuling Berserker - Tactics**: settlers dodge the great slam and shoot Berserkers from far away.
+  - The Thrall Horn can be blown again, is carried normally, and its key can be changed and no longer opens menus of other mods.
+  - The Warning Bell is three times as large. What you pay the merchant is added to the coins that the merchant can spend.
+  - Setting to write all damage to settlers in the log.
+  - The merchant walks in through a gate, stops on a road and never on a field, and walks out again. Command `ryfylki_merchant`.
+  - Towns from this version cannot be read by older ones.
+  - Commands for testing: `ryfylki_raid` and `ryfylki_reset`.
+- After the fifth test (not played yet):
+  - A guard post has a direction: an arrow shows where the guard will look, and the wheel turns it. Older posts look past walls.
+  - Guards without a post walk around the whole town, not only around the table.
+  - Archers on a tower shoot from it, and step onto the parapet when it is in the way. They go down to help when nothing can be hit, and up again when something can.
+  - Settlers walk up stairs to a place that is right above them.
+  - Guards and thralls spread around an enemy, and go behind it when it fights somebody else.
+  - Settlers walk around deep water when they can. They shoot at enemies in the water or wait on land for them.
+  - Doors only open for those whose way leads through them.
+  - Settlers who only walk back and forth are noticed as stuck. Thralls who come back walk all the way to the table.
+  - The merchant can be seen, and no longer walks through walls. The Thrall Horn is blown at the thin end, without mead and burps.
+  - Towns from this version cannot be read by older ones.
+- After the sixth test (not played yet):
+  - New job **Brewer and Beekeeper**: brews the meads you choose in the fermenters of the town, and brings the honey of the beehives to the own chest.
+  - Upgrade **Troll Tactics**: the same as against Berserkers, for trolls.
+  - Guards have a **combat style**: Aggressive or Defensive.
+  - Guards who were pushed away from their post go back to it.
+  - Guards on a round stay on roads and floors.
+  - Settlers keep more distance to the corners of buildings.
+  - Settlers climb stepladders, also inside a tower.
+  - Hunters and fishermen bring half as much. Gatherers, hunters and fishermen have good and bad days.
+  - Towns from this version cannot be read by older ones.
+- After a review of the code (not played yet):
+  - Defensive archers, and archers against Berserkers and trolls, notice when they cannot get away and fight then. Defensive guards no longer step back and forth.
+  - Somebody who cannot reach an enemy gives up on it first, before they are put beside the table. A stuck thrall also comes to you while you walk on.
+  - An aggressive thrall takes another enemy when the nearest cannot be reached.
+  - Work while you are away: several brewers, farmers or foresters share what there is. Cooks and brewers go on when the fire had gone out. Honey in the hives is no longer lost.
+  - A dismissed settler also drops what they carry. Two clicks at once no longer double an item or cost twice.
+  - Guards leave things alone that players drop after a fight. Cooks do not light a fire in the rain again and again.
+  - The menu of the Thrall Horn starts with the order that the thralls have now.
+  - On servers: chests that another player has open are left alone, guests know the mines far away, and thralls do the right damage for everybody.
+- After the seventh test (not played yet):
+  - Settlers walk around each other and around you, and no longer climb onto or jump over people. Torches on the ground beside a door no longer block them.
+  - Settlers who ran from a monster go back to their place before they work on. Fishermen only choose places they can walk to.
+  - The Brewer and Beekeeper also takes care of birds' nests and sap extractors, and the list of meads is always shown.
+  - The commander table is now called **Jarl's Table**, and its book **Jarl's Book**. Those you already have are renamed too.
+  - Upgrades **Ballista Defence** and **Reinforced Doors** (200% more health for wood and 50% for metal and stone, each level).
+  - Upgrades **Armour** and **Damage** for all settlers, guards and thralls. They replace the efficiency of guards and thralls, which gave damage and health. Without the first one, armour is only worth half. What was bought before counts for both.
+  - The research about fighting is in one box, **Combat and defence**, and all of it is also paid from the chests in the town.
+  - **Show gates**, where you look at a gate and press Delete to remove it.
+  - An info sign beside each dish, mead, crop and tree shows what must be in the chest for it.
+  - Settlers and thralls no longer damage what players built.
+  - **Call to arms** needs a Warning Bell in the town, and rings it.
+  - **Tax**: settlers without a job pay 1 to 10 coins each day.
+  - Thralls can sit in a boat.
+  - The page of a settler shows the last job.
+  - Towns from this version cannot be read by older ones.
+- After the eighth test (not played yet):
+  - A mine and a Warning Bell can be taken down again. Before, the mine stayed and gave its materials each time.
+  - A mine only uses a vein that was dug free, and gives stone until then. This also counts for mines you already have.
+  - More underground veins (20% of all squares, before 8%), also in places you visited before. The wishbone finds them within 50 m, as silver. Iron veins give iron ore in place of scrap iron.
+  - **Choose boat** and **Leave boat** count for all thralls who follow you, and tell how many found no seat. Near a boat, the Thrall Horn has them too.
+  - Thralls who follow you no longer stand inside each other.
+  - Thralls can fight with a bow or crossbow after the research Bows.
+  - Research **Healer**: guards who revive dead settlers in 5 seconds when no enemy is near.
+  - Guard stamina and Thrall stamina are one upgrade, **Stamina**. The better one of the two counts for both. It costs more.
+  - Settlers without a job pay less, unless both their food and their home are very good.
+  - Miners need 20 bars for each biome and 200 for each efficiency. Efficiency costs foresters 20 times and hunters 5 times as much, with bear hides for the second one.
+  - Mines for **gold** (level 8, new underground veins in the Deep North, and the gold veins of the game) and for **giant brains** in the Mistlands (level 6, soft tissue).
+  - Level 6 of the miners costs 20 refined eitr in place of black marble. New flametal veins are never below lava.
+  - A switch on the right side of the large map shows the mines you have built. It is off at first.
+  - The wishbone no longer reacts to a vein that was dug free.
+  - Fewer underground veins: 10% of all squares, before 20%. Veins that are already in the world stay.
+  - The first efficiency of the foresters costs 1000 wood, and the second one 1200 fine wood.
+  - With Berserker or Troll Tactics, those without a bow go behind the enemy when it fights somebody else, and hit it there also during the slam.
+  - Biomes and Efficiency are also paid from the chests in the town.
+  - Towns from this version cannot be read by older ones.
