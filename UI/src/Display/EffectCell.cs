@@ -1,3 +1,4 @@
+using System.Linq;
 using RyfylkiUI.Common;
 using TMPro;
 using UnityEngine;
@@ -9,9 +10,14 @@ namespace RyfylkiUI.Display
     internal sealed class EffectCell
     {
         public const float Step = 64f;
-        public const float LineHeight = 80f;
         private const float Size = 58f;
-        private const float TimeHeight = 20f;
+        private const float TextWidth = 62f;
+        private const float TextHeight = 20f;
+        /// <summary>So that only a text that is too wide gets smaller letters, and never one that is a little too high.</summary>
+        private const float SpareHeight = 12f;
+        private const float GapBelow = 2f;
+        private const float NormalTextSize = 18f;
+        private const float SmallestTextSize = 9f;
         private const float IconMargin = 10f;
 
         /// <summary>Below 1 makes the edge thicker than on the bars.</summary>
@@ -32,22 +38,36 @@ namespace RyfylkiUI.Display
             Image edge = UiParts.MakeImage(_area, "Frame", Drawings.Frame, Color.white);
             edge.pixelsPerUnitMultiplier = EdgeScale;
             UiParts.Fill(edge.rectTransform);
-            _time = UiParts.MakeText(_area, "Time", 18f, UiParts.Parchment, TextAlignmentOptions.Center);
-            GamePanels.Place(_time.rectTransform, new Rect(-10f, Size, Size + 20f, TimeHeight));
+            _time = UiParts.MakeText(_area, "Time", NormalTextSize, UiParts.Parchment, TextAlignmentOptions.Top);
+            _time.enableAutoSizing = true;
+            _time.fontSizeMin = SmallestTextSize;
+            _time.fontSizeMax = NormalTextSize;
         }
 
-        public void Show(StatusEffect effect, Vector2 topLeft)
+        /// <summary>Gives the height back that the icon and its text need.</summary>
+        public float Show(StatusEffect effect, Vector2 topLeft)
         {
             _area.gameObject.SetActive(effect != null);
             if (effect == null)
             {
-                return;
+                return 0f;
             }
 
             _area.anchoredPosition = new Vector2(topLeft.x, -topLeft.y);
             _icon.sprite = effect.m_icon;
             _icon.color = effect.m_flashIcon && Mathf.Sin(Time.time * FlashSpeed) > 0f ? s_flashColor : Color.white;
-            _time.text = effect.GetIconText();
+            string text = SplitLongText(effect.GetIconText() ?? string.Empty);
+            float textHeight = TextHeight * (text.Count(letter => letter == '\n') + 1);
+            _time.text = text;
+            GamePanels.Place(_time.rectTransform, new Rect((Size - TextWidth) * 0.5f, Size, TextWidth, textHeight + SpareHeight));
+            return Size + textHeight + GapBelow;
+        }
+
+        /// <summary>A word and a number, such as "Comfort:10", is wider than the icon and gets two lines. A time such as 9:48 does not.</summary>
+        private static string SplitLongText(string text)
+        {
+            int colon = text.IndexOf(':');
+            return colon > 0 && char.IsLetter(text[colon - 1]) ? $"{text.Substring(0, colon)}\n{text.Substring(colon + 1).Trim()}" : text;
         }
     }
 }

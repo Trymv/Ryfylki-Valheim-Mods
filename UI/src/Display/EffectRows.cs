@@ -59,13 +59,20 @@ namespace RyfylkiUI.Display
                 cells.Add(new EffectCell(s_area));
             }
 
+            float lineTop = top;
+            float lineHeight = 0f;
             for (int i = 0; i < cells.Count; i++)
             {
-                cells[i].Show(i < effects.Count ? effects[i] : null, new Vector2(i % CellsPerLine * EffectCell.Step, top + (i / CellsPerLine * EffectCell.LineHeight)));
+                if (i % CellsPerLine == 0)
+                {
+                    lineTop += lineHeight;
+                    lineHeight = 0f;
+                }
+
+                lineHeight = Mathf.Max(lineHeight, cells[i].Show(i < effects.Count ? effects[i] : null, new Vector2(i % CellsPerLine * EffectCell.Step, lineTop)));
             }
 
-            int lineCount = (effects.Count + CellsPerLine - 1) / CellsPerLine;
-            return lineCount == 0 ? top : top + (lineCount * EffectCell.LineHeight) + GapBetweenRows;
+            return effects.Count == 0 ? top : lineTop + lineHeight + GapBetweenRows;
         }
     }
 }
