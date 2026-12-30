@@ -20,7 +20,7 @@ namespace RyfylkiBuildables
     {
         public const string PluginId = "trym.valheim.ryfylki.buildables";
         public const string PluginName = "Ryfylki - Buildables";
-        public const string PluginVersion = "0.2.3";
+        public const string PluginVersion = "0.3.1";
 
         private Harmony _harmony;
         private ServerSettings _serverSettings;
@@ -47,6 +47,7 @@ namespace RyfylkiBuildables
         private void Update()
         {
             _serverSettings.Update();
+            AirReach.Update();
             Settings.HandleKeys();
             Player player = Player.m_localPlayer;
             if (player == null || player.IsDead() || player.IsTeleporting())

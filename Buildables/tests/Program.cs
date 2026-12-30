@@ -19,6 +19,8 @@ internal static class Program
         TestLimbsKeepTheirLength();
         TestWantedNumberHangsInAir();
         TestQuestionInCircleEnds();
+        TestLowerRowLimitWaits();
+        TestBodyFitsThroughTrapdoor();
         Console.WriteLine(s_failed == 0 ? "All tests passed" : $"{s_failed} checks failed");
         return s_failed;
     }
@@ -30,6 +32,29 @@ internal static class Program
             s_failed++;
             Console.WriteLine($"FAILED: {what}");
         }
+    }
+
+    private static void TestBodyFitsThroughTrapdoor()
+    {
+        const float BodyRadius = 0.3f;
+        for (float offset = -HatchGap.Reach; offset <= HatchGap.Reach; offset += 0.05f)
+        {
+            Vector2 place = new Vector2(offset, -offset * 0.5f);
+            Vector2 moved = place + HatchGap.FindMove(place);
+            Check(Mathf.Max(Mathf.Abs(moved.x), Mathf.Abs(moved.y)) + BodyRadius < 0.5f, $"a body at {offset} fits through the trapdoor");
+        }
+
+        Check(HatchGap.FindMove(new Vector2(0.05f, 0f)) == Vector2.zero, "a body in the middle does not move");
+        Check(HatchGap.FindMove(new Vector2(1f, 0f)) == Vector2.zero, "a body beside the trapdoor does not move");
+        Check(HatchGap.ShareOfMove(1f, 1.85f) == 1f && HatchGap.ShareOfMove(0f, 1.85f) == 1f, "all of the move in the opening");
+        Check(HatchGap.ShareOfMove(3f, 1.85f) == 0f && HatchGap.ShareOfMove(-1f, 1.85f) == 0f, "no move far from the trapdoor");
+    }
+
+    private static void TestLowerRowLimitWaits()
+    {
+        Check(RowLimit.Next(2, 5, false) == 5, "a higher number counts at once");
+        Check(RowLimit.Next(10, 3, false) == 10, "a lower number waits");
+        Check(RowLimit.Next(10, 3, true) == 3, "a lower number counts in a new world");
     }
 
     private static void TestFillReachesGround()

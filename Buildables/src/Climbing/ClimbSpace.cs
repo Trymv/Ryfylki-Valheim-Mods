@@ -55,15 +55,18 @@ namespace RyfylkiBuildables.Climbing
 
         /// <summary>Only the upper body, because the ground beside a ladder is often uneven.</summary>
         /// <param name="up">Along the body, which follows the ladder.</param>
-        public static bool IsChestFree(Vector3 feet, Vector3 up) => !IsTouching(feet, up, 0.7f);
+        public static bool IsChestFree(Vector3 feet, Vector3 up) => FindObstacle(feet, up, 0.7f) == null;
 
-        /// <summary>The first thing in the way that is not a ladder, or null.</summary>
-        public static Collider FindObstacle(Vector3 feet, Vector3 up)
+        /// <summary>The first thing in the way that is not a ladder or an open trapdoor, or null.</summary>
+        public static Collider FindObstacle(Vector3 feet, Vector3 up) => FindObstacle(feet, up, FloorMargin);
+
+        /// <param name="from">The part of the body below this height does not count.</param>
+        private static Collider FindObstacle(Vector3 feet, Vector3 up, float from)
         {
-            int count = Touch(feet, up, FloorMargin);
+            int count = Touch(feet, up, from);
             for (int i = 0; i < count; i++)
             {
-                if (!IsLadder(s_touched[i]))
+                if (!IsLadder(s_touched[i]) && !HatchPassage.IsOpenPart(s_touched[i]))
                 {
                     return s_touched[i];
                 }
