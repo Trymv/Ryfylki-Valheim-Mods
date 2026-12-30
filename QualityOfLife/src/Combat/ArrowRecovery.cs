@@ -21,8 +21,10 @@ namespace RyfylkiQualityOfLife.Combat
 
             if (Random.value < ChanceFor(___m_weapon))
             {
-                ItemDrop arrow = ItemDrop.DropItem(___m_ammo, 1, hitPoint - (__instance.transform.forward * DistanceFromHit), __instance.transform.rotation);
-                arrow.m_itemData.m_equipped = false;
+                // Changed before the drop, because the game saves the arrow at once.
+                ItemDrop.ItemData arrow = ___m_ammo.Clone();
+                arrow.m_equipped = false;
+                ItemDrop.DropItem(arrow, 1, hitPoint - (__instance.transform.forward * DistanceFromHit), __instance.transform.rotation);
             }
         }
 

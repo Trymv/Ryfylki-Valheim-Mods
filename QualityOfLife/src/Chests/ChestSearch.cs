@@ -34,13 +34,17 @@ namespace RyfylkiQualityOfLife.Chests
         {
             s_isOpen = !s_isOpen;
             s_isFocusWanted = s_isOpen;
-            IsTyping = false;
+            StopTyping();
             Clear();
         }
 
         public static void Update()
         {
-            IsTyping &= IsShown;
+            if (IsTyping && !IsShown)
+            {
+                StopTyping();
+            }
+
             if (!IsOn || s_text.Trim().Length == 0 || (!IsShown && Time.time > s_hideAt))
             {
                 s_found.Clear();
@@ -71,6 +75,13 @@ namespace RyfylkiQualityOfLife.Chests
             {
                 DrawWindow();
             }
+        }
+
+        /// <summary>A field that disappears while it is used would keep the keyboard.</summary>
+        private static void StopTyping()
+        {
+            IsTyping = false;
+            GUIUtility.keyboardControl = 0;
         }
 
         private static void Clear()

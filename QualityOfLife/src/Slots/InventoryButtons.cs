@@ -80,7 +80,7 @@ namespace RyfylkiQualityOfLife.Slots
         private static void SortOpenChest()
         {
             Container chest = GameAccess.OpenChest(InventoryGui.instance);
-            if (chest != null && GameAccess.DraggedItem(InventoryGui.instance) == null)
+            if (chest != null && GameAccess.DraggedItem(InventoryGui.instance) == null && !SharedChest.MustWait(SortOpenChest))
             {
                 ItemSorter.SortChest(chest);
             }

@@ -66,7 +66,7 @@ namespace RyfylkiQualityOfLife.Stations
                 }
 
                 int room = __instance.m_maxOre - GameAccess.GetQueueSize(__instance);
-                int added = TakeFromUser(user, __state.m_shared.m_name, room);
+                int added = ChestStock.TakeFromUserAndChests(user, __state.m_shared.m_name, room);
                 for (int i = 0; i < added; i++)
                 {
                     GameAccess.QueueOre(__instance, __state.m_dropPrefab.name, __state.m_cheated);
@@ -100,7 +100,7 @@ namespace RyfylkiQualityOfLife.Stations
                 }
 
                 float fuel = GameAccess.GetFuel(__instance);
-                int added = TakeFromUser(user, SmelterKind.NameOf(__instance.m_fuelItem), Mathf.FloorToInt(__instance.m_maxFuel - fuel));
+                int added = ChestStock.TakeFromUserAndChests(user, SmelterKind.NameOf(__instance.m_fuelItem), Mathf.FloorToInt(__instance.m_maxFuel - fuel));
                 GameAccess.SetFuel(__instance, fuel + added);
             }
         }
@@ -130,19 +130,6 @@ namespace RyfylkiQualityOfLife.Stations
             {
                 smelter.GetComponentInParent<ZNetView>().ClaimOwnership();
             }
-        }
-
-        private static int TakeFromUser(Humanoid user, string name, int most)
-        {
-            int carried = Mathf.Clamp(user.GetInventory().CountItems(name), 0, Mathf.Max(0, most));
-            if (carried > 0)
-            {
-                user.GetInventory().RemoveItem(name, carried);
-            }
-
-            int missing = most - carried;
-            bool canUseChests = missing > 0 && QualityOfLifePlugin.Options.CraftFromChests.Value;
-            return carried + (canUseChests ? ChestStock.Take(name, missing) : 0);
         }
     }
 }
