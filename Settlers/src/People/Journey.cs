@@ -1,0 +1,87 @@
+using RyfylkiSettlers.Logic;
+using UnityEngine;
+
+namespace RyfylkiSettlers.People
+{
+    /// <summary>One walk to a place. Notices when the settler gets no further.</summary>
+    internal sealed class Journey
+    {
+        private const float SecondsUntilStuck = 10f;
+
+        /// <summary>The game first has to look at the ground, which can take some seconds in a new place.</summary>
+        private const float SecondsWithoutWay = 5f;
+        private const float LongestSeconds = 180f;
+        private const float HighestStep = 2f;
+
+        /// <summary>For places where somebody shall stand exactly, such as the top of a stair.</summary>
+        private const float HighestStepWhenExact = 1.2f;
+        private const float ExactDistance = 1f;
+        private const float SameTargetDistance = 1f;
+
+        /// <summary>The game looks for a new way to the same place only every fifth second.</summary>
+        private const float PatienceWhileClimbing = 2f;
+
+        /// <summary>Somebody who follows a player is put beside them instead of trying for long.</summary>
+        private const float PatienceOutside = 0.7f;
+
+        private readonly Vector3 _target;
+        private readonly float _patienceForHills;
+        private readonly VisitedPlaces _visited = new VisitedPlaces();
+        private float _secondsWithoutProgress;
+        private float _standingSeconds;
+        private float _seconds;
+
+        /// <param name="isOutside">With a player in the wild, where steep hills are normal.</param>
+        public Journey(Vector3 target, Vector3 start, bool isOutside)
+        {
+            IsClimbing = isOutside;
+            _patienceForHills = isOutside ? PatienceOutside : PatienceWhileClimbing;
+            _target = target;
+            _visited.Visit(start);
+        }
+
+        /// <summary>No normal way was found, so ladders and steep hills are allowed.</summary>
+        public bool IsClimbing { get; private set; }
+
+        public bool IsTo(Vector3 target) => Utils.DistanceXZ(target, _target) < SameTargetDistance;
+
+        public bool HasArrived(Vector3 position, float distance) => Utils.DistanceXZ(position, _target) <= distance && Mathf.Abs(position.y - _target.y) < (distance < ExactDistance ? HighestStepWhenExact : HighestStep);
+
+        /// <param name="isStanding">The game has no way, or has come to the end of it.</param>
+        public WalkResult Update(Vector3 position, bool isStanding, bool mayClimb, float dt)
+        {
+            _seconds += dt;
+            _secondsWithoutProgress += dt;
+            _standingSeconds = isStanding ? _standingSeconds + dt : 0f;
+            if (_visited.Visit(position))
+            {
+                _secondsWithoutProgress = 0f;
+            }
+
+            float patience = IsClimbing ? _patienceForHills : 1f;
+            bool isStuck = _standingSeconds > SecondsWithoutWay * patience || _secondsWithoutProgress > SecondsUntilStuck * patience || _seconds > LongestSeconds;
+            if (!isStuck)
+            {
+                return WalkResult.Walking;
+            }
+
+            if (IsClimbing || !mayClimb)
+            {
+                return WalkResult.Stuck;
+            }
+
+            Climb();
+            return WalkResult.Walking;
+        }
+
+        /// <summary>Starts again with ladders and steep hills.</summary>
+        public void Climb()
+        {
+            IsClimbing = true;
+            _secondsWithoutProgress = 0f;
+            _standingSeconds = 0f;
+            _seconds = 0f;
+            _visited.Forget();
+        }
+    }
+}
