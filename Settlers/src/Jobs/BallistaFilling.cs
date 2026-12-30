@@ -14,8 +14,7 @@ namespace RyfylkiSettlers.Jobs
         private const float SecondsToAvoid = 300f;
         private const float ChestDistance = 2f;
 
-        /// <summary>From the middle of the ballista, which is more than two metres wide.</summary>
-        private const float BallistaDistance = 2.8f;
+        private const float PlaceDistance = 0.7f;
         private const string UseAnimation = "interact";
         private const string AddMissile = "RPC_AddAmmo";
 
@@ -23,6 +22,7 @@ namespace RyfylkiSettlers.Jobs
         private readonly Dictionary<Turret, float> _unreachable = new Dictionary<Turret, float>();
         private Turret _ballista;
         private string _missile;
+        private Vector3? _place;
         private float _nextLook;
 
         /// <returns>False when there is nothing to do.</returns>
@@ -101,6 +101,7 @@ namespace RyfylkiSettlers.Jobs
         private void Forget(SettlerMind mind)
         {
             _ballista = null;
+            _place = null;
             mind.Body.Goal = null;
         }
 
@@ -129,9 +130,11 @@ namespace RyfylkiSettlers.Jobs
         private void BringToBallista(SettlerMind mind, float dt)
         {
             mind.Body.Status = "Filling a ballista";
-            WalkResult result = mind.WalkTo(_ballista.transform.position, BallistaDistance, false, dt, true);
+            _place = _place ?? BallistaPlace.For(mind, _ballista);
+            WalkResult result = mind.WalkTo(_place.Value, PlaceDistance, false, dt, true);
             if (result == WalkResult.Stuck)
             {
+                SettlersPlugin.Log.LogInfo($"{mind.Settler.Name} found no way from {mind.transform.position} to {_place.Value} beside a ballista.");
                 _unreachable[_ballista] = Time.time + SecondsToAvoid;
                 Forget(mind);
             }

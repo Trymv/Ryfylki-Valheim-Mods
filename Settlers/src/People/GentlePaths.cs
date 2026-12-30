@@ -1,4 +1,5 @@
 using HarmonyLib;
+using UnityEngine;
 using UnityEngine.AI;
 
 namespace RyfylkiSettlers.People
@@ -59,6 +60,19 @@ namespace RyfylkiSettlers.People
             }
 
             return kind == OwnClimberType ? s_climberId : s_walkerId;
+        }
+
+        /// <summary>The game makes the maps in the background, one small square at a time, and forgets those that nobody asked for.</summary>
+        public static bool HasMap(Vector3 place, Pathfinding.AgentType kind)
+        {
+            const float near = 4f;
+            return IsOnMap(place, kind, near);
+        }
+
+        /// <param name="distance">How far from the place the map may begin, in metres.</param>
+        public static bool IsOnMap(Vector3 place, Pathfinding.AgentType kind, float distance)
+        {
+            return NavMesh.SamplePosition(place, out NavMeshHit _, distance, new NavMeshQueryFilter { agentTypeID = IdOf(kind), areaMask = NavMesh.AllAreas });
         }
 
         private static void Postfix(Pathfinding __instance)

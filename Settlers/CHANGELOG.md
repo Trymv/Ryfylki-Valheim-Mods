@@ -132,3 +132,7 @@
   - Towns from this version cannot be read by older ones.
   - **Strike**: settlers without a bed or food walk around in the town with a sign that shows what is missing.
   - Guards fill the ballistas in the town with missiles from their own chest.
+  - Settlers climb stepladders between small landings, such as inside a tower, without waiting for the map of the game.
+  - Nobody is put on top of the Jarl's Table, a bed or a chest any more, and those who stand on one step down.
+  - Guards step onto a parapet in place of jumping over it, stay away from the edge, and are not thrown off a tower by a hit.
+  - Guards can fill ballistas that stand on a parapet.

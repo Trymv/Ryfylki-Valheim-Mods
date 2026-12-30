@@ -28,6 +28,11 @@ namespace RyfylkiSettlers.People
             {
                 // In the game, armour only counts for players.
                 DamageLog.ApplyArmor(settler, hit);
+                if (Footing.IsHigh(settler.transform.position))
+                {
+                    // Otherwise a fireball throws the guards off their tower.
+                    hit.m_pushForce = 0f;
+                }
             }
             else if (hit.GetAttacker() is SettlerBody attacker)
             {

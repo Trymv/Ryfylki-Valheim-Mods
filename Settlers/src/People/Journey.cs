@@ -30,6 +30,8 @@ namespace RyfylkiSettlers.People
         private float _secondsWithoutProgress;
         private float _standingSeconds;
         private float _seconds;
+        private float _secondsWithoutMap;
+        private int _ladderPlans;
 
         /// <param name="isOutside">With a player in the wild, where steep hills are normal.</param>
         public Journey(Vector3 target, Vector3 start, bool isOutside)
@@ -42,6 +44,33 @@ namespace RyfylkiSettlers.People
 
         /// <summary>No normal way was found, so ladders and steep hills are allowed.</summary>
         public bool IsClimbing { get; private set; }
+
+        /// <summary>The ladders on the way, or null.</summary>
+        public LadderWalk Ladders { get; private set; }
+
+        /// <returns>False when no ladder leads there, or when it was tried often enough.</returns>
+        public bool TryTakeLadders(SettlerMind mind)
+        {
+            const int mostPlans = 3;
+            Ladders = _ladderPlans < mostPlans ? LadderWalk.Plan(mind, _target) : null;
+            _ladderPlans++;
+            return Ladders != null;
+        }
+
+        public void LeaveLadders()
+        {
+            Ladders = null;
+            _secondsWithoutProgress = 0f;
+            _standingSeconds = 0f;
+        }
+
+        /// <summary>Whether the settler waits for the map, instead of looking for another way.</summary>
+        public bool MayWaitForMap(float dt)
+        {
+            const float longest = 40f;
+            _secondsWithoutMap += dt;
+            return _secondsWithoutMap < longest;
+        }
 
         public bool IsTo(Vector3 target) => Utils.DistanceXZ(target, _target) < SameTargetDistance;
 

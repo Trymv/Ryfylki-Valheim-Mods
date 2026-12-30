@@ -18,6 +18,7 @@ namespace RyfylkiSettlers.People
         private const string LyingAnimation = "attach_bed";
         private const string WakeUpAnimation = "wakeup";
         private const string DrawAnimation = "drawpercent";
+        private const string WalkAnimation = "forward_speed";
         private const string PoseNumber = "statef";
         private const string PoseKind = "statei";
         private const string BoltKind = "$ammo_bolts";
@@ -53,6 +54,11 @@ namespace RyfylkiSettlers.People
         private Vector3 _placeBeforeRest;
         private SettlerBody _talkPartner;
         private float _talkTime;
+        private Vector3 _glideStart;
+        private Vector3 _glideEnd;
+        private float _glideHeight;
+        private float _glideBegan;
+        private float _glideSeconds;
 
         public static List<SettlerBody> All { get; } = new List<SettlerBody>();
 
@@ -64,7 +70,10 @@ namespace RyfylkiSettlers.People
         /// <summary>Dead, but not yet gone.</summary>
         public bool IsFallen => m_nview.IsValid() && m_nview.GetZDO().GetBool(s_fallenKey);
 
-        public bool IsHeldInPlace => IsResting || IsFallen;
+        public bool IsHeldInPlace => IsResting || IsFallen || IsGliding;
+
+        /// <summary>On a ladder, or stepping up on something.</summary>
+        public bool IsGliding => _glideSeconds > 0f;
 
         /// <summary>The tree or crop this settler is working on, so that others choose another one.</summary>
         public Component Goal { get; set; }
@@ -332,15 +341,52 @@ namespace RyfylkiSettlers.People
         /// <summary>Where the settler came from, unless that is on top of the bed or between other things.</summary>
         private Vector3 FindPlaceBeside(Component furniture)
         {
-            Vector3 goal = Cities.Find(TableId)?.transform.position ?? _placeBeforeRest;
-            bool canStand = furniture == null || (FreePlace.IsFree(_placeBeforeRest, furniture) && Pathfinding.instance.HavePath(_placeBeforeRest, goal, GentlePaths.Climber));
-            return !canStand && FreePlace.TryFind(furniture.transform.position, furniture, goal, out Vector3 place) ? place : _placeBeforeRest;
+            bool canStand = furniture == null || (FreePlace.IsFree(_placeBeforeRest, furniture) && FreePlace.HasExit(_placeBeforeRest));
+            return !canStand && FreePlace.TryFind(furniture.transform.position, furniture, out Vector3 place) ? place : _placeBeforeRest;
+        }
+
+        /// <summary>Moves straight to a place near by, where walking and jumping would not end exactly.</summary>
+        /// <param name="height">How far the way bends upwards in the middle, in metres. 0 for a ladder.</param>
+        /// <param name="speed">In metres each second.</param>
+        public void Glide(Vector3 place, float height, float speed)
+        {
+            const float shortest = 0.1f;
+            _glideStart = transform.position;
+            _glideEnd = place;
+            _glideHeight = height;
+            _glideBegan = Time.time;
+            _glideSeconds = Mathf.Max(shortest, Vector3.Distance(_glideStart, _glideEnd) / speed);
+        }
+
+        private void MoveOnGlide()
+        {
+            const float stepsOfWalking = 1.5f;
+            float share = Mathf.Clamp01((Time.time - _glideBegan) / _glideSeconds);
+            Vector3 way = _glideEnd - _glideStart;
+            way.y = 0f;
+            Vector3 place = Vector3.Lerp(_glideStart, _glideEnd, share) + Vector3.up * _glideHeight * 4f * share * (1f - share);
+            if (way.sqrMagnitude > 0.01f)
+            {
+                transform.rotation = Quaternion.LookRotation(way);
+                SetLookDir(way.normalized);
+            }
+
+            bool isThere = share >= 1f;
+            m_zanim.SetFloat(WalkAnimation, isThere ? 0f : stepsOfWalking);
+            _glideSeconds = isThere ? 0f : _glideSeconds;
+            PutAt(place);
         }
 
         /// <summary>Called instead of the normal movement while the settler rests or lies on the ground.</summary>
         public void StayInPlace()
         {
             m_body.angularVelocity = Vector3.zero;
+            if (IsGliding && !IsFallen)
+            {
+                MoveOnGlide();
+                return;
+            }
+
             if (!IsResting)
             {
                 // Somebody who dies in the air still has to fall down.
@@ -496,6 +542,7 @@ namespace RyfylkiSettlers.People
         private void Fall()
         {
             GetUp();
+            _glideSeconds = 0f;
             Goal = null;
             Sign = StrikeReason.None;
             m_nview.GetZDO().Set(s_fallenKey, true);

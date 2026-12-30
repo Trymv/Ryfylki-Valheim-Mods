@@ -64,6 +64,7 @@ internal static class Program
         TestFollowPlaces();
         TestStrikeSign();
         TestBallistaSupply();
+        TestLadderChain();
         Console.WriteLine(s_failed == 0 ? "All tests passed" : $"{s_failed} checks failed");
         return s_failed;
     }
@@ -89,6 +90,30 @@ internal static class Program
         Check(icon.b > 0.9f && icon.r < 0.1f, "the picture is seen beside the line");
         Color hidden = SignPicture.PixelAt(96, 96, 192, (across, up) => Color.blue);
         Check(hidden.r > 0.5f && hidden.b < 0.2f, "the line is on top of the picture");
+    }
+
+    private static void TestLadderChain()
+    {
+        // The tower of a real town: three ladders with small landings.
+        LadderEnds[] tower =
+        {
+            new LadderEnds(new Vector3(271.97f, 32.03f, -266.31f), new Vector3(270.55f, 34.03f, -267.73f)),
+            new LadderEnds(new Vector3(269.85f, 34.03f, -267.73f), new Vector3(268.43f, 36.03f, -266.31f)),
+            new LadderEnds(new Vector3(268.43f, 36.03f, -265.61f), new Vector3(269.85f, 38.03f, -264.19f)),
+            new LadderEnds(new Vector3(300f, 32f, -300f), new Vector3(300f, 34f, -302f)),
+        };
+        Vector3 post = new Vector3(268.82f, 38.03f, -267.94f);
+        Vector3 chest = new Vector3(270f, 32.13f, -242.54f);
+        System.Collections.Generic.List<Vector3> down = LadderChain.Find(tower, post, chest, (top, place) => true);
+        Check(down.Count == 6 && down[0] == tower[2].Top && down[5] == tower[0].Bottom, "all three ladders lead down, from the top one");
+        System.Collections.Generic.List<Vector3> up = LadderChain.Find(tower, chest, post, (top, place) => true);
+        Check(up.Count == 6 && up[0] == tower[0].Bottom && up[5] == tower[2].Top, "and the same ones up");
+        System.Collections.Generic.List<Vector3> rest = LadderChain.Find(tower, new Vector3(268f, 36.03f, -266f), post, (top, place) => true);
+        Check(rest.Count == 2 && rest[0] == tower[2].Bottom, "from a landing only the last ladder is left");
+        Check(LadderChain.Find(tower, chest, chest + Vector3.up, (top, place) => true).Count == 0, "no ladder on the same floor");
+        Check(LadderChain.Find(tower, chest, post, (top, place) => false).Count == 0, "no ladder of another tower");
+        LadderEnds[] circle = { new LadderEnds(new Vector3(0f, 10f, 0f), new Vector3(0f, 10f, 1f)) };
+        Check(LadderChain.Find(circle, new Vector3(0f, 10f, 0f), Vector3.zero, (top, place) => true).Count == 2, "it always ends");
     }
 
     private static void TestBallistaSupply()

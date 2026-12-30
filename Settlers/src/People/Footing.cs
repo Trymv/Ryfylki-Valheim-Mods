@@ -36,6 +36,12 @@ namespace RyfylkiSettlers.People
 
         public static bool IsBlocked(Vector3 from, Vector3 to) => Physics.Linecast(from, to, s_solidLayers, QueryTriggerInteraction.Ignore);
 
+        /// <param name="ignored">What the line may end in.</param>
+        public static bool IsBlocked(Vector3 from, Vector3 to, Component ignored)
+        {
+            return Physics.Linecast(from, to, out RaycastHit hit, s_solidLayers, QueryTriggerInteraction.Ignore) && !hit.collider.transform.IsChildOf(ignored.transform);
+        }
+
         /// <param name="wanted">The best direction, in degrees around the upright axis.</param>
         /// <returns>The direction nearest to the wanted one that does not look into a wall, or the one with the farthest view.</returns>
         public static float FindView(Vector3 place, float wanted)
