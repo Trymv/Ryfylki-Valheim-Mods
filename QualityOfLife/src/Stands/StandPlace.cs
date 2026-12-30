@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using RyfylkiQualityOfLife.Slots;
+using RyfylkiQualityOfLife.Common;
 using ItemType = ItemDrop.ItemData.ItemType;
 
 namespace RyfylkiQualityOfLife.Stands
@@ -38,9 +38,9 @@ namespace RyfylkiQualityOfLife.Stands
             new StandPlace(PlaceKind.Head, "Head", VisSlot.Helmet, 0, item => IsType(item, ItemType.Helmet)),
             new StandPlace(PlaceKind.Chest, "Chest", VisSlot.Chest, 0, item => IsType(item, ItemType.Chest)),
             new StandPlace(PlaceKind.Legs, "Legs", VisSlot.Legs, 0, item => IsType(item, ItemType.Legs)),
-            new StandPlace(PlaceKind.Belt, "Belt", VisSlot.Utility, 1, item => StrengthBelt.IsOn && StrengthBelt.IsBelt(item)),
+            new StandPlace(PlaceKind.Belt, "Belt", VisSlot.Utility, 1, UiMod.IsBeltWithOwnSlot),
             new StandPlace(PlaceKind.Cape, "Cape", VisSlot.Shoulder, 0, item => IsType(item, ItemType.Shoulder)),
-            new StandPlace(PlaceKind.Utility, "Utility", VisSlot.Utility, 0, item => IsType(item, ItemType.Utility) && !(StrengthBelt.IsOn && StrengthBelt.IsBelt(item))),
+            new StandPlace(PlaceKind.Utility, "Utility", VisSlot.Utility, 0, item => IsType(item, ItemType.Utility) && !UiMod.IsBeltWithOwnSlot(item)),
             new StandPlace(PlaceKind.Trinket, "Trinket", VisSlot.BackLeft, 1, item => IsType(item, ItemType.Trinket)),
             new StandPlace(PlaceKind.MainHand, "Main\nhand", VisSlot.BackRight, 0, null),
             new StandPlace(PlaceKind.OffHand, "Off\nhand", VisSlot.BackLeft, 0, null)

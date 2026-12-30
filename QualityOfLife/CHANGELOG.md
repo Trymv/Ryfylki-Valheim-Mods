@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Moved to the new mod Ryfylki - UI: the gear window with slots for armour, potions and arrows, their keys, the own slot for the strength belt, the
+  picture of you, the arrows beside the boss power and the smaller buff icons. Install it too if you want to keep them. It takes over your settings.
+- Without Ryfylki - UI, items in those slots move to free places in the inventory. What does not fit falls to the ground beside you, with a message.
+- With Ryfylki - UI, that mod shows the buttons for the inventory and the search field for chests.
 - New: the console (F5) suggests commands while you write, and shows what they do and which parameters they take. It also suggests names of items,
   monsters, weather, raids and more. Tab uses the marked one, and up and down choose. Commands of other mods are included, with as much as their
   help says. "Suggestions in the console", under World and comfort.
@@ -17,8 +21,6 @@
   "Boats and carts on the large map", under Travel. On a server of somebody else it only knows those you have been near.
 - New: Shift + E on a ballista loads all the missiles it has room for, from your inventory and nearby chests. "Fill ballistas with Shift", under
   Crafting and stations.
-- New: Left Alt + scroll changes between the three arrow slots while you aim or block with a bow or crossbow. The tool menu stays closed then.
-  "Change arrows with the wheel", under Player and combat.
 - New setting: "Ovens and fires on and off", under Stations and off from the start. Ovens, campfires, hearths, torches and the hot tub never need
   fuel, and E turns them on and off. Smelters, blast furnaces and kilns work as before.
 - Fixed: taking down a hot tub that was turned on gave a full load of wood for free.
@@ -26,7 +28,6 @@
 - Fixed: free building with Ryfylki - Creative no longer takes materials from chests.
 - Fixed: a click with a tool of Building Tools on the hammer no longer repairs the area too when you hold Shift.
 - Fixed: restocking and refuelling take what there is room for, not nothing, when only a part fits.
-- Fixed: the potion keys also work with the hammer, hoe or cultivator in hand.
 - Fixed: typing 0 while splitting a stack no longer restocks, and dying while typing in a search field closes the inventory.
 - Fixed: recipes that need one of several ingredients no longer look possible with things from chests.
 - Fixed: an arrow you get back is no longer marked as worn after loading.

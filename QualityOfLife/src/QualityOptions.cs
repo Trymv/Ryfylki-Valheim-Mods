@@ -66,8 +66,6 @@ namespace RyfylkiQualityOfLife
         public ConfigEntry<KeyCode> KeepKey { get; private set; }
         public ConfigEntry<KeyCode> FavouriteKey { get; private set; }
         public ConfigEntry<KeyCode> AutoShieldKey { get; private set; }
-        public ConfigEntry<KeyCode>[] PotionKeys { get; private set; }
-        public ConfigEntry<KeyCode>[] ArrowKeys { get; private set; }
         public ConfigEntry<KeyCode> ToolWheelKey { get; private set; }
         public ConfigEntry<KeyCode> DiveKey { get; private set; }
         public ConfigEntry<KeyCode> GraveKey { get; private set; }
@@ -82,12 +80,7 @@ namespace RyfylkiQualityOfLife
         public ConfigEntry<int> RestockArrows { get; private set; }
         public ConfigEntry<int> RestockPotions { get; private set; }
         public ConfigEntry<int> RestockFood { get; private set; }
-        public ConfigEntry<bool> ArmourSlots { get; private set; }
-        public ConfigEntry<bool> BeltSlot { get; private set; }
-        public ConfigEntry<bool> PotionSlots { get; private set; }
-        public ConfigEntry<bool> ArrowSlots { get; private set; }
         public ConfigEntry<bool> TrashCan { get; private set; }
-        public ConfigEntry<bool> PlayerPicture { get; private set; }
         public ConfigEntry<bool> AreaPickup { get; private set; }
         public ConfigEntry<float> AreaPickupRadius { get; private set; }
         public ConfigEntry<float> ChestRange { get; private set; }
@@ -165,8 +158,6 @@ namespace RyfylkiQualityOfLife
         public ConfigEntry<bool> AutoShield { get; private set; }
         public ConfigEntry<bool> SlopeCombat { get; private set; }
         public ConfigEntry<bool> ToolAim { get; private set; }
-        public ConfigEntry<bool> ArrowDisplay { get; private set; }
-        public ConfigEntry<bool> ArrowWheel { get; private set; }
         public ConfigEntry<bool> ArrowRecovery { get; private set; }
         public ConfigEntry<float> ArrowRecoveryChance { get; private set; }
 
@@ -202,8 +193,6 @@ namespace RyfylkiQualityOfLife
         public ConfigEntry<bool> KeepDoorsOpen { get; private set; }
         public ConfigEntry<bool> DoubleDoors { get; private set; }
         public ConfigEntry<bool> SkipIntro { get; private set; }
-        public ConfigEntry<bool> SmallIcons { get; private set; }
-        public ConfigEntry<float> IconSize { get; private set; }
         public ConfigEntry<bool> EndlessOre { get; private set; }
         public ConfigEntry<bool> NoWeatherDamage { get; private set; }
         public ConfigEntry<bool> RemoveVehicles { get; private set; }
@@ -277,9 +266,7 @@ namespace RyfylkiQualityOfLife
             KeepKey = Key("Never put away", KeyCode.K, "In the inventory, with the mouse on an item: this type is left alone by Put away, or not any more.");
             FavouriteKey = Key("Favourite", KeyCode.F, "In the inventory, with the mouse on an item: it is never put away, sorted, dropped or destroyed, or not any more.");
             AutoShieldKey = Key("Auto shield", KeyCode.L, "In the inventory, with the mouse on a shield: it is equipped together with one-handed weapons, or not any more.");
-            PotionKeys = new[] { Key("Potion 1", KeyCode.Y, "Drinks from the first potion slot."), Key("Potion 2", KeyCode.U, "Drinks from the second potion slot."), Key("Potion 3", KeyCode.I, "Drinks from the third potion slot.") };
-            ArrowKeys = new[] { Key("Arrows 1", KeyCode.H, "Uses the arrows or bolts in the first slot."), Key("Arrows 2", KeyCode.J, "Uses the arrows or bolts in the second slot."), Key("Arrows 3", KeyCode.N, "Uses the arrows or bolts in the third slot.") };
-            ToolWheelKey = Key("Tool menu", KeyCode.LeftAlt, "Hold and scroll to choose an axe, pickaxe, hoe or cultivator. While you aim or block with a bow: change arrows. With a plant in hand: choose between one plant and an area. Add Shift for the width and Ctrl for the depth.");
+            ToolWheelKey = Key("Tool menu", KeyCode.LeftAlt, "Hold and scroll to choose an axe, pickaxe, hoe or cultivator. With a plant in hand: choose between one plant and an area. Add Shift for the width and Ctrl for the depth.");
             DiveKey = Key("Dive", KeyCode.LeftControl, "Press while swimming to go under water. Then swim where you look.");
             GraveKey = Key("Empty gravestone", KeyCode.Alpha9, "Takes everything from your gravestone when you are close to it.");
         }
@@ -296,12 +283,7 @@ namespace RyfylkiQualityOfLife
             RestockArrows = OwnNumber(Chests, "Arrows to carry", 100, 10, 500, "Restock fills each type of arrow up to this.");
             RestockPotions = OwnNumber(Chests, "Potions to carry", 10, 1, 50, "Restock fills each type of potion up to this.");
             RestockFood = OwnNumber(Chests, "Food to carry", 10, 1, 50, "Restock fills each type of food up to this.");
-            ArmourSlots = OwnSwitch(Chests, "Armour slots", "Own places in the inventory for what you wear.");
-            BeltSlot = OwnSwitch(Chests, "Own slot for the strength belt", "Megingjord can be worn together with a Wisplight, a wishbone or similar. Its slot is one of the armour slots.");
-            PotionSlots = OwnSwitch(Chests, "Potion slots", "Three places for potions, each with a key.");
-            ArrowSlots = OwnSwitch(Chests, "Arrow slots", "Three places for arrows or bolts, each with a key.");
             TrashCan = Switch(Chests, "Trash can", "Destroys the item you hold, after a warning.");
-            PlayerPicture = OwnSwitch(Chests, "Picture of you", "Shows your character between the armour slots.");
             StandWindow = OwnSwitch(Chests, "Armour stand window", "The use key on an armour stand opens a window with its gear and yours. Swap or take single pieces or everything, give it weapons, and choose a pose. Off gives the game's own way with the number keys.");
             AreaPickup = Switch(Chests, "Pick up all of a type", "Shift while picking up an item takes all of the same type nearby.");
             AreaPickupRadius = Decimal(Chests, "Pick up distance", 10f, 2f, 20f, "How far the setting above reaches, in metres.");
@@ -399,8 +381,6 @@ namespace RyfylkiQualityOfLife
             AutoShield = OwnSwitch(Players, "Auto shield", "Equips the marked shield together with a one-handed weapon.");
             SlopeCombat = Switch(Players, "Attack where you look", "Weapons hit where you look, also up and down slopes.");
             ToolAim = Switch(Players, "Chop and mine at the mark", "Axes and pickaxes hit the spot under the mark in the middle of the screen.");
-            ArrowDisplay = OwnSwitch(Players, "Show arrows", "Shows your arrows beside the boss power while you hold a bow or crossbow.");
-            ArrowWheel = OwnSwitch(Players, "Change arrows with the wheel", "Hold the key of the tool menu and scroll while you aim or block with a bow or crossbow, to change between the arrow slots.");
             ArrowRecovery = Switch(Players, "Get arrows back", "Some of the arrows and bolts you shoot can be picked up again.");
             ArrowRecoveryChance = Decimal(Players, "Arrows you get back", 50f, 0f, 100f, "In percent.");
         }
@@ -446,8 +426,6 @@ namespace RyfylkiQualityOfLife
             DoubleDoors = Switch(World, "Double doors", "Both halves of a double door or gate open and close together.");
             SkipIntro = OwnSwitch(World, "Skip the intro", "No logos or film when the game starts, and no flight to the start with a new character.");
             ConsoleHelp = OwnSwitch(World, "Suggestions in the console", "F5 shows matching commands while you write, with what they do and their parameters. Also for commands of other mods.");
-            SmallIcons = OwnSwitch(World, "Smaller buff icons", "The icons at the top of the screen.");
-            IconSize = OwnDecimal(World, "Buff icon size", 0.75f, 0.4f, 1f, "Compared to the normal size.");
             EndlessOre = Switch(World, "Mine ore from one spot", "Copper and silver give ore while you mine and break when they are empty. Shows how much is left.");
             NoWeatherDamage = Switch(World, "No weather damage", "Rain and water do not wear down buildings.");
             RemoveVehicles = Switch(World, "Take down vehicles", "The hammer removes boats, carts, catapults and battering rams like buildings. You get the materials back, and the cargo is left in boxes.");

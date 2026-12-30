@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using RyfylkiQualityOfLife.Common;
-using RyfylkiQualityOfLife.Slots;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -71,7 +70,7 @@ namespace RyfylkiQualityOfLife.Stands
             }
         }
 
-        private static float InventoryHeight => (Margin * 2f) + TitleHeight + (ExtraSlots.NormalRowsOf(Player.m_localPlayer.GetInventory()) * s_cellSpace);
+        private static float InventoryHeight => (Margin * 2f) + TitleHeight + (UiMod.NormalRowsOf(Player.m_localPlayer.GetInventory()) * s_cellSpace);
 
         private static float BoardHeight => HandRowTop + s_cellSpace + Margin;
 
@@ -185,7 +184,7 @@ namespace RyfylkiQualityOfLife.Stands
             GamePanels.AddBoard(board, InventoryGui.instance.m_player);
             GamePanels.AddTitle(board, "Inventory", new Rect(0f, Margin * 0.5f, WindowWidth, TitleHeight));
             float left = (WindowWidth - (inventory.GetWidth() * s_cellSpace)) * 0.5f;
-            int count = inventory.GetWidth() * ExtraSlots.NormalRowsOf(inventory);
+            int count = inventory.GetWidth() * UiMod.NormalRowsOf(inventory);
             for (int i = 0; i < count; i++)
             {
                 int column = i % inventory.GetWidth();
@@ -216,7 +215,7 @@ namespace RyfylkiQualityOfLife.Stands
         }
 
         /// <summary>Without its own setting the strength belt is a normal utility item, but one on the stand must still be reachable.</summary>
-        private static bool IsShown(StandPlace place) => place.Kind != PlaceKind.Belt || StrengthBelt.IsOn || ReadStand(place) != null;
+        private static bool IsShown(StandPlace place) => place.Kind != PlaceKind.Belt || UiMod.HasBeltSlot || ReadStand(place) != null;
 
         /// <summary>As in the gear window beside the inventory, with the hands below.</summary>
         private static Vector2 PlaceOf(PlaceKind kind)

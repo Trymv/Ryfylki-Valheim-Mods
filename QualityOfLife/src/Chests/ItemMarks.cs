@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using RyfylkiQualityOfLife.Common;
+using RyfylkiQualityOfLife.Slots;
 
 namespace RyfylkiQualityOfLife.Chests
 {
@@ -72,7 +73,7 @@ namespace RyfylkiQualityOfLife.Chests
         {
             private static bool Prefix(Humanoid __instance, ItemDrop.ItemData item, ref bool __result)
             {
-                if (__instance != Player.m_localPlayer || !InventoryGui.IsVisible() || Slots.ExtraSlots.IsDroppingLeftovers || !IsFavourite(item))
+                if (__instance != Player.m_localPlayer || !InventoryGui.IsVisible() || SlotLeftovers.IsDropping || UiMod.IsDroppingLeftovers || !IsFavourite(item))
                 {
                     return true;
                 }
@@ -101,7 +102,7 @@ namespace RyfylkiQualityOfLife.Chests
             {
                 if (StackAllPatch.IsRunning && !__result && __instance == Player.m_localPlayer)
                 {
-                    __result = IsNeverPutAway(Player.m_localPlayer, item) || Slots.ExtraSlots.IsInExtraSlot(item);
+                    __result = IsNeverPutAway(Player.m_localPlayer, item) || UiMod.IsInSlot(item);
                 }
             }
         }

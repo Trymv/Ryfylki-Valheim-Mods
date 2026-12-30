@@ -62,8 +62,6 @@ namespace RyfylkiQualityOfLife
         public static readonly AccessTools.FieldRef<Character, Rigidbody> Body = Field<Character, Rigidbody>("m_body");
         public static readonly AccessTools.FieldRef<Character, CapsuleCollider> Capsule = Field<Character, CapsuleCollider>("m_collider");
         public static readonly AccessTools.FieldRef<Attack, Humanoid> Attacker = Field<Attack, Humanoid>("m_character");
-        public static readonly Action<Humanoid> SetupEquipment = Method<Action<Humanoid>>(typeof(Humanoid), "SetupEquipment");
-        public static readonly AccessTools.FieldRef<Humanoid, ItemDrop.ItemData> UtilityItem = Field<Humanoid, ItemDrop.ItemData>("m_utilityItem");
         public static readonly AccessTools.FieldRef<Humanoid, ItemDrop.ItemData> LeftItem = Field<Humanoid, ItemDrop.ItemData>("m_leftItem");
         public static readonly AccessTools.FieldRef<Humanoid, ItemDrop.ItemData> HiddenRightItem = Field<Humanoid, ItemDrop.ItemData>("m_hiddenRightItem");
         public static readonly AccessTools.FieldRef<Humanoid, ItemDrop.ItemData> HiddenLeftItem = Field<Humanoid, ItemDrop.ItemData>("m_hiddenLeftItem");
@@ -71,7 +69,6 @@ namespace RyfylkiQualityOfLife
         public static readonly AccessTools.FieldRef<BaseAI, ZSyncAnimation> AnimatorOf = Field<BaseAI, ZSyncAnimation>("m_animator");
 
         public static readonly AccessTools.FieldRef<Character, Vector3> MoveDirection = Field<Character, Vector3>("m_moveDir");
-        public static readonly AccessTools.FieldRef<Character, bool> IsBlockKeyUsed = Field<Character, bool>("m_blocking");
         public static readonly AccessTools.FieldRef<Character, bool> IsRunKeyUsed = Field<Character, bool>("m_run");
         public static readonly AccessTools.FieldRef<Character, Vector3> CurrentVelocity = Field<Character, Vector3>("m_currentVel");
         public static readonly AccessTools.FieldRef<Character, float> TimeSinceGround = Field<Character, float>("m_lastGroundTouch");

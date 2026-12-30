@@ -1,7 +1,6 @@
 using HarmonyLib;
 using RyfylkiQualityOfLife.Combat;
 using RyfylkiQualityOfLife.Farming;
-using RyfylkiQualityOfLife.Slots;
 
 namespace RyfylkiQualityOfLife.Common
 {
@@ -11,7 +10,7 @@ namespace RyfylkiQualityOfLife.Common
     {
         private static float s_turned;
 
-        private static bool IsTakenByMod => QualityOfLifePlugin.Settings.IsBlockingInput || ToolWheel.IsOpen || ArrowWheel.IsActive || PlantMenu.IsOpen;
+        private static bool IsTakenByMod => QualityOfLifePlugin.Settings.IsBlockingInput || ToolWheel.IsOpen || PlantMenu.IsOpen;
 
         /// <summary>1 or -1 when the wheel was turned in this frame, otherwise 0.</summary>
         public static int ReadStep()

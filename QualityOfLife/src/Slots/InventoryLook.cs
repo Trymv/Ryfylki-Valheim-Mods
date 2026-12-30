@@ -94,9 +94,8 @@ namespace RyfylkiQualityOfLife.Slots
                 }
 
                 List<InventoryElement> elements = GameAccess.ElementsOf(__instance);
-                GearPanel.Show(__instance, elements);
                 ShowMarks(__instance, elements);
-                InventoryButtons.Show(__instance);
+                InventoryButtons.Show();
             }
         }
 

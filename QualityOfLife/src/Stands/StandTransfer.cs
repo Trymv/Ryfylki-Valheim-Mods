@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using RyfylkiQualityOfLife.Chests;
+using RyfylkiQualityOfLife.Common;
 using RyfylkiQualityOfLife.Slots;
 using UnityEngine;
 
@@ -67,7 +68,7 @@ namespace RyfylkiQualityOfLife.Stands
                 return;
             }
 
-            if (!TryFindFreePlace(player.GetInventory(), out Vector2i free))
+            if (!NormalPlaces.TryFindFree(player.GetInventory(), out Vector2i free))
             {
                 Say(player, "Your inventory is full");
                 return;
@@ -116,7 +117,7 @@ namespace RyfylkiQualityOfLife.Stands
         {
             StandStorage storage = StandLook.Of(stand).Storage;
             Inventory inventory = player.GetInventory();
-            int normalRows = ExtraSlots.NormalRowsOf(inventory);
+            int normalRows = UiMod.NormalRowsOf(inventory);
             List<Exchange> exchanges = wanted.ToList();
             if (!exchanges.Any(exchange => exchange.HasAny) || !CanMoveGear(player))
             {
@@ -129,7 +130,7 @@ namespace RyfylkiQualityOfLife.Stands
                 return;
             }
 
-            if (exchanges.Count(exchange => exchange.NeedsFreePlace(normalRows, isPuttingOn)) > ExtraSlots.CountFreeNormalPlaces(inventory))
+            if (exchanges.Count(exchange => exchange.NeedsFreePlace(normalRows, isPuttingOn)) > NormalPlaces.CountFree(inventory))
             {
                 Say(player, "Not enough room in your inventory");
                 return;
@@ -163,7 +164,7 @@ namespace RyfylkiQualityOfLife.Stands
             Vector2i place = exchange.FromPlayer?.m_gridPos ?? new Vector2i(-1, -1);
             if (needsFreePlace || inventory.GetItemAt(place.x, place.y) != null)
             {
-                TryFindFreePlace(inventory, out place);
+                NormalPlaces.TryFindFree(inventory, out place);
             }
 
             if (place.x < 0 || !inventory.AddItem(exchange.FromStand, place))
@@ -174,8 +175,6 @@ namespace RyfylkiQualityOfLife.Stands
 
             return exchange.FromStand;
         }
-
-        private static bool TryFindFreePlace(Inventory inventory, out Vector2i place) => ExtraSlots.TryFindFreePlace(inventory, ExtraSlots.NormalRowsOf(inventory), out place);
 
         private static bool CanMoveGear(Player player)
         {

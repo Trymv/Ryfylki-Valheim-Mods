@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using RyfylkiQualityOfLife.Slots;
+using RyfylkiQualityOfLife.Common;
 using UnityEngine;
 
 namespace RyfylkiQualityOfLife.Chests
@@ -48,7 +48,7 @@ namespace RyfylkiQualityOfLife.Chests
 
         private static bool CanPutAway(Player player, ItemDrop.ItemData item)
         {
-            return item.m_gridPos.y != HotbarRow && !item.m_equipped && !item.m_shared.m_questItem && !ExtraSlots.IsInExtraSlot(item) && !ItemMarks.IsNeverPutAway(player, item);
+            return item.m_gridPos.y != HotbarRow && !item.m_equipped && !item.m_shared.m_questItem && !UiMod.IsInSlot(item) && !ItemMarks.IsNeverPutAway(player, item);
         }
 
         private static int MoveToChests(Player player, ItemDrop.ItemData item, List<Container> chests)

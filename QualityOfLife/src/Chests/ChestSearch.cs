@@ -17,9 +17,14 @@ namespace RyfylkiQualityOfLife.Chests
         private const float RowHeight = 28f;
         private const int MostRows = 12;
 
+        /// <summary>From the top of the window to the first row.</summary>
+        private const float TopWithField = 76f;
+        private const float TopWithoutField = 38f;
+
         private static List<FoundItem> s_found = new List<FoundItem>();
         private static string s_text = string.Empty;
         private static bool s_isOpen;
+        private static bool s_hasOwnField = true;
         private static bool s_isFocusWanted;
         private static float s_nextSearch;
         private static float s_hideAt;
@@ -33,9 +38,25 @@ namespace RyfylkiQualityOfLife.Chests
         public static void Toggle()
         {
             s_isOpen = !s_isOpen;
+            s_hasOwnField = true;
             s_isFocusWanted = s_isOpen;
             StopTyping();
             Clear();
+        }
+
+        /// <summary>For a text field of another mod. An empty text ends the search.</summary>
+        public static void SearchFor(string text)
+        {
+            if (IsTyping)
+            {
+                StopTyping();
+            }
+
+            s_hasOwnField = false;
+            s_isFocusWanted = false;
+            s_text = text ?? string.Empty;
+            s_isOpen = s_text.Trim().Length > 0;
+            s_nextSearch = 0f;
         }
 
         public static void Update()
@@ -103,14 +124,19 @@ namespace RyfylkiQualityOfLife.Chests
         private static void DrawWindow()
         {
             int rowCount = Mathf.Min(MostRows, s_found.Count);
-            Rect area = new Rect((GuiTools.Width - Width) * 0.5f, GuiTools.DesignHeight - 110f - (rowCount * RowHeight), Width, 90f + (rowCount * RowHeight));
+            float top = s_hasOwnField ? TopWithField : TopWithoutField;
+            Rect area = new Rect((GuiTools.Width - Width) * 0.5f, GuiTools.DesignHeight - top - 34f - (rowCount * RowHeight), Width, top + 14f + (rowCount * RowHeight));
             GuiTools.Fill(area, new Color(0.07f, 0.06f, 0.05f, 0.95f));
-            GuiTools.DrawText(new Rect(area.x, area.y + 6f, Width, 26f), "Search in nearby chests", 19, GuiTools.Orange);
-            DrawField(new Rect(area.x + 14f, area.y + 38f, Width - 28f, 32f));
+            GuiTools.DrawText(new Rect(area.x, area.y + 6f, Width, 26f), s_hasOwnField || s_found.Count > 0 ? "Search in nearby chests" : "Not in nearby chests", 19, GuiTools.Orange);
+            if (s_hasOwnField)
+            {
+                DrawField(new Rect(area.x + 14f, area.y + 38f, Width - 28f, 32f));
+            }
+
             for (int i = 0; i < rowCount; i++)
             {
                 FoundItem found = s_found[i];
-                GuiTools.DrawText(new Rect(area.x + 16f, area.y + 76f + (i * RowHeight), Width - 32f, RowHeight), $"{found.Amount} x {found.Name}   ({found.Distance:0} m)", 16, Color.white, TextAnchor.MiddleLeft);
+                GuiTools.DrawText(new Rect(area.x + 16f, area.y + top + (i * RowHeight), Width - 32f, RowHeight), $"{found.Amount} x {found.Name}   ({found.Distance:0} m)", 16, Color.white, TextAnchor.MiddleLeft);
             }
         }
 
