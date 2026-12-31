@@ -144,7 +144,7 @@
   - **Reinforced Doors** also counts for doors and gates up to 20 m around the town.
   - After the town was loaded, settlers no longer all walk to the same spot at the Jarl's Table. Those who wait in the same place step aside at once.
   - Settlers do not talk through walls any more. You only see what they say within 8 m, and not through a wall.
-  - Guards also fill ballistas that stand up to 20 m outside of the town, and already when they are 90% full or less. **Ballista Defence** counts for those as well.
+  - Guards also fill ballistas that stand up to 20 m outside of the town. **Ballista Defence** counts for those as well.
   - Healers stand up again after they revived somebody.
   - Settlers only jump when something low is in the way, and no longer when they are stuck for another reason.
   - Guards who look after the settlers prefer roads and floors, walk further each time and do not turn back to where they came from. In the open, nobody climbs over rocks just to take a walk.

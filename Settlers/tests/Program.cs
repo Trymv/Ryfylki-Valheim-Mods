@@ -144,8 +144,8 @@ internal static class Program
 
     private static void TestBallistaSupply()
     {
-        Check(BallistaSupply.NeedsMissiles(0, 40) && BallistaSupply.NeedsMissiles(36, 40), "a ballista that is not nearly full is filled");
-        Check(!BallistaSupply.NeedsMissiles(37, 40), "nobody walks for a few missiles");
+        Check(BallistaSupply.NeedsMissiles(0, 40) && BallistaSupply.NeedsMissiles(30, 40), "a ballista that is not nearly full is filled");
+        Check(!BallistaSupply.NeedsMissiles(31, 40), "nobody walks for a few missiles");
         Check(!BallistaSupply.NeedsMissiles(0, 0), "a ballista that never runs out is left alone");
         Check(BallistaSupply.AmountToBring(10, 40, 100) == 30 && BallistaSupply.AmountToBring(10, 40, 7) == 7, "never more than there is room for, or than there is");
         Check(BallistaSupply.AmountToBring(50, 40, 100) == 0, "never less than nothing");
