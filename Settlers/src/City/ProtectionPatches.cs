@@ -27,7 +27,7 @@ namespace RyfylkiSettlers.City
         {
             if (hitData != null && __instance.GetComponent<Door>() != null)
             {
-                int level = Cities.At(__instance.transform.position)?.Record.DoorLevel ?? 0;
+                int level = DefensiveMeasures.TownAround(__instance.transform.position)?.Record.DoorLevel ?? 0;
                 damage /= DoorStrength.HealthFactor(level, IsWooden(__instance.m_materialType));
             }
         }
@@ -35,16 +35,16 @@ namespace RyfylkiSettlers.City
         private static bool IsWooden(WearNTear.MaterialType material) => material == WearNTear.MaterialType.Wood || material == WearNTear.MaterialType.HardWood || material == WearNTear.MaterialType.Timberwood;
     }
 
-    /// <summary>The research for stronger spiked walls. Spikes also wear out by each monster that they hurt, and that counts too.</summary>
+    /// <summary>The research for stronger buildings. Spikes also wear out by each monster that they hurt, and that counts too.</summary>
     [HarmonyPatch(typeof(WearNTear), nameof(WearNTear.ApplyDamage))]
-    internal static class SpikedWallsPatch
+    internal static class DefensiveMeasuresPatch
     {
         /// <param name="hitData">Null for rain and the like, which stays as it is.</param>
         private static void Prefix(WearNTear __instance, ref float damage, HitData hitData)
         {
-            if (hitData != null && SpikedWalls.IsOne(__instance))
+            if (hitData != null && DefensiveMeasures.IsFor(__instance))
             {
-                damage /= DoorStrength.SpikesFactor(SpikedWalls.LevelAt(__instance.transform.position));
+                damage /= DoorStrength.BuildingFactor(DefensiveMeasures.LevelAt(__instance.transform.position));
             }
         }
     }

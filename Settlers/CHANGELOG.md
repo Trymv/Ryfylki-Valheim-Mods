@@ -140,7 +140,8 @@
   - Settlers who only stand around step aside when somebody else stands in the same place. Without a way, not all of them go to the same spot beside the Jarl's Table.
   - Call to arms is possible whenever enemies are in the town, not only during a raid.
   - New settlers wear a Rag Tunic and Rag Trousers.
-  - Research **Defensive Measures**: 100% more health for stakewalls and sharp stakes with each of five levels, in the town and up to 20 m around it.
+  - Research **Defensive Measures**: 100% more health for everything you built, except doors and gates, with each of five levels, in the town and up to 20 m around it.
+  - **Reinforced Doors** also counts for doors and gates up to 20 m around the town.
   - Healers stand up again after they revived somebody.
   - Settlers only jump when something low is in the way, and no longer when they are stuck for another reason.
   - Guards who look after the settlers prefer roads and floors, walk further each time and do not turn back to where they came from. In the open, nobody climbs over rocks just to take a walk.

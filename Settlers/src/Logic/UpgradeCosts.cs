@@ -46,23 +46,23 @@ namespace RyfylkiSettlers.Logic
         };
 
         /// <summary>The first level needs none.</summary>
-        private static readonly string[] s_spikeBars = { null, "Bronze", "Iron", "Silver", "BlackMetal" };
+        private static readonly string[] s_defensiveBars = { null, "Bronze", "Iron", "Silver", "BlackMetal" };
 
         public static int HighestDoors => s_doors.Length;
 
         /// <param name="level">The new level, from 1.</param>
         public static IReadOnlyList<(string Item, int Amount)> ForDoors(int level) => s_doors[level - 1];
 
-        public static int HighestSpikes => s_spikeBars.Length;
+        public static int HighestDefensiveMeasures => s_defensiveBars.Length;
 
-        /// <summary>For the spiked walls. The coins rise by the same amount each time.</summary>
+        /// <summary>For Defensive Measures. The coins rise by the same amount each time.</summary>
         /// <param name="level">The new level, from 1.</param>
-        public static IReadOnlyList<(string Item, int Amount)> ForSpikes(int level)
+        public static IReadOnlyList<(string Item, int Amount)> ForDefensiveMeasures(int level)
         {
             const int coinsForLevel = 100;
             const int wood = 200;
             const int bars = 10;
-            string bar = s_spikeBars[level - 1];
+            string bar = s_defensiveBars[level - 1];
             List<(string Item, int Amount)> cost = new List<(string Item, int Amount)> { (Coins, coinsForLevel * level), ("Wood", wood) };
             if (bar != null)
             {

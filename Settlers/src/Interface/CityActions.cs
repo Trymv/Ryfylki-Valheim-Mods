@@ -150,12 +150,12 @@ namespace RyfylkiSettlers.Interface
             }
         }
 
-        public static void RaiseSpikes(Player player, CommanderTable table)
+        public static void RaiseDefensiveMeasures(Player player, CommanderTable table)
         {
-            int next = table.Record.SpikesLevel + 1;
-            if (next <= UpgradeCosts.HighestSpikes && TownPurse.TryPay(player, table, UpgradeCosts.ForSpikes(next)))
+            int next = table.Record.DefensiveLevel + 1;
+            if (next <= UpgradeCosts.HighestDefensiveMeasures && TownPurse.TryPay(player, table, UpgradeCosts.ForDefensiveMeasures(next)))
             {
-                table.Record.SpikesLevel = next;
+                table.Record.DefensiveLevel = next;
                 table.Save();
             }
         }
