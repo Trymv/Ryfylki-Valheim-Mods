@@ -36,8 +36,9 @@ namespace RyfylkiSettlers.Jobs
                 .Where(floor => CanReach(floor, ballista))
                 .ToList();
 
-            // The lowest floor comes first, because the higher ones are usually the top of the wall. All floors of one height count as the same.
-            List<Vector3> best = places.OrderBy(floor => Mathf.Round(floor.y * 2f)).ThenBy(floor => Utils.DistanceXZ(floor, middle)).ToList();
+            // The lowest floor comes first, because the higher ones are usually the top of the wall. All floors of one height count as
+            // the same. Beside a wall at the edge of the town, nobody shall go out to the monsters.
+            List<Vector3> best = places.OrderBy(floor => Mathf.Round(floor.y * 2f)).ThenBy(floor => !mind.Table.Record.Area.Contains(floor)).ThenBy(floor => Utils.DistanceXZ(floor, middle)).ToList();
             Vector3 post = mind.Settler.GuardPost;
             bool isPostHigh = mind.Settler.HasGuardPost && Footing.IsHigh(post);
             List<FloorMap> tops = StartsNear(mind, middle).Take(MostStarts).Select(FloorWalk.MapAround).ToList();

@@ -139,14 +139,17 @@ namespace RyfylkiSettlers.Jobs
                 return;
             }
 
-            WalkResult result = mind.WalkTo(_partner.transform.position, TalkDistance, false, dt);
-            if (result == WalkResult.Arrived)
+            // Behind a wall, the way goes on through the door until the two see each other.
+            const float besideWall = 0.5f;
+            bool isBehindWall = SmallTalk.IsWallBetween(mind.Body, _partner);
+            WalkResult result = mind.WalkTo(_partner.transform.position, isBehindWall ? besideWall : TalkDistance, false, dt);
+            if (result == WalkResult.Arrived && !isBehindWall)
             {
                 _until = Time.time + SecondsToTalk;
                 _nextLine = 0f;
                 _step = Step.Talk;
             }
-            else if (result == WalkResult.Stuck)
+            else if (result != WalkResult.Walking)
             {
                 _step = Step.Choose;
             }
@@ -154,7 +157,7 @@ namespace RyfylkiSettlers.Jobs
 
         private void Talk(SettlerMind mind)
         {
-            bool isOver = Time.time > _until || !CanTalk(_partner, mind) || Vector3.Distance(_partner.transform.position, mind.transform.position) > TalkEndDistance;
+            bool isOver = Time.time > _until || !CanTalk(_partner, mind) || Vector3.Distance(_partner.transform.position, mind.transform.position) > TalkEndDistance || SmallTalk.IsWallBetween(mind.Body, _partner);
             if (isOver)
             {
                 StandFor(1f);

@@ -24,15 +24,15 @@ namespace RyfylkiSettlers.Jobs
         private const float ShortestWalk = 6f;
         private const float DistanceFromLastPlace = 12f;
 
-        /// <summary>The game needs some seconds to make its maps when nobody walked here for a while.</summary>
-        private const int LooksForWay = 3;
+        /// <summary>After a large town was loaded, the game needs up to a minute to make its maps. Until then nothing has a way.</summary>
+        private const float SecondsForMaps = 60f;
         private const float SecondsBetweenLooks = 2f;
 
         private readonly bool _isPatrol;
         private Vector3? _place;
         private Vector3? _cameFrom;
         private bool _mayClimb;
-        private int _looks;
+        private float? _lostSince;
         private float _standUntil;
 
         /// <param name="isPatrol">For guards, who stay on roads and floors.</param>
@@ -76,6 +76,7 @@ namespace RyfylkiSettlers.Jobs
             }
 
             mind.Stroll();
+            mind.Body.ClaimPlace(_place.Value);
             if (_isPatrol)
             {
                 mind.StayOnRoads();
@@ -88,24 +89,24 @@ namespace RyfylkiSettlers.Jobs
             }
         }
 
-        /// <returns>False when the settler first waits for the maps of the game.</returns>
+        /// <returns>False when the settler stays here for now, such as while the game makes its maps.</returns>
         private bool TryChoosePlace(SettlerMind mind)
         {
             Vector3 start = mind.transform.position;
             bool isInTheOpen = Footing.IsInTheOpen(start);
             bool isFound = TryFindPlace(mind, out Vector3 place, _isPatrol, _cameFrom);
-            if (!isFound && isInTheOpen && _looks < LooksForWay)
+            _lostSince = isFound ? null : _lostSince ?? Time.time;
+            if (Time.time - _lostSince < SecondsForMaps)
             {
-                _looks++;
                 _standUntil = Time.time + SecondsBetweenLooks;
                 return false;
             }
 
-            _looks = 0;
+            _lostSince = null;
             _mayClimb = !isFound || !isInTheOpen;
             _cameFrom = start;
-            _place = isFound ? place : PlaceWithoutWay(mind);
-            return true;
+            _place = isFound ? place : PlaceBesideTable(mind);
+            return _place.HasValue;
         }
 
         private static bool IsWorthTheWalk(Vector3 place, Vector3 start, Vector3? cameFrom)
@@ -116,17 +117,18 @@ namespace RyfylkiSettlers.Jobs
         private static bool HasWay(SettlerMind mind, Vector3 place, Pathfinding.AgentType kind) => Pathfinding.instance.HavePath(mind.transform.position, place, kind);
 
         /// <summary>
-        /// From a place without any way, such as a roof, only the table is always worth a try. Those who are there already stay
-        /// around it, and not all in the same spot.
+        /// From a place without any way, such as a roof, only the table is always worth a try. Everybody gets an own place there,
+        /// because nobody can stand in the middle of the table and all would end in the same spot in front of it.
         /// </summary>
-        private static Vector3 PlaceWithoutWay(SettlerMind mind)
+        /// <returns>Null for those who are there already, and when there is no room.</returns>
+        private static Vector3? PlaceBesideTable(SettlerMind mind)
         {
             const float besideTable = 8f;
             const float sameFloor = 2f;
             Vector3 table = mind.Table.transform.position;
             Vector3 place = mind.transform.position;
             bool isAtTable = Utils.DistanceXZ(place, table) < besideTable && Mathf.Abs(place.y - table.y) < sameFloor;
-            return ElbowRoom.FindFree(mind, isAtTable ? place : table) ?? (isAtTable ? place : table);
+            return isAtTable ? null : ElbowRoom.FindRoom(mind, table);
         }
 
         private static Vector3 AnywhereInTown(SettlerMind mind) => mind.Table.Record.Area.PointAt(Random.Range(Inset, 1f - Inset), Random.Range(Inset, 1f - Inset));

@@ -35,6 +35,7 @@ namespace RyfylkiSettlers.People
                 .Where(point => point.HasValue)
                 .Select(point => point.Value)
                 .OrderBy(point => Footing.IsBlocked(center + Vector3.up * ChestHeight, point + Vector3.up * ChestHeight))
+                .ThenBy(IsSomebodyAt)
                 .ToList();
             place = floors.Take(MostTries).Where(HasExit).Concat(floors).DefaultIfEmpty(center).First();
             return floors.Count > 0;
@@ -74,6 +75,13 @@ namespace RyfylkiSettlers.People
 
         public static bool HasFloorAt(Vector3 place, float tolerance) =>
             Physics.Raycast(place + Vector3.up * tolerance, Vector3.down, tolerance * 2f, s_solidLayers, QueryTriggerInteraction.Ignore);
+
+        /// <summary>Settlers do not block each other, so several could be put in the same place.</summary>
+        private static bool IsSomebodyAt(Vector3 place)
+        {
+            const float room = 1f;
+            return SettlerBody.All.Any(body => Vector3.Distance(body.transform.position, place) < room);
+        }
 
         private static bool HasWay(Vector3 from, Vector3 goal) => Pathfinding.instance.HavePath(from, goal, GentlePaths.Climber);
 

@@ -87,6 +87,7 @@ namespace RyfylkiSettlers.People
                 return false;
             }
 
+            SmallTalk.HideUnheard(Body);
             Combat.Stamina.Update(Cities.FindTown(Body.TableId)?.Record.StaminaLevel ?? 0, dt);
             if (Body.IsStaggering())
             {

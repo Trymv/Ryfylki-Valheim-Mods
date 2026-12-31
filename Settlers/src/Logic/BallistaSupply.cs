@@ -9,7 +9,7 @@ namespace RyfylkiSettlers.Logic
     public static class BallistaSupply
     {
         /// <summary>Nobody walks to a ballista for each single missile.</summary>
-        private const float FullEnough = 0.75f;
+        private const float FullEnough = 0.9f;
 
         /// <param name="most">0 for those that never run out.</param>
         public static bool NeedsMissiles(int loaded, int most) => most > 0 && loaded <= most * FullEnough;

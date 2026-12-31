@@ -48,7 +48,7 @@ namespace RyfylkiSettlers.City
         /// <summary>Those on a pole in the ground.</summary>
         public IEnumerable<Piece> Torches => _torches.Where(torch => torch != null);
 
-        /// <summary>Those that need missiles and shoot at monsters. The others are traps, or never run out.</summary>
+        /// <summary>In the town and close around it: those that need missiles and shoot at monsters. The others are traps, or never run out.</summary>
         public IEnumerable<Turret> Ballistas => _ballistas.Where(ballista => ballista != null);
 
         public IEnumerable<LadderEnds> Ladders => _ladders.Where(ladder => ladder != null).Select(LadderSlopes.EndsOf);
@@ -64,6 +64,10 @@ namespace RyfylkiSettlers.City
             // The game measures the distance in all three directions, and a city can have high towers.
             const float heightReserve = 50f;
             Piece.GetAllPiecesInRadius(area.Center, radius + heightReserve, _pieces);
+
+            // They often stand on the outer wall, just outside of the town.
+            _pieces.RemoveAll(piece => !area.Contains(piece.transform.position, DefensiveMeasures.DistanceFromTown));
+            _ballistas = Find<Turret>().Where(ballista => ballista.m_targetEnemies && ballista.m_maxAmmo > 0).ToList();
             _pieces.RemoveAll(piece => !area.Contains(piece.transform.position));
             _beds = Find<Bed>();
             _chests = Find<Container>();
@@ -73,7 +77,6 @@ namespace RyfylkiSettlers.City
             _beehives = Find<Beehive>();
             _sapExtractors = Find<SapCollector>();
             _ladders = _pieces.Where(LadderSlopes.IsLadder).ToList();
-            _ballistas = Find<Turret>().Where(ballista => ballista.m_targetEnemies && ballista.m_maxAmmo > 0).ToList();
             _torches = _pieces.Where(piece => piece.name.StartsWith(TorchPrefab, System.StringComparison.Ordinal)).ToList();
 
             // A bench has several places to sit on.

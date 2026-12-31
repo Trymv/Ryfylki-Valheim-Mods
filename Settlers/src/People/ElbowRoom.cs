@@ -40,7 +40,14 @@ namespace RyfylkiSettlers.People
             if (!_place.HasValue && Time.time >= _nextLook)
             {
                 _nextLook = Time.time + SecondsBetweenLooks;
-                _place = MustStepAside(mind.Body) ? FindFree(mind, mind.transform.position) : null;
+                if (MustStepAside(mind.Body))
+                {
+                    _place = FindFree(mind, mind.transform.position);
+                    if (!_place.HasValue && TryStepStraight(mind))
+                    {
+                        return;
+                    }
+                }
             }
 
             mind.Body.ClaimPlace(_place ?? mind.transform.position);
@@ -58,21 +65,52 @@ namespace RyfylkiSettlers.People
             }
         }
 
+        /// <summary>Without asking whether there is a way.</summary>
         /// <param name="center">The place itself is never chosen.</param>
         /// <returns>Null when everything around it is full.</returns>
-        public static Vector3? FindFree(SettlerMind mind, Vector3 center)
+        public static Vector3? FindRoom(SettlerMind mind, Vector3 center) => FreeFloors(mind, center).Select(floor => (Vector3?)floor).FirstOrDefault();
+
+        /// <returns>Null when everything around it is full, or when the game knows no way.</returns>
+        private static Vector3? FindFree(SettlerMind mind, Vector3 center)
+        {
+            return FreeFloors(mind, center)
+                .Take(MostWays)
+                .Where(floor => Pathfinding.instance.HavePath(mind.transform.position, floor, GentlePaths.Walker))
+                .Select(floor => (Vector3?)floor)
+                .FirstOrDefault();
+        }
+
+        /// <summary>For the time in which the game has no map yet, such as after the town was loaded.</summary>
+        private bool TryStepStraight(SettlerMind mind)
+        {
+            const float farthest = 3f;
+            const float speed = 1.4f;
+            const float kneeHeight = 0.5f;
+            Vector3 start = mind.transform.position;
+            Vector3? place = Footing.IsHigh(start) ? null : FindRoom(mind, start);
+            bool isClear = place.HasValue
+                && Vector3.Distance(place.Value, start) < farthest
+                && !Footing.IsBlocked(start + Vector3.up * kneeHeight, place.Value + Vector3.up * kneeHeight);
+            if (isClear)
+            {
+                mind.Stop();
+                mind.Body.ClaimPlace(place.Value);
+                mind.Body.Glide(place.Value, 0f, speed);
+                _nextLook = Time.time + SecondsAfterStep;
+            }
+
+            return isClear;
+        }
+
+        private static IEnumerable<Vector3> FreeFloors(SettlerMind mind, Vector3 center)
         {
             float start = Random.Range(0f, 360f);
-            IEnumerable<Vector3> floors = s_distances
+            return s_distances
                 .SelectMany(distance => Enumerable.Range(0, Directions).Select(turn => center + Quaternion.Euler(0f, start + turn * 360f / Directions, 0f) * Vector3.forward * distance))
                 .Select(point => FreePlace.TryFindFloor(point, HighestStep, HighestStep, out Vector3 floor) ? floor : (Vector3?)null)
                 .Where(floor => floor.HasValue)
                 .Select(floor => floor.Value)
                 .Where(floor => !FreePlace.IsOnFurniture(floor) && !IsTaken(mind.Body, floor) && !Footing.IsBlocked(center + Vector3.up * ChestHeight, floor + Vector3.up * ChestHeight));
-            return floors.Take(MostWays)
-                .Where(floor => Pathfinding.instance.HavePath(mind.transform.position, floor, GentlePaths.Walker))
-                .Select(floor => (Vector3?)floor)
-                .FirstOrDefault();
         }
 
         private static bool IsTaken(SettlerBody body, Vector3 place) => SettlerBody.All.Any(other => other != body && (other.IsClaiming(place, Wide) || IsAt(other, place, Wide)));
