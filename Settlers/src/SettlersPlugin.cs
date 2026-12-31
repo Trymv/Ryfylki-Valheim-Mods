@@ -54,6 +54,7 @@ namespace RyfylkiSettlers
         {
             _serverSettings.Update();
             Settings.HandleKeys();
+            TownZones.Update();
             VeinPlacer.Update();
             MineNews.Update();
             MineList.Update();

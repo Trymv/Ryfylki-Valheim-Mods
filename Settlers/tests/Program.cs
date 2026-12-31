@@ -26,6 +26,7 @@ internal static class Program
         TestEfficiency();
         TestSwings();
         TestLevels();
+        TestZones();
         TestPrices();
         TestAddingAShare();
         TestTimeUntilEvening();
@@ -399,6 +400,39 @@ internal static class Program
             Check(CityLevels.At(level).MostSettlers > CityLevels.At(level - 1).MostSettlers && CityLevels.At(level).LargestSize > CityLevels.At(level - 1).LargestSize, $"level {level} is better");
             Check(CityLevels.At(level).Cost.Count > 0, $"level {level} costs something");
         }
+
+        CityLevel grown = CityLevels.At(5).With(true, true);
+        Check(grown.LargestSize == 20000f && grown.MostSettlers == 25 && grown.Cost.Count == CityLevels.At(5).Cost.Count, "twice the area and five more settlers");
+        Check(CityLevels.At(5).With(false, false).LargestSize == 10000f && CityLevels.At(5).With(false, false).MostSettlers == 20, "nothing more without the upgrades");
+        Check(UpgradeCosts.Landnam.Contains(("Stone", 2000)) && UpgradeCosts.Veizla.Contains(("RoastedCrustPie", 50)), "the costs of the user");
+    }
+
+    private static void TestZones()
+    {
+        Check(ZoneMath.ZoneAt(new Vector3(31f, 0f, -33f)) == (0, -1) && ZoneMath.ZoneAt(new Vector3(33f, 0f, 0f)) == (1, 0), "squares have their middle at 0");
+        AreaRectangle town = new AreaRectangle(new Vector3(297f, 32f, -248f), 160f, 125f, 45f);
+        Vector3 table = town.PointAt(0.05f, 0.05f);
+        List<(int X, int Y)> zones = ZoneMath.ZonesOf(town, table);
+        Check(town.Corners().All(corner => zones.Contains(ZoneMath.ZoneAt(corner))), "all corners are loaded");
+        Check(Enumerable.Range(0, 1000).All(i => zones.Contains(ZoneMath.ZoneAt(town.PointAt(i % 40 / 39f, i / 40 / 24f)))), "no hole in the town");
+        (int X, int Y) middle = ZoneMath.ZoneAt(table);
+        Check(zones.Contains((middle.X - 1, middle.Y - 1)) && zones.Contains((middle.X + 1, middle.Y + 1)), "the squares around the table");
+        Check(zones.Count == zones.Distinct().Count() && zones.Count < 40, $"not too many squares: {zones.Count}");
+        Check(town.Corners().All(corner => ZoneMath.IsNear(town, ZoneMath.ZoneAt(corner).X, ZoneMath.ZoneAt(corner).Y)), "near everywhere in the town");
+        for (int degrees = 0; degrees < 360; degrees += 5)
+        {
+            Vector3 way = new Vector3(Mathf.Sin(degrees * Mathf.Deg2Rad), 0f, Mathf.Cos(degrees * Mathf.Deg2Rad));
+            float distance = 0f;
+            while (town.DistanceTo(town.Center + way * distance) < 49f)
+            {
+                distance += 1f;
+            }
+
+            (int X, int Y) zone = ZoneMath.ZoneAt(town.Center + way * distance);
+            Check(ZoneMath.IsNear(town, zone.X, zone.Y), $"near at 50 m, {degrees} degrees");
+        }
+
+        Check(!ZoneMath.IsNear(town, 20, 20) && !ZoneMath.IsNear(default, 0, 0), "not far away, and not without an area");
     }
 
     private static void TestAddingAShare()

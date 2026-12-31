@@ -140,6 +140,24 @@ namespace RyfylkiSettlers.Interface
             }
         }
 
+        public static void UnlockLandnam(Player player, CommanderTable table)
+        {
+            if (!table.Record.HasLandnam && TownPurse.TryPay(player, table, UpgradeCosts.Landnam))
+            {
+                table.Record.HasLandnam = true;
+                table.Save();
+            }
+        }
+
+        public static void UnlockVeizla(Player player, CommanderTable table)
+        {
+            if (!table.Record.HasVeizla && TownPurse.TryPay(player, table, UpgradeCosts.Veizla))
+            {
+                table.Record.HasVeizla = true;
+                table.Save();
+            }
+        }
+
         public static void RaiseDoors(Player player, CommanderTable table)
         {
             int next = table.Record.DoorLevel + 1;

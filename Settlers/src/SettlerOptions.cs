@@ -29,6 +29,7 @@ namespace RyfylkiSettlers
             DoMonstersAttackDoors = config.Bind(City, "Monsters go for doors", true, "Monsters that are chasing somebody in the town attack the doors in their way.");
             AreRaidsAtTowns = config.Bind(City, "Raids only come to towns", true, "Other bases are left alone. A raid never comes before 5 minutes after the last death of a player, and is larger in a town with a higher level.");
             DoesMerchantCome = config.Bind(City, "A merchant visits the town", true, "Comes with a cart for one day, and again after 3 to 5 days.");
+            IsWholeTownLoaded = config.Bind(City, "Load the whole town", true, "While a player is in a town or within 50 m of it, all of it stays loaded, so settlers live and work also at the other end of a large town. Turn it off if a very large town costs too much performance.");
             FarthestWork = Decimal(City, "Farthest work area", 100f, 10f, 200f, "How many metres outside the town a work area may reach.");
             LargestWorkArea = Decimal(City, "Largest work area in square metres", 1600f, 100f, 3600f, "1600 is as much as 40 x 40 m, in any shape.");
             MealDays = Decimal(Life, "Days for each meal", 1f, 0.25f, 5f, "How long one piece of food lasts, in days of the game.");
@@ -104,6 +105,8 @@ namespace RyfylkiSettlers
         public ConfigEntry<bool> IsSpawningStopped { get; }
 
         public ConfigEntry<bool> DoMonstersAttackDoors { get; }
+
+        public ConfigEntry<bool> IsWholeTownLoaded { get; }
 
         public ConfigEntry<float> FarthestWork { get; }
 

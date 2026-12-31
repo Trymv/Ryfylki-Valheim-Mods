@@ -25,6 +25,12 @@ namespace RyfylkiSettlers.Logic
 
         public static readonly IReadOnlyList<(string Item, int Amount)> BallistaDefence = new[] { (Coins, 2500), ("BlackMetal", 200), ("YggdrasilWood", 250), ("MechanicalSpring", 20) };
 
+        /// <summary>Twice the area for the town.</summary>
+        public static readonly IReadOnlyList<(string Item, int Amount)> Landnam = new[] { (Coins, 1000), ("Stone", 2000), ("Wood", 2000) };
+
+        /// <summary>A great feast, which brings more settlers.</summary>
+        public static readonly IReadOnlyList<(string Item, int Amount)> Veizla = new[] { (Coins, 3000), ("LoxPie", 50), ("HoneyGlazedChicken", 50), ("RoastedCrustPie", 50) };
+
         /// <summary>Coins and bars are the same for armour and damage.</summary>
         private static readonly int[] s_smithCoins = { 250, 350, 500, 750, 1000 };
 

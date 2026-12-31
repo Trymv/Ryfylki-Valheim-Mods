@@ -33,6 +33,7 @@ While you choose something in the world, attack chooses and Escape cancels. For 
 - Settlers and thralls never damage what players built.
 - Settlers without a job walk around in the town or stay at home, and pay a **tax**: 1 to 10 coins each day. The better both the food and the comfort at the bed are, the faster it rises: about 3 coins in the middle, and 10 only with the best of both. They bring it to the shared chest
   between 6:00 and 9:00. They need a bed with a roof above it. Hungry settlers pay nothing.
+- While a player is in the town or within 50 m of it, the whole town stays loaded, so settlers also work at the other end of a large one. It can be turned off with F7 (Load the whole town).
 - The table can be moved inside the town. It cannot be removed while there are settlers.
 
 | Level | Largest area | Settlers | Cost |
@@ -158,6 +159,8 @@ Each of the five upgrades gives guards and thralls 25 more, and it comes back 10
 
 The other upgrades:
 
+- **Landnám** (1000 coins, 2000 stone, 2000 wood): the largest area of every town level is twice as large, so 20000 m² at level 5. No side is longer than 160 m.
+- **Veizla** (3000 coins, 50 lox pies, 50 honey glazed chickens, 50 roasted crust pies): 5 more settlers at every town level.
 - **Bows** (25 coins): guards and thralls can fight with a bow or crossbow.
 - **Scout** (100 bronze, 50 troll hides, 250 coins): warns before a raid. See above.
 - **Call to arms** (20 silver, 250 coins, after Scout): everybody fights in a raid. See above.
