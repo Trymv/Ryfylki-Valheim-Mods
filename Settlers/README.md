@@ -135,7 +135,7 @@ All research is paid from your inventory and the chests in the town.
 
 - **Armour** (five levels): settlers, guards and thralls only get half of what their armour is worth. Each level adds 10%, up to all of it.
 - **Damage** (five levels): each level makes all settlers, guards and thralls hit 10% harder.
-- **Stamina**, **Healer**, **Berserker Tactics**, **Troll Tactics**, **Ballista Defence** and **Reinforced Doors**: see below.
+- **Stamina**, **Healer**, **Berserker Tactics**, **Troll Tactics**, **Ballista Defence**, **Reinforced Doors** and **Defensive Measures**: see below.
 
 | Level | Coins | Bars | For armour | For damage |
 |---|---|---|---|---|
@@ -167,6 +167,8 @@ The other upgrades:
 - **Troll Tactics** (3 troll trophies, 50 coins): the same for trolls. Everybody runs from the slam and the swings of a tree trunk, archers keep away and shoot, and the others hit from behind when they can, or after each heavy attack.
 - **Ballista Defence** (2500 coins, 200 black metal, 250 Yggdrasil wood, 20 mechanical springs): ballistas in the town do not shoot at players, settlers and tame animals.
 - **Reinforced Doors** (five levels): each level gives wooden doors and gates 200% more health, and those of metal and stone 50% more.
+- **Defensive Measures** (five levels): each level gives stakewalls and sharp stakes 100% more health, in the town and up to 20 m around it. Costs 200 wood each time, 100 coins more each time (100 to 500),
+  and from the second level on 10 bars: bronze, iron, silver and black metal. While the town is protected, monsters only attack such walls outside of it, but spikes also wear out by each monster that they hurt.
 - **Portals**: metals and other things that are not allowed through portals. Each upgrade opens one biome for all players of the world, and costs what its boss leaves behind and 25 bars.
   The first one is for copper, tin and bronze and costs the trophy of the Elder and 25 bronze. The next ones are iron, silver, black metal, dvergr things, flametal and gold.
 

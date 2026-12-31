@@ -35,6 +35,20 @@ namespace RyfylkiSettlers.City
         private static bool IsWooden(WearNTear.MaterialType material) => material == WearNTear.MaterialType.Wood || material == WearNTear.MaterialType.HardWood || material == WearNTear.MaterialType.Timberwood;
     }
 
+    /// <summary>The research for stronger spiked walls. Spikes also wear out by each monster that they hurt, and that counts too.</summary>
+    [HarmonyPatch(typeof(WearNTear), nameof(WearNTear.ApplyDamage))]
+    internal static class SpikedWallsPatch
+    {
+        /// <param name="hitData">Null for rain and the like, which stays as it is.</param>
+        private static void Prefix(WearNTear __instance, ref float damage, HitData hitData)
+        {
+            if (hitData != null && SpikedWalls.IsOne(__instance))
+            {
+                damage /= DoorStrength.SpikesFactor(SpikedWalls.LevelAt(__instance.transform.position));
+            }
+        }
+    }
+
     /// <summary>Monsters can damage doors in a town, and nothing else.</summary>
     [HarmonyPatch(typeof(WearNTear), "RPC_Damage")]
     internal static class ProtectBuildingsPatch

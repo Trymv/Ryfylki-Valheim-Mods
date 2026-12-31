@@ -150,6 +150,16 @@ namespace RyfylkiSettlers.Interface
             }
         }
 
+        public static void RaiseSpikes(Player player, CommanderTable table)
+        {
+            int next = table.Record.SpikesLevel + 1;
+            if (next <= UpgradeCosts.HighestSpikes && TownPurse.TryPay(player, table, UpgradeCosts.ForSpikes(next)))
+            {
+                table.Record.SpikesLevel = next;
+                table.Save();
+            }
+        }
+
         public static void RaiseArmour(Player player, CommanderTable table)
         {
             int next = table.Record.ArmourLevel + 1;

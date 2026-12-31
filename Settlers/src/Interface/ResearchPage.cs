@@ -99,6 +99,7 @@ namespace RyfylkiSettlers.Interface
             DrawTrollTactics(player, table);
             DrawBallistas(player, table);
             DrawDoors(player, table);
+            DrawSpikes(player, table);
         }
 
         private static void DrawArmour(Player player, CommanderTable table)
@@ -167,6 +168,20 @@ namespace RyfylkiSettlers.Interface
             int level = table.Record.DoorLevel;
             IReadOnlyList<(string Item, int Amount)> cost = level >= UpgradeCosts.HighestDoors ? null : UpgradeCosts.ForDoors(level + 1);
             DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Reinforced Doors", (level, UpgradeCosts.HighestDoors), null, DescribeDoors(level), $"More health for all doors and gates in the town. Each star: {DescribeDoors(1)}", cost, () => CityActions.RaiseDoors(player, table));
+        }
+
+        private static void DrawSpikes(Player player, CommanderTable table)
+        {
+            int level = table.Record.SpikesLevel;
+            IReadOnlyList<(string Item, int Amount)> cost = level >= UpgradeCosts.HighestSpikes ? null : UpgradeCosts.ForSpikes(level + 1);
+            string tooltip = $"For stakewalls and sharp stakes in the town and up to {SpikedWalls.DistanceFromTown:0} m around it. Each star: {DescribeSpikes(1)}";
+            DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Defensive Measures", (level, UpgradeCosts.HighestSpikes), null, DescribeSpikes(level), tooltip, cost, () => CityActions.RaiseSpikes(player, table));
+        }
+
+        private static string DescribeSpikes(int level)
+        {
+            const float percent = 100f;
+            return $"Spiked walls +{(DoorStrength.SpikesFactor(level) - 1f) * percent:0}% health";
         }
 
         private static string DescribeDoors(int level)

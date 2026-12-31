@@ -8,7 +8,7 @@ namespace RyfylkiSettlers.Data
     /// <summary>Everything the commander table saves. A newer format gets a new number, and old ones must still be read.</summary>
     internal sealed class CityRecord
     {
-        private const int Format = 15;
+        private const int Format = 16;
         private const int FormatWithResearch = 5;
         private const int FormatWithEfficiency = 6;
         private const int FormatWithUpgrades = 7;
@@ -19,6 +19,7 @@ namespace RyfylkiSettlers.Data
         private const int FormatWithDoors = 13;
         private const int FormatWithSmith = 14;
         private const int FormatWithHealers = 15;
+        private const int FormatWithSpikes = 16;
         private const int FirstResearchLevel = 1;
 
         private readonly Dictionary<SettlerJob, int> _research = new Dictionary<SettlerJob, int>();
@@ -64,6 +65,9 @@ namespace RyfylkiSettlers.Data
 
         /// <summary>How often the doors and gates were made stronger. 0 without any upgrade.</summary>
         public int DoorLevel { get; set; }
+
+        /// <summary>How often the spiked walls were made stronger. 0 without any upgrade.</summary>
+        public int SpikesLevel { get; set; }
 
         /// <summary>How well everybody uses their armour. 0 without any upgrade.</summary>
         public int ArmourLevel { get; set; }
@@ -163,6 +167,11 @@ namespace RyfylkiSettlers.Data
                 city.HasHealer = package.ReadBool();
             }
 
+            if (format >= FormatWithSpikes)
+            {
+                city.SpikesLevel = package.ReadInt();
+            }
+
             return city;
         }
 
@@ -190,6 +199,7 @@ namespace RyfylkiSettlers.Data
             package.Write(ArmourLevel);
             package.Write(DamageLevel);
             package.Write(HasHealer);
+            package.Write(SpikesLevel);
             return package.GetArray();
         }
 
@@ -222,6 +232,7 @@ namespace RyfylkiSettlers.Data
             HasTrollTactics = false;
             HasBallistaDefence = false;
             DoorLevel = 0;
+            SpikesLevel = 0;
             ArmourLevel = 0;
             DamageLevel = 0;
             CalledToArmsAt = ArmsRules.Never;

@@ -717,6 +717,10 @@ internal static class Program
         Check(DoorStrength.HealthFactor(1, true) * hitsWithoutUpgrade == 9f, "9 hits in place of 3 after the first upgrade");
         Check(UpgradeCosts.HighestDoors == 5, "five levels");
         Check(UpgradeCosts.ForDoors(4)[0] == ("BlackMetal", 150) && UpgradeCosts.ForDoors(5).Count == 3, "the costs of the user");
+        Check(DoorStrength.SpikesFactor(0) == 1f && DoorStrength.SpikesFactor(5) == 6f, "500% more for spiked walls at most");
+        Check(UpgradeCosts.HighestSpikes == 5, "five levels for spiked walls");
+        Check(UpgradeCosts.ForSpikes(1).SequenceEqual(new[] { ("Coins", 100), ("Wood", 200) }), "no bars at first");
+        Check(UpgradeCosts.ForSpikes(5).SequenceEqual(new[] { ("Coins", 500), ("Wood", 200), ("BlackMetal", 10) }), "the last one");
     }
 
     private static void TestCompass()
