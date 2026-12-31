@@ -61,9 +61,10 @@ namespace RyfylkiSettlers.Logic
         {
             const int coinsForLevel = 100;
             const int wood = 200;
+            const int stone = 200;
             const int bars = 10;
             string bar = s_defensiveBars[level - 1];
-            List<(string Item, int Amount)> cost = new List<(string Item, int Amount)> { (Coins, coinsForLevel * level), ("Wood", wood) };
+            List<(string Item, int Amount)> cost = new List<(string Item, int Amount)> { (Coins, coinsForLevel * level), ("Wood", wood), ("Stone", stone) };
             if (bar != null)
             {
                 cost.Add((bar, bars));

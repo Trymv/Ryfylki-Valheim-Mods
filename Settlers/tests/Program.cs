@@ -719,8 +719,8 @@ internal static class Program
         Check(UpgradeCosts.ForDoors(4)[0] == ("BlackMetal", 150) && UpgradeCosts.ForDoors(5).Count == 3, "the costs of the user");
         Check(DoorStrength.BuildingFactor(0) == 1f && DoorStrength.BuildingFactor(5) == 6f, "500% more for buildings at most");
         Check(UpgradeCosts.HighestDefensiveMeasures == 5, "five levels for buildings");
-        Check(UpgradeCosts.ForDefensiveMeasures(1).SequenceEqual(new[] { ("Coins", 100), ("Wood", 200) }), "no bars at first");
-        Check(UpgradeCosts.ForDefensiveMeasures(5).SequenceEqual(new[] { ("Coins", 500), ("Wood", 200), ("BlackMetal", 10) }), "the last one");
+        Check(UpgradeCosts.ForDefensiveMeasures(1).SequenceEqual(new[] { ("Coins", 100), ("Wood", 200), ("Stone", 200) }), "no bars at first");
+        Check(UpgradeCosts.ForDefensiveMeasures(5).SequenceEqual(new[] { ("Coins", 500), ("Wood", 200), ("Stone", 200), ("BlackMetal", 10) }), "the last one");
     }
 
     private static void TestCompass()
