@@ -42,6 +42,7 @@ namespace RyfylkiSettlers.People
         private SettlerJob _jobKind;
         private bool _isFreeTime;
         private readonly Strike _strike = new Strike();
+        private readonly ElbowRoom _elbowRoom = new ElbowRoom();
         private readonly Detour _detour = new Detour();
         private Journey _journey;
         private bool _isOutside;
@@ -144,6 +145,14 @@ namespace RyfylkiSettlers.People
                 m_pathAgentType = _journey.IsClimbing ? GentlePaths.Climber : GentlePaths.Walker;
                 RoadPaths.AreUsed = !run || _staysOnRoads;
                 RoadPaths.IsPatrol = _staysOnRoads;
+                if (_journey.TryStepOnFloor(Body))
+                {
+                    ForgetStuckTime();
+                    RoadPaths.IsPatrol = false;
+                    _staysOnRoads = false;
+                    return WalkResult.Walking;
+                }
+
                 if (_journey.Ladders != null)
                 {
                     FollowLadders(run, dt);
@@ -152,7 +161,8 @@ namespace RyfylkiSettlers.People
 
                 bool isStanding = !TryFollowWay(target, run);
                 bool isWrongFloor = mayClimb && !_journey.IsClimbing && EndsOnWrongFloor(target);
-                if ((isWrongFloor || (mayClimb && isStanding)) && !_isOutside && Table != null && _journey.TryTakeLadders(this))
+                bool needsOtherWay = (isWrongFloor || (mayClimb && isStanding)) && !_isOutside && Table != null;
+                if (needsOtherWay && (_journey.TryCrossFloor(transform.position) || _journey.TryTakeLadders(this)))
                 {
                     GameAccess.LastWaySearch(this) = 0f;
                     return WalkResult.Walking;
@@ -346,6 +356,9 @@ namespace RyfylkiSettlers.People
             StopMoving();
             _journey = null;
         }
+
+        /// <summary>For somebody who has nothing to do here, and makes room for the others.</summary>
+        public void StandAround(float dt) => _elbowRoom.Stand(this, dt);
 
         /// <summary>For somebody who stands where they want to be.</summary>
         public void ForgetStuckTime()

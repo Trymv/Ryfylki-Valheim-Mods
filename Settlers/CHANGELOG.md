@@ -136,3 +136,7 @@
   - Nobody is put on top of the Jarl's Table, a bed or a chest any more, and those who stand on one step down.
   - Guards step onto a parapet in place of jumping over it, stay away from the edge, and are not thrown off a tower by a hit.
   - Guards can fill ballistas that stand on a parapet.
+  - Guards find their way around the hole of a ladder on top of a tower, and no longer walk down and up again without filling the ballista.
+  - Settlers who only stand around step aside when somebody else stands in the same place. Without a way, not all of them go to the same spot beside the Jarl's Table.
+  - Call to arms is possible whenever enemies are in the town, not only during a raid.
+  - New settlers wear a Rag Tunic and Rag Trousers.

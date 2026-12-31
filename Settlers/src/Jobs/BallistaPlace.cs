@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using RyfylkiSettlers.Logic;
 using RyfylkiSettlers.People;
 using UnityEngine;
 
@@ -10,6 +11,9 @@ namespace RyfylkiSettlers.Jobs
     {
         private const int Directions = 12;
         private const int MostWays = 12;
+
+        /// <summary>Each one is a map of a whole floor.</summary>
+        private const int MostStarts = 4;
 
         /// <summary>All in metres.</summary>
         private const float Above = 0.5f;
@@ -36,11 +40,21 @@ namespace RyfylkiSettlers.Jobs
             List<Vector3> best = places.OrderBy(floor => Mathf.Round(floor.y * 2f)).ThenBy(floor => Utils.DistanceXZ(floor, middle)).ToList();
             Vector3 post = mind.Settler.GuardPost;
             bool isPostHigh = mind.Settler.HasGuardPost && Footing.IsHigh(post);
-            return best.Where(floor => isPostHigh && TowerWatch.IsOnSameTop(post, floor))
+            List<FloorMap> tops = StartsNear(mind, middle).Take(MostStarts).Select(FloorWalk.MapAround).ToList();
+            return best.Where(floor => tops.Exists(top => top.Contains(floor)))
+                .Concat(best.Where(floor => isPostHigh && TowerWatch.IsOnSameTop(post, floor)))
                 .Concat(best.Take(MostWays).Where(floor => Pathfinding.instance.HavePath(mind.transform.position, floor, GentlePaths.Walker)))
                 .Concat(best)
                 .DefaultIfEmpty(middle)
                 .First();
+        }
+
+        /// <summary>Where guards come to the floor of the ballista: by a ladder, or they stand there already.</summary>
+        private static IEnumerable<Vector3> StartsNear(SettlerMind mind, Vector3 ballista)
+        {
+            return new[] { mind.transform.position }
+                .Concat(mind.Table.Objects.Ladders.Select(ladder => ladder.Top).OrderBy(top => Vector3.Distance(top, ballista)))
+                .Where(start => start.y - ballista.y < Above && ballista.y - start.y < Below && Utils.DistanceXZ(start, ballista) < FloorWalk.Farthest);
         }
 
         /// <summary>Not through a floor or a wall.</summary>

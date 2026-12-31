@@ -65,6 +65,7 @@ internal static class Program
         TestStrikeSign();
         TestBallistaSupply();
         TestLadderChain();
+        TestFloorMap();
         Console.WriteLine(s_failed == 0 ? "All tests passed" : $"{s_failed} checks failed");
         return s_failed;
     }
@@ -92,6 +93,29 @@ internal static class Program
         Check(hidden.r > 0.5f && hidden.b < 0.2f, "the line is on top of the picture");
     }
 
+    private static void TestFloorMap()
+    {
+        // A top of 4 x 4 m with a hole of 1 x 3 m from one side, as for a ladder.
+        Vector3? Step(Vector3 from, Vector3 point)
+        {
+            bool isFloor = Mathf.Abs(point.x) <= 2f && Mathf.Abs(point.z) <= 2f;
+            bool isHole = Mathf.Abs(point.x) < 0.5f && point.z < 1f;
+            return isFloor && !isHole ? point : (Vector3?)null;
+        }
+
+        bool IsStraight(Vector3 from, Vector3 to) => System.Linq.Enumerable.Range(0, 21).All(i => Step(from, Vector3.Lerp(from, to, i / 20f)).HasValue);
+        Vector3 start = new Vector3(-1f, 38f, -1f);
+        Vector3 goal = new Vector3(1.2f, 38f, -1.2f);
+        FloorMap map = new FloorMap(start, 9f, Step);
+        System.Collections.Generic.List<Vector3> way = map.WayTo(goal);
+        Check(way.Count > 0 && way[way.Count - 1] == goal && way.Exists(place => place.z >= 1f), "the way leads around the hole");
+        System.Collections.Generic.List<Vector3> corners = FloorMap.Shorten(start, way, IsStraight);
+        Check(corners.Count > 1 && corners.Count < way.Count && corners[corners.Count - 1] == goal, "only the corners are left");
+        Check(!map.Contains(new Vector3(0f, 38f, 0f)) && map.WayTo(new Vector3(0f, 38f, 0f)).Count == 0, "nobody walks into the hole");
+        Check(map.WayTo(new Vector3(1.2f, 35f, -1.2f)).Count == 0, "or to another floor");
+        Check(new FloorMap(start, 9f, (from, point) => point).WayTo(new Vector3(20f, 38f, 0f)).Count == 0, "the map ends somewhere");
+    }
+
     private static void TestLadderChain()
     {
         // The tower of a real town: three ladders with small landings.
@@ -110,6 +134,8 @@ internal static class Program
         Check(up.Count == 6 && up[0] == tower[0].Bottom && up[5] == tower[2].Top, "and the same ones up");
         System.Collections.Generic.List<Vector3> rest = LadderChain.Find(tower, new Vector3(268f, 36.03f, -266f), post, (top, place) => true);
         Check(rest.Count == 2 && rest[0] == tower[2].Bottom, "from a landing only the last ladder is left");
+        System.Collections.Generic.List<Vector3> middle = LadderChain.Find(tower, new Vector3(271.2f, 33.2f, -267f), post, (top, place) => true);
+        Check(middle.Count == 6 && middle[0] == tower[0].Bottom, "from the middle of the lowest ladder it still counts");
         Check(LadderChain.Find(tower, chest, chest + Vector3.up, (top, place) => true).Count == 0, "no ladder on the same floor");
         Check(LadderChain.Find(tower, chest, post, (top, place) => false).Count == 0, "no ladder of another tower");
         LadderEnds[] circle = { new LadderEnds(new Vector3(0f, 10f, 0f), new Vector3(0f, 10f, 1f)) };

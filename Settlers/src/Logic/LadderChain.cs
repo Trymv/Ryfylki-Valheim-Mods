@@ -27,7 +27,10 @@ namespace RyfylkiSettlers.Logic
         private const float SameFloor = 0.6f;
         private const float FarthestOnTop = 9f;
         private const float FarthestOnLanding = 2.6f;
-        private const float NearGround = 1f;
+        private const float AtBottom = 0.5f;
+
+        /// <summary>Somebody can stand in the middle of the lowest ladder, but not above its top.</summary>
+        private const float DeepestBelow = 1.9f;
 
         /// <param name="isSameFloor">Whether somebody can walk from the top of a ladder to the higher one of the two places.</param>
         /// <returns>The ends of the ladders in the order of the walk. Empty when no ladder leads there.</returns>
@@ -66,14 +69,14 @@ namespace RyfylkiSettlers.Logic
                 yield return current.Value.Top;
                 yield return bottom;
                 left--;
-                current = bottom.y <= lowest + NearGround ? null : NextBelow(ladders, bottom);
+                current = bottom.y <= lowest + AtBottom ? null : NextBelow(ladders, bottom, lowest - DeepestBelow);
             }
         }
 
-        private static LadderEnds? NextBelow(IReadOnlyCollection<LadderEnds> ladders, Vector3 landing)
+        private static LadderEnds? NextBelow(IReadOnlyCollection<LadderEnds> ladders, Vector3 landing, float deepest)
         {
             return ladders
-                .Where(ladder => IsLevel(ladder.Top, landing) && Distance(ladder.Top, landing) < FarthestOnLanding)
+                .Where(ladder => IsLevel(ladder.Top, landing) && ladder.Bottom.y > deepest && Distance(ladder.Top, landing) < FarthestOnLanding)
                 .OrderBy(ladder => Distance(ladder.Top, landing))
                 .Select(ladder => (LadderEnds?)ladder)
                 .FirstOrDefault();

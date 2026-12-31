@@ -27,6 +27,7 @@ namespace RyfylkiSettlers.People
 
         private readonly List<Vector3> _ends;
         private int _next;
+        private bool _hasLookedAtFloor;
         private float _standing;
         private float _seconds;
 
@@ -37,11 +38,13 @@ namespace RyfylkiSettlers.People
         /// <summary>The place to walk to now, by the usual way. Only the first one is far away.</summary>
         public Vector3 Next => _ends[_next];
 
+        /// <param name="mayGoDownFirst">Whether the target can be on another tower. Only once for each walk, or a place on the same tower
+        /// without a way would send the settler down and up again.</param>
         /// <returns>Null when no ladder leads there.</returns>
-        public static LadderWalk Plan(SettlerMind mind, Vector3 target)
+        public static LadderWalk Plan(SettlerMind mind, Vector3 target, bool mayGoDownFirst)
         {
             Vector3 place = mind.transform.position;
-            bool isOtherTower = Mathf.Abs(target.y - place.y) < HeightAtFoot && Footing.IsHigh(place);
+            bool isOtherTower = mayGoDownFirst && Mathf.Abs(target.y - place.y) < HeightAtFoot && Footing.IsHigh(place);
             Vector3 goal = isOtherTower ? new Vector3(target.x, ZoneSystem.instance.GetGroundHeight(place), target.z) : target;
             List<Vector3> ends = LadderChain.Find(mind.Table.Objects.Ladders.ToList(), place, goal, IsSameFloor);
             return ends.Count == 0 ? null : new LadderWalk(ends);
@@ -53,6 +56,21 @@ namespace RyfylkiSettlers.People
             _seconds += dt;
             _standing = isStanding ? _standing + dt : 0f;
             Vector3 place = mind.transform.position;
+            if (isStanding && !_hasLookedAtFloor && _next == 0 && FloorWalk.IsNear(place, Next))
+            {
+                _hasLookedAtFloor = true;
+                List<Vector3> way = FloorWalk.Find(place, Next);
+                if (way.Count > 0)
+                {
+                    // The way ends at the foot of the ladder, so that one is not needed twice.
+                    _ends.RemoveAt(0);
+                    _ends.InsertRange(0, way);
+                    mind.Body.Glide(Next, 0f, Speed);
+                    _next++;
+                    return;
+                }
+            }
+
             float distance = Utils.DistanceXZ(place, Next);
             bool isLevel = Mathf.Abs(place.y - Next.y) < HeightAtFoot;
             if (_next > 0 || (isLevel && distance < NearFoot) || (isLevel && isStanding && distance < StraightDistance && !Footing.IsBlocked(place + Vector3.up, Next + Vector3.up)))

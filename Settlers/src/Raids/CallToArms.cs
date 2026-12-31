@@ -1,11 +1,12 @@
 using RyfylkiSettlers.City;
+using RyfylkiSettlers.Jobs;
 using RyfylkiSettlers.Logic;
 using RyfylkiSettlers.People;
 using UnityEngine;
 
 namespace RyfylkiSettlers.Raids
 {
-    /// <summary>During a raid, everybody with a weapon can be told to fight for a while, and is stronger then.</summary>
+    /// <summary>During a raid, or while enemies are in the town, everybody with a weapon can be told to fight for a while, and is stronger then.</summary>
     internal static class CallToArms
     {
         public const string Title = "Call to arms";
@@ -54,7 +55,7 @@ namespace RyfylkiSettlers.Raids
                 return $"Ready again in {ArmsRules.Describe(wait)}";
             }
 
-            return RaidNews.IsUnderAttack(table) ? null : "Only possible during a raid";
+            return RaidNews.IsUnderAttack(table) || HasEnemies(table) ? null : "Only possible with enemies in the town";
         }
 
         public static void Start(Player player, CommanderTable table)
@@ -68,6 +69,24 @@ namespace RyfylkiSettlers.Raids
             }
 
             player.Message(MessageHud.MessageType.Center, problem ?? "To arms! Everybody with a weapon joins the fight");
+        }
+
+        /// <summary>Also without a raid. The same ones that the guards go for.</summary>
+        private static bool HasEnemies(CommanderTable table)
+        {
+            Player player = Player.m_localPlayer;
+            return player != null && Character.GetAllCharacters().Exists(character => IsEnemy(player, character) && table.Record.Area.Contains(character.transform.position, GuardJob.ChaseMargin));
+        }
+
+        private static bool IsEnemy(Player player, Character character)
+        {
+            Character.Faction faction = character.GetFaction();
+            return !character.IsDead()
+                && !character.IsPlayer()
+                && !character.IsTamed()
+                && faction != Character.Faction.AnimalsVeg
+                && faction != Character.Faction.TrainingDummy
+                && BaseAI.IsEnemy(player, character);
         }
 
         /// <summary>Works on every computer, also those that do not move the settler.</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using RyfylkiSettlers.People;
 using UnityEngine;
@@ -29,11 +30,15 @@ namespace RyfylkiSettlers.Jobs
         /// <returns>False when the settler knows no way to any of the places that were tried.</returns>
         public static bool TryFindPlace(SettlerMind mind, out Vector3 place, bool isPatrol = false)
         {
-            Vector3? found = Enumerable.Range(0, FarTries + NearTries)
+            List<Vector3> places = Enumerable.Range(0, FarTries + NearTries)
                 .Select(attempt => OnGround(attempt < FarTries ? AnywhereInTown(mind) : NearSettler(mind)))
                 .Select(point => isPatrol ? RoadSearch.NearestTo(point) : point)
                 .Where(point => mind.Table.Record.Area.Contains(point) && !Footing.IsDeepWater(point))
-                .Where(point => Pathfinding.instance.HavePath(mind.transform.position, point, GentlePaths.Walker))
+                .ToList();
+
+            // Steep stairs can be the only way out of a house. Whoever climbed in must also find out again.
+            Vector3? found = places.Where(point => HasWay(mind, point, GentlePaths.Walker))
+                .Concat(places.Where(point => HasWay(mind, point, GentlePaths.Climber)))
                 .Select(point => (Vector3?)point)
                 .FirstOrDefault();
             place = found ?? mind.transform.position;
@@ -44,14 +49,13 @@ namespace RyfylkiSettlers.Jobs
         {
             if (Time.time < _standUntil)
             {
-                mind.Stop();
+                mind.StandAround(dt);
                 return;
             }
 
             if (!_place.HasValue)
             {
-                // From a place without any way, such as a roof, only the table is always worth a try.
-                _place = TryFindPlace(mind, out Vector3 found, _isPatrol) ? found : mind.Table.transform.position;
+                _place = TryFindPlace(mind, out Vector3 found, _isPatrol) ? found : PlaceWithoutWay(mind);
             }
 
             mind.Stroll();
@@ -65,6 +69,22 @@ namespace RyfylkiSettlers.Jobs
                 _place = null;
                 _standUntil = Time.time + Random.Range(ShortestStand, LongestStand);
             }
+        }
+
+        private static bool HasWay(SettlerMind mind, Vector3 place, Pathfinding.AgentType kind) => Pathfinding.instance.HavePath(mind.transform.position, place, kind);
+
+        /// <summary>
+        /// From a place without any way, such as a roof, only the table is always worth a try. Those who are there already stay
+        /// around it, and not all in the same spot.
+        /// </summary>
+        private static Vector3 PlaceWithoutWay(SettlerMind mind)
+        {
+            const float besideTable = 8f;
+            const float sameFloor = 2f;
+            Vector3 table = mind.Table.transform.position;
+            Vector3 place = mind.transform.position;
+            bool isAtTable = Utils.DistanceXZ(place, table) < besideTable && Mathf.Abs(place.y - table.y) < sameFloor;
+            return ElbowRoom.FindFree(mind, isAtTable ? place : table) ?? (isAtTable ? place : table);
         }
 
         private static Vector3 AnywhereInTown(SettlerMind mind) => mind.Table.Record.Area.PointAt(Random.Range(Inset, 1f - Inset), Random.Range(Inset, 1f - Inset));

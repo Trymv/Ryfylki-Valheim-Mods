@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using RyfylkiSettlers.Logic;
 using UnityEngine;
 
@@ -32,6 +33,8 @@ namespace RyfylkiSettlers.People
         private float _seconds;
         private float _secondsWithoutMap;
         private int _ladderPlans;
+        private int _floorPlans;
+        private readonly Queue<Vector3> _floorWay = new Queue<Vector3>();
 
         /// <param name="isOutside">With a player in the wild, where steep hills are normal.</param>
         public Journey(Vector3 target, Vector3 start, bool isOutside)
@@ -52,9 +55,38 @@ namespace RyfylkiSettlers.People
         public bool TryTakeLadders(SettlerMind mind)
         {
             const int mostPlans = 3;
-            Ladders = _ladderPlans < mostPlans ? LadderWalk.Plan(mind, _target) : null;
+            Ladders = _ladderPlans < mostPlans ? LadderWalk.Plan(mind, _target, _ladderPlans == 0) : null;
             _ladderPlans++;
             return Ladders != null;
+        }
+
+        /// <summary>For the top of a tower or an upper floor, when the map has no way to a place that is near.</summary>
+        /// <returns>False when there is none, or when it was tried often enough.</returns>
+        public bool TryCrossFloor(Vector3 place)
+        {
+            const int mostPlans = 2;
+            if (_floorPlans >= mostPlans || !Footing.IsHigh(place) || !FloorWalk.IsNear(place, _target))
+            {
+                return false;
+            }
+
+            _floorPlans++;
+            FloorWalk.Find(place, _target).ForEach(_floorWay.Enqueue);
+            return _floorWay.Count > 0;
+        }
+
+        /// <returns>False when the settler is not on such a way.</returns>
+        public bool TryStepOnFloor(SettlerBody body)
+        {
+            if (_floorWay.Count == 0)
+            {
+                return false;
+            }
+
+            body.Glide(_floorWay.Dequeue(), 0f, FloorWalk.Speed);
+            _secondsWithoutProgress = 0f;
+            _standingSeconds = 0f;
+            return true;
         }
 
         public void LeaveLadders()

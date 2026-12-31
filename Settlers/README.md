@@ -51,7 +51,7 @@ While you choose something in the world, attack chooses and Escape cancels. For 
 - With the upgrade **Scout**, the tab General warns about 5 minutes before a raid, and you can hang up a **Warning Bell** (20 iron, near a forge) below a roof.
   It rings at the warning and for 15 seconds when the raid begins, and is heard in the whole town.
 
-- With the upgrade **Call to arms**, press Shift + E at the Warning Bell or the button on the tab General during a raid. For 3 minutes everybody with a weapon joins the fight, thralls too,
+- With the upgrade **Call to arms**, press Shift + E at the Warning Bell or the button on the tab General during a raid, or whenever enemies are in the town. For 3 minutes everybody with a weapon joins the fight, thralls too,
   and all of them, guards too, have 150 more health and do 15% more damage. The town must have a Warning Bell, which then rings. The next call is possible 5 minutes after the end. Those who are badly hurt still run home.
 
 ### The travelling merchant

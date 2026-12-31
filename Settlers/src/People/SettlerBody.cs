@@ -18,6 +18,7 @@ namespace RyfylkiSettlers.People
         private const string LyingAnimation = "attach_bed";
         private const string WakeUpAnimation = "wakeup";
         private const string DrawAnimation = "drawpercent";
+        private const float SecondsOfClaim = 1f;
         private const string WalkAnimation = "forward_speed";
         private const string PoseNumber = "statef";
         private const string PoseKind = "statei";
@@ -54,6 +55,8 @@ namespace RyfylkiSettlers.People
         private Vector3 _placeBeforeRest;
         private SettlerBody _talkPartner;
         private float _talkTime;
+        private Vector3 _claimedPlace;
+        private float _claimedAt = float.NegativeInfinity;
         private Vector3 _glideStart;
         private Vector3 _glideEnd;
         private float _glideHeight;
@@ -344,6 +347,18 @@ namespace RyfylkiSettlers.People
             bool canStand = furniture == null || (FreePlace.IsFree(_placeBeforeRest, furniture) && FreePlace.HasExit(_placeBeforeRest));
             return !canStand && FreePlace.TryFind(furniture.transform.position, furniture, out Vector3 place) ? place : _placeBeforeRest;
         }
+
+        /// <summary>Whether the settler only stands around, or steps aside to do so.</summary>
+        public bool HasClaim => Time.time - _claimedAt < SecondsOfClaim;
+
+        /// <summary>Nobody else shall choose this place to stand around. Must be repeated.</summary>
+        public void ClaimPlace(Vector3 place)
+        {
+            _claimedPlace = place;
+            _claimedAt = Time.time;
+        }
+
+        public bool IsClaiming(Vector3 place, float distance) => HasClaim && Vector3.Distance(_claimedPlace, place) < distance;
 
         /// <summary>Moves straight to a place near by, where walking and jumping would not end exactly.</summary>
         /// <param name="height">How far the way bends upwards in the middle, in metres. 0 for a ladder.</param>

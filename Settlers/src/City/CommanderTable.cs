@@ -97,6 +97,7 @@ namespace RyfylkiSettlers.City
         {
             SettlerRecord settler = SettlerLooks.MakeNew(Record.Settlers.Select(other => other.Name).ToList());
             settler.TaxedDay = Tax.Today;
+            StarterClothes.Dress(settler);
             Record.Settlers.Add(settler);
             Save();
             CheckBodies();

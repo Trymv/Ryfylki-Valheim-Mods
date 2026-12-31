@@ -189,7 +189,7 @@ namespace RyfylkiSettlers.Interface
 
         private static string DescribeCall()
         {
-            return $"During a raid, on the General page or with Shift + E at the Warning Bell. The town must have such a bell, which then rings. Settlers and thralls with a weapon join the guards, and all of them get {SettlersPlugin.Options.ArmsHealth.Value:0} more health and {SettlersPlugin.Options.ArmsDamage.Value * 100f:0}% more damage. For {ArmsRules.Describe(ArmsRules.SecondsOfFight)} min, and then not for {ArmsRules.Describe(ArmsRules.SecondsOfRest)} min";
+            return $"During a raid or with enemies in the town, on the General page or with Shift + E at the Warning Bell. The town must have such a bell, which then rings. Settlers and thralls with a weapon join the guards, and all of them get {SettlersPlugin.Options.ArmsHealth.Value:0} more health and {SettlersPlugin.Options.ArmsDamage.Value * 100f:0}% more damage. For {ArmsRules.Describe(ArmsRules.SecondsOfFight)} min, and then not for {ArmsRules.Describe(ArmsRules.SecondsOfRest)} min";
         }
 
         private static string DescribePortals(int rank)

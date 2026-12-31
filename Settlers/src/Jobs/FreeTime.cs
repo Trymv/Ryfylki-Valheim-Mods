@@ -82,7 +82,7 @@ namespace RyfylkiSettlers.Jobs
                     Talk(mind);
                     break;
                 case Step.Stand:
-                    Stand(mind);
+                    Stand(mind, dt);
                     break;
                 default:
                     Choose(mind);
@@ -122,7 +122,7 @@ namespace RyfylkiSettlers.Jobs
         private void Walk(SettlerMind mind, float dt)
         {
             mind.Body.Status = $"{_reason}: taking a walk";
-            if (mind.WalkTo(_place, WalkDistance, false, dt) != WalkResult.Walking)
+            if (mind.WalkTo(_place, WalkDistance, false, dt, true) != WalkResult.Walking)
             {
                 StandFor(Random.Range(3f, 10f));
             }
@@ -189,9 +189,9 @@ namespace RyfylkiSettlers.Jobs
             _step = Step.Stand;
         }
 
-        private void Stand(SettlerMind mind)
+        private void Stand(SettlerMind mind, float dt)
         {
-            mind.Stop();
+            mind.StandAround(dt);
             mind.Body.Status = $"{_reason}: enjoying the day";
             _step = Time.time > _until ? Step.Choose : Step.Stand;
         }
