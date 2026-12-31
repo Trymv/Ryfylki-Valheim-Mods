@@ -21,9 +21,6 @@ namespace RyfylkiSettlers.People
         /// <summary>Around the healer and around the dead settler.</summary>
         private const float DangerDistance = 12f;
 
-        private const string KneelAnimation = "emote_kneel";
-        private const string EndOfPose = "emote_stop";
-
         private readonly Dictionary<SettlerBody, float> _ignoredUntil = new Dictionary<SettlerBody, float>();
         private SettlerBody _patient;
         private float _nextLook;
@@ -98,13 +95,12 @@ namespace RyfylkiSettlers.People
             mind.Face(place + Vector3.up * 0.3f, LookAngle);
             if (_secondsOfWork <= 0f)
             {
-                mind.Body.PlayAnimation(KneelAnimation);
+                mind.Body.Kneel();
             }
 
             _secondsOfWork += dt;
             if (_secondsOfWork >= SecondsToRevive)
             {
-                _secondsOfWork = 0f;
                 SettlerFate.ReviveOnTheSpot(mind.Table, _patient);
                 Stop(mind);
             }
@@ -140,14 +136,11 @@ namespace RyfylkiSettlers.People
                 && SettlerBody.All.All(other => other == mind.Body || other.Goal != body);
         }
 
-        /// <summary>Gets up from the knees at once when something happens before the end.</summary>
+        /// <summary>Gets up from the knees, at the end or when something happens before it.</summary>
         private void StopWork(SettlerMind mind)
         {
-            if (_secondsOfWork > 0f)
-            {
-                _secondsOfWork = 0f;
-                mind.Body.PlayAnimation(EndOfPose);
-            }
+            _secondsOfWork = 0f;
+            mind.Body.StandUp();
         }
 
         private void Stop(SettlerMind mind)

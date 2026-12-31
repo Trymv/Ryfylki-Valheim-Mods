@@ -22,6 +22,7 @@ namespace RyfylkiSettlers.Jobs
         private Step _step = Step.Choose;
         private SettlerBody _partner;
         private Vector3 _place;
+        private bool _mayClimb;
         private float _until;
         private float _nextLine;
         private bool _isDelivered;
@@ -112,6 +113,7 @@ namespace RyfylkiSettlers.Jobs
             else if (TownWalk.TryFindPlace(mind, out _place))
             {
                 _step = Step.Walk;
+                _mayClimb = !Footing.IsInTheOpen(mind.transform.position);
             }
             else
             {
@@ -122,7 +124,7 @@ namespace RyfylkiSettlers.Jobs
         private void Walk(SettlerMind mind, float dt)
         {
             mind.Body.Status = $"{_reason}: taking a walk";
-            if (mind.WalkTo(_place, WalkDistance, false, dt, true) != WalkResult.Walking)
+            if (mind.WalkTo(_place, WalkDistance, false, dt, _mayClimb) != WalkResult.Walking)
             {
                 StandFor(Random.Range(3f, 10f));
             }

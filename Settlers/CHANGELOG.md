@@ -140,3 +140,6 @@
   - Settlers who only stand around step aside when somebody else stands in the same place. Without a way, not all of them go to the same spot beside the Jarl's Table.
   - Call to arms is possible whenever enemies are in the town, not only during a raid.
   - New settlers wear a Rag Tunic and Rag Trousers.
+  - Healers stand up again after they revived somebody.
+  - Settlers only jump when something low is in the way, and no longer when they are stuck for another reason.
+  - Guards who look after the settlers prefer roads and floors, walk further each time and do not turn back to where they came from. In the open, nobody climbs over rocks just to take a walk.

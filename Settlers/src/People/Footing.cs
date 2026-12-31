@@ -32,6 +32,13 @@ namespace RyfylkiSettlers.People
 
         public static bool IsHigh(Vector3 place) => ZoneSystem.instance.GetGroundHeight(place, out float ground) && place.y - ground > HighPlace;
 
+        /// <summary>Neither in a house nor on a tower.</summary>
+        public static bool IsInTheOpen(Vector3 place)
+        {
+            const float roofHeight = 12f;
+            return !IsHigh(place) && !Physics.Raycast(place + Vector3.up, Vector3.up, roofHeight, LayerMask.GetMask("piece"), QueryTriggerInteraction.Ignore);
+        }
+
         public static bool HasFloor(Vector3 place) => Physics.Raycast(place + Vector3.up, Vector3.down, HighPlace, s_solidLayers, QueryTriggerInteraction.Ignore);
 
         public static bool IsBlocked(Vector3 from, Vector3 to) => Physics.Linecast(from, to, s_solidLayers, QueryTriggerInteraction.Ignore);

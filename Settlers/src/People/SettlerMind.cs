@@ -180,7 +180,7 @@ namespace RyfylkiSettlers.People
                 }
 
                 bool wasClimbing = _journey.IsClimbing;
-                Vector3? aside = _detour.Update(Body, target, !isStanding, dt);
+                Vector3? aside = _detour.Update(Body, NextBend(target), !isStanding, _isOutside, dt);
                 if (aside.HasValue)
                 {
                     MoveTowards(aside.Value, run);
@@ -290,8 +290,14 @@ namespace RyfylkiSettlers.People
 
         private void GoAroundOthers(Vector3 target)
         {
+            Body.SetMoveDir(Avoidance.Around(Body, Body.GetMoveDir(), NextBend(target), GentlePaths.IdOf(m_pathAgentType)));
+        }
+
+        /// <returns>The target itself on the last part of the way.</returns>
+        private Vector3 NextBend(Vector3 target)
+        {
             List<Vector3> way = GameAccess.WayOf(this);
-            Body.SetMoveDir(Avoidance.Around(Body, Body.GetMoveDir(), way.Count > 1 ? way[0] : target, GentlePaths.IdOf(m_pathAgentType)));
+            return way.Count > 1 ? way[0] : target;
         }
 
         /// <summary>Whether the next part of the way can begin. Corners are only cut where no wall is in the way, and never on stairs.</summary>
@@ -509,6 +515,7 @@ namespace RyfylkiSettlers.People
             if (_job == null || _jobKind != Settler.Job || _isFreeTime != Settler.IsOffDuty)
             {
                 Body.HoldTool(null);
+                Body.StandUp();
                 Body.Goal = null;
                 _jobKind = Settler.Job;
                 _isFreeTime = Settler.IsOffDuty;

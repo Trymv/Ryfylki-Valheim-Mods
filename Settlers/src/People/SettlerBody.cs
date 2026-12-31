@@ -31,6 +31,9 @@ namespace RyfylkiSettlers.People
         /// <summary>The share of the full health after being revived on the spot.</summary>
         private const float HealthAfterRevival = 0.5f;
 
+        private const string KneelAnimation = "emote_kneel";
+        private const string EndOfPose = "emote_stop";
+
         private static readonly int s_settlerKey = "ryfylki.settlers.settler".GetStableHashCode();
         private static readonly int s_tableKey = "ryfylki.settlers.table".GetStableHashCode();
         private static readonly int s_nameKey = "ryfylki.settlers.name".GetStableHashCode();
@@ -55,6 +58,7 @@ namespace RyfylkiSettlers.People
         private Vector3 _placeBeforeRest;
         private SettlerBody _talkPartner;
         private float _talkTime;
+        private bool _isKneeling;
         private Vector3 _claimedPlace;
         private float _claimedAt = float.NegativeInfinity;
         private Vector3 _glideStart;
@@ -298,6 +302,22 @@ namespace RyfylkiSettlers.People
         }
 
         public void PlayAnimation(string trigger) => m_zanim.SetTrigger(trigger);
+
+        /// <summary>Stays on the knees until <see cref="StandUp"/>.</summary>
+        public void Kneel()
+        {
+            _isKneeling = true;
+            PlayAnimation(KneelAnimation);
+        }
+
+        public void StandUp()
+        {
+            if (_isKneeling)
+            {
+                _isKneeling = false;
+                PlayAnimation(EndOfPose);
+            }
+        }
 
         public void LieDown(Bed bed) => Rest(bed, bed.m_spawnPoint, LyingAnimation);
 
