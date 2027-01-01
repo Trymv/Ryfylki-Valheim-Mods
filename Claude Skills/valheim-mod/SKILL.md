@@ -638,3 +638,28 @@ Found while making Settlers, useful for every mod (30 December 2026):
 - Quality of Life+ status 30 December 2026: everything since 0.9.0 is in `dev` (pull request 9), under "Unreleased", without a new version number or release. Not tried:
   arrows with Alt + scroll, and shared chests with several players on a server.
 - Git in a deep scratch folder may say "Filename too long ... geometric-repack failed" after a commit or fetch. Only its own cleanup fails; the commit and push are fine.
+- Moving a feature between Ryfylki mods (30 December 2026, slots and gear window from Quality of Life+ to the new Ryfylki - UI, tried by Trym): the mods talk through `Shared/ModLinks.cs` (methods under names in AppDomain data), used in `UiMod` and `OfferedFeatures`. A postfix that hides a key or the wheel hides it
+  from the other mod too, so the owner of a key offers its state (`quality.isMenuKeyHeld`). `Humanoid.DropInvalidItems` drops items outside the rows at every spawn: a prefix on
+  it can give them free places first (`SlotLeftovers`). Settings that are no longer bound stay in the file, so the new mod can read them.
+
+## Ryfylki - UI (started 30 December 2026)
+
+In `UI/` of the collection, plugin id `trym.valheim.ryfylki.ui`. The first version and the matching Quality of Life+ are in `dev` since 1 January 2027, no release yet. Made from three
+sketches by Trym: search and buttons above the items, character window with attributes, own bars, buffs, diamonds, quickbar at the bottom, movable minimap. Its README lists all.
+UI and Quality of Life+ must be RELEASED TOGETHER: with an older Quality of Life+ the slots, button row and attributes of UI stay off (`OldQualityOfLife`).
+Trym's wishes: say "Eitr", never "Mana". All bars the same size. Only one diamond for the boss power. Abilities, necklaces, rings and most attributes come in later mods.
+
+- New attributes: another mod offers `Func<string>` under `ModLinks.Attribute` + a key from `AttributeList`. Necklace and ring items: `ModLinks.IsNecklace`, `IsRing`.
+- `tools/prefabs/tree.py <root> <depth>` prints places, sizes, pictures and texts of the game's screens at 1920 x 1080 (roots `IngameGui_HUD`, `IngameGui`, `InventoryElement`).
+  Run `dump.py d59cfac` first (the bundle with the screens in 1.0.32), which writes the file that it reads.
+  `tools/hookcheck` compares patches with the game: `cecil.exe <mod dll> <Managed> <BepInEx core>`. "TakeInput found 2" is a false alarm.
+- `Hud` writes the places of stamina, adrenaline and Eitr in every frame (y 130, higher while building or sailing): move them in `LateUpdate`. Hide parts of the game with a
+  `CanvasGroup` and not `SetActive`, which the game sets itself. `HotkeyBar` only has places up to the last used one.
+- `InventoryGui.SetInventorySize` writes the height of the inventory: add own height in a postfix. Free space beside it is x 626 to 1300 of 1920.
+- The game does not know buffs from debuffs: `EffectKinds` has the list of bad ones. `Hud.m_loadingImage` holds a grey painting of a troll and two Vikings.
+- The repair hammer (`m_repairButton`) hangs outside the crafting window at x 1230: `RepairPlace` moves it. `UpdateRepair` shows it and its plates again in every frame.
+- F7: a decimal setting with the tag `SettingsMenu.TypedNumber` is a text field instead of a slider (window version 6). Keep its range, as older windows need one.
+
+Status 30 December 2026: Trym tried the first version: bars, slots, attributes and corner show, no errors from it in the log. Six wishes (clear buff icons, diamonds on one line, hammer moved, typed
+seconds, "Mini map", opacity of the hidden quick bar) were built, and later "Minimap" and "Quickbar" as names
+and two lines for long texts below buffs ("Comfort:10"). Trym then played it: "Did not find any other issues. Good job." Not tested on a server or with a controller.
