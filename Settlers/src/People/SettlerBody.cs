@@ -566,8 +566,20 @@ namespace RyfylkiSettlers.People
             }
 
             Bed bed = table.Objects.FindBed(settler.BedId);
-            Vector2 around = Random.insideUnitCircle.normalized * 2f;
-            return bed != null ? bed.m_spawnPoint.position : table.transform.position + new Vector3(around.x, 0f, around.y);
+            return bed != null ? bed.m_spawnPoint.position : PlaceBeside(table);
+        }
+
+        /// <summary>On free floor in the same room, as the table can stand against a wall. In the worst case on the table, from where everybody climbs down.</summary>
+        private static Vector3 PlaceBeside(CommanderTable table)
+        {
+            Vector3 middle = table.transform.position;
+            Vector3? room = ElbowRoom.FindRoom(null, middle);
+            if (room.HasValue)
+            {
+                return room.Value;
+            }
+
+            return FreePlace.TryFind(middle, table, out Vector3 place) ? place : middle + Vector3.up;
         }
 
         private static int HashOf(string prefabName) => string.IsNullOrEmpty(prefabName) ? 0 : prefabName.GetStableHashCode();

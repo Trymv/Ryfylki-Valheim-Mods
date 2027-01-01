@@ -128,7 +128,7 @@ namespace RyfylkiSettlers.Jobs
             Vector3 table = mind.Table.transform.position;
             Vector3 place = mind.transform.position;
             bool isAtTable = Utils.DistanceXZ(place, table) < besideTable && Mathf.Abs(place.y - table.y) < sameFloor;
-            return isAtTable ? null : ElbowRoom.FindRoom(mind, table);
+            return isAtTable ? null : ElbowRoom.FindRoom(mind.Body, table);
         }
 
         private static Vector3 AnywhereInTown(SettlerMind mind) => mind.Table.Record.Area.PointAt(Random.Range(Inset, 1f - Inset), Random.Range(Inset, 1f - Inset));

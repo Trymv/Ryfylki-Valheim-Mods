@@ -66,14 +66,15 @@ namespace RyfylkiSettlers.People
         }
 
         /// <summary>Without asking whether there is a way.</summary>
+        /// <param name="body">Null for somebody who is not in the world yet.</param>
         /// <param name="center">The place itself is never chosen.</param>
         /// <returns>Null when everything around it is full.</returns>
-        public static Vector3? FindRoom(SettlerMind mind, Vector3 center) => FreeFloors(mind, center).Select(floor => (Vector3?)floor).FirstOrDefault();
+        public static Vector3? FindRoom(SettlerBody body, Vector3 center) => FreeFloors(body, center).Select(floor => (Vector3?)floor).FirstOrDefault();
 
         /// <returns>Null when everything around it is full, or when the game knows no way.</returns>
         private static Vector3? FindFree(SettlerMind mind, Vector3 center)
         {
-            return FreeFloors(mind, center)
+            return FreeFloors(mind.Body, center)
                 .Take(MostWays)
                 .Where(floor => Pathfinding.instance.HavePath(mind.transform.position, floor, GentlePaths.Walker))
                 .Select(floor => (Vector3?)floor)
@@ -87,7 +88,7 @@ namespace RyfylkiSettlers.People
             const float speed = 1.4f;
             const float kneeHeight = 0.5f;
             Vector3 start = mind.transform.position;
-            Vector3? place = Footing.IsHigh(start) ? null : FindRoom(mind, start);
+            Vector3? place = Footing.IsHigh(start) ? null : FindRoom(mind.Body, start);
             bool isClear = place.HasValue
                 && Vector3.Distance(place.Value, start) < farthest
                 && !Footing.IsBlocked(start + Vector3.up * kneeHeight, place.Value + Vector3.up * kneeHeight);
@@ -102,7 +103,7 @@ namespace RyfylkiSettlers.People
             return isClear;
         }
 
-        private static IEnumerable<Vector3> FreeFloors(SettlerMind mind, Vector3 center)
+        private static IEnumerable<Vector3> FreeFloors(SettlerBody body, Vector3 center)
         {
             float start = Random.Range(0f, 360f);
             return s_distances
@@ -110,7 +111,7 @@ namespace RyfylkiSettlers.People
                 .Select(point => FreePlace.TryFindFloor(point, HighestStep, HighestStep, out Vector3 floor) ? floor : (Vector3?)null)
                 .Where(floor => floor.HasValue)
                 .Select(floor => floor.Value)
-                .Where(floor => !FreePlace.IsOnFurniture(floor) && !IsTaken(mind.Body, floor) && !Footing.IsBlocked(center + Vector3.up * ChestHeight, floor + Vector3.up * ChestHeight));
+                .Where(floor => !FreePlace.IsOnFurniture(floor) && !IsTaken(body, floor) && !Footing.IsBlocked(center + Vector3.up * ChestHeight, floor + Vector3.up * ChestHeight));
         }
 
         private static bool IsTaken(SettlerBody body, Vector3 place) => SettlerBody.All.Any(other => other != body && (other.IsClaiming(place, Wide) || IsAt(other, place, Wide)));
