@@ -484,6 +484,13 @@ scaffoldings, and `AirReach` holds the numbers in a row: higher counts at once (
 - `wood_door`: 2 x 2 m, middle at y 0, posts 0.3 wide and 0.5 deep, sill 0.1, no beam on top. Child `door` (hinge at x 0.686) is turned by the Animator; its planks are 1 m cubes with Z upwards.
 0.3.1 (30 December 2026, same branch, in `dev` since 30 December (pull request 11), not in `main`, no release yet; Trym tested on 30 December: the hatch works fine now. Not confirmed: the wait for H with Building Tools 0.9.21): ladders at trapdoors. `LadderAtTrapdoorPatch` (postfix on `Player.FindClosestSnapPoints`) prefers the middle of a side,
 `HatchPassage` moves the climber into the opening, ignores the frame and the open lid, and chooses the side with the trapdoor.
+0.4.0 (31 December 2026, branch `buildables-stone-blocks`, uploaded for `dev` 1 January 2027, no release; seen in the game by Trym): four stone blocks, `ryfylki_stone_thin_1x1`, `_thin_2x1`, `ryfylki_stone_step_1x1`, `_step_2x1` (NEVER rename), clones of `stone_wall_1x1` and `_2x1`.
+Thin = 0.5 m thick (middle taken out), step = L, upper front quarter gone (`StepBlock` folds that part of the top and front inwards, so nothing is stretched). `StoneBlockModel` changes colliders, snap points and snow.
+0.4.1 (same day, loads without errors, but Trym has not said if walking onto the foot works): the foot of the L has two steps of 0.25 m, so that players can walk onto it but not onto the top (`StepProfile` is the outline). All colliders are boxes.
+- Walking over edges: the player is a capsule with radius 0.49 m, so lower edges push it up and edges of 0.5 m or more are a wall. Slopes above 38 degrees make players slide after a moment.
+- `stone_wall_*`: looks `new`, `worn`, `broken`, each with `stone_hgih` (420 triangles, up to 0.1 m of bumps) and `stone_low` (12), readable, texture not repeating: each side has its own place in it. Vertices are closed by position.
+- Meshes can be read from the bundle with Python, reshaped with the mod's own geometry code and drawn to a PNG outside the game. This showed a wrong seam before any test in the game.
+- Jotunn's `RenderManager` removes the LODGroup, so all detail levels are drawn at once: switch the simple ones off in the example. With `IsometricRotation` the picture shows the top, the front (+z) and the left end (-x).
 - The user's rule: scaffoldings must fall with more than 2 in a row without support. Hanging platforms are for building in the air.
 - The game snaps the two closest points of ANY piece, so a piece with two rails can pair the wrong rail or a floor corner. Correct the pair in a postfix on `FindClosestSnapPoints`.
 - A patch that sets ABSOLUTE values must run last (`Priority.Last`), or another mod that multiplies the same value changes it afterwards.
@@ -646,3 +653,25 @@ Found while making Settlers, useful for every mod (30 December 2026):
 - Turning a ballista off (`BallistaSwitch`, Quality of Life+, Ctrl + E, ZDO bool `RyfylkiBallistaOff`: never rename): `Turret.UpdateAttack` is skipped, and `HasAmmo` says no only
   during `UpdateTarget` and `UpdateTurretRotation`, so it drops its target and lowers its bow while the text still shows the missiles. The PC that owns the
   ballista decides, so on a server everybody near it needs the mod. Not tried in the game.
+
+## Ryfylki - UI (started 30 December 2026)
+
+In `UI/` of the collection, plugin id `trym.valheim.ryfylki.ui`. The first version and the matching Quality of Life+ are in `dev` since 1 January 2027, no release yet. Made from three
+sketches by Trym: search and buttons above the items, character window with attributes, own bars, buffs, diamonds, quickbar at the bottom, movable minimap. Its README lists all.
+UI and Quality of Life+ must be RELEASED TOGETHER: with an older Quality of Life+ the slots, button row and attributes of UI stay off (`OldQualityOfLife`).
+Trym's wishes: say "Eitr", never "Mana". All bars the same size. Only one diamond for the boss power. Abilities, necklaces, rings and most attributes come in later mods.
+
+- New attributes: another mod offers `Func<string>` under `ModLinks.Attribute` + a key from `AttributeList`. Necklace and ring items: `ModLinks.IsNecklace`, `IsRing`.
+- `tools/prefabs/tree.py <root> <depth>` prints places, sizes, pictures and texts of the game's screens at 1920 x 1080 (roots `IngameGui_HUD`, `IngameGui`, `InventoryElement`).
+  Run `dump.py d59cfac` first (the bundle with the screens in 1.0.32), which writes the file that it reads.
+  `tools/hookcheck` compares patches with the game: `cecil.exe <mod dll> <Managed> <BepInEx core>`. "TakeInput found 2" is a false alarm.
+- `Hud` writes the places of stamina, adrenaline and Eitr in every frame (y 130, higher while building or sailing): move them in `LateUpdate`. Hide parts of the game with a
+  `CanvasGroup` and not `SetActive`, which the game sets itself. `HotkeyBar` only has places up to the last used one.
+- `InventoryGui.SetInventorySize` writes the height of the inventory: add own height in a postfix. Free space beside it is x 626 to 1300 of 1920.
+- The game does not know buffs from debuffs: `EffectKinds` has the list of bad ones. `Hud.m_loadingImage` holds a grey painting of a troll and two Vikings.
+- The repair hammer (`m_repairButton`) hangs outside the crafting window at x 1230: `RepairPlace` moves it. `UpdateRepair` shows it and its plates again in every frame.
+- F7: a decimal setting with the tag `SettingsMenu.TypedNumber` is a text field instead of a slider (window version 6). Keep its range, as older windows need one.
+
+Status 30 December 2026: Trym tried the first version: bars, slots, attributes and corner show, no errors from it in the log. Six wishes (clear buff icons, diamonds on one line, hammer moved, typed
+seconds, "Mini map", opacity of the hidden quick bar) were built, and later "Minimap" and "Quickbar" as names
+and two lines for long texts below buffs ("Comfort:10"). Trym then played it: "Did not find any other issues. Good job." Not tested on a server or with a controller.

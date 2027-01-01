@@ -5,7 +5,7 @@ New pieces for the hammer in Valheim, made from the models and textures of the g
 **Needs [Jotunn](https://thunderstore.io/c/valheim/p/ValheimModding/Jotunn/).** Everybody on a server needs this mod, and the server too.
 
 > **Before you remove the mod:** the game deletes built pieces that it does not know. If you open a world without this mod, all
-> scaffoldings, ladders, trapdoors and tall doors in the areas you visit are gone for good. The rest of the world is not changed.
+> scaffoldings, ladders, trapdoors, tall doors and stone blocks of this mod in the areas you visit are gone for good. The rest of the world is not changed.
 
 ## Pieces
 
@@ -18,6 +18,8 @@ New pieces for the hammer in Valheim, made from the models and textures of the g
 | Ashwood trapdoor | Half of the ashwood door, rounded up | |
 | Iron trapdoor | Half of the iron gate, rounded up | |
 | Tall wooden door | One and a half times the wood door, rounded up | 2 m wide and 3 m high: a door of 2.5 m with a beam on top |
+| Stone block 1x0.5 and 2x0.5 | Half of the stone block, rounded up | 1 m high and 0.5 m thick, 1 or 2 m long |
+| L stone block 1x1 and 2x1 | Three quarters of the stone block, rounded up | 1 m high and thick, with a foot of two steps of 0.25 m. You can walk onto the foot, but not onto the top |
 
 ## Keys
 
