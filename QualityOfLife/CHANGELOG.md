@@ -21,6 +21,10 @@
   "Boats and carts on the large map", under Travel. On a server of somebody else it only knows those you have been near.
 - New: Shift + E on a ballista loads all the missiles it has room for, from your inventory and nearby chests. "Fill ballistas with Shift", under
   Crafting and stations.
+- New: Ctrl + E turns a ballista off and on. While it is off it keeps its missiles, but does not aim or fire. On a server, everybody near it needs this
+  version. "Ballistas on and off", under Crafting and stations.
+- Changed: Delete takes up a plant that is still growing, instead of Shift + E. The key can be changed: "Remove plant", under Keys.
+- Fixed: plants that settlers of Ryfylki - Landnám (formerly Ryfylki - Settlers) have planted can be taken up too.
 - New setting: "Ovens and fires on and off", under Stations and off from the start. Ovens, campfires, hearths, torches and the hot tub never need
   fuel, and E turns them on and off. Smelters, blast furnaces and kilns work as before.
 - Fixed: taking down a hot tub that was turned on gave a full load of wood for free.

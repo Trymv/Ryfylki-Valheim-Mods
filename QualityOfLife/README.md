@@ -33,6 +33,8 @@ All keys can be changed in the F7 window.
 | Shift, while swimming or diving | Swim fast, for more stamina |
 | 9 | Empties your gravestone when you are close to it |
 | Shift + E | On a smelter, kiln or ballista: fill it completely. On a plant, berry or mushroom: pick all of that type nearby. On a loose item: pick up all of that type nearby. On a door, gate or drawbridge: it stays open. |
+| Ctrl + E | On a ballista: turn it off or on. It keeps its missiles while it is off. |
+| Delete | Takes up the plant you look at while it is still growing, and gives back what it cost |
 | Shift + click with the hammer on Repair | Repairs everything nearby |
 
 ## Features
@@ -48,11 +50,11 @@ All keys can be changed in the F7 window.
   every type of chest, cart and boat has its own number of columns (up to 8) and rows in F7.
   Carts ignore weight.
 - **Stations:** one click repairs everything. Smelters and kilns hold twice as much, and work with nearby chests. Kilns only take normal
-  wood by themselves, leave 100 in the chests and stop at 200 coal. Workbenches reach twice as far, and so do their upgrades. The hot tub is turned
+  wood by themselves, leave 100 in the chests and stop at 200 coal. Ballistas can be turned off without emptying them. Workbenches reach twice as far, and so do their upgrades. The hot tub is turned
   on and off with E and needs no wood. "Ovens and fires on and off" does the same for ovens, campfires, hearths and torches, but is off from the start. Time left and contents can be shown too, but that is off from the start.
 - **Recipes:** search at workbenches, forges and all other crafting stations, and recipes sorted by the zone where you find the ingredients. Click a zone to
   close or open it. The mouse wheel scrolls smoothly.
-- **Farming:** plants in rows that grow away from you and to the right with a line around the field (scroll to turn it), Shift + E to take up a plant that is still growing, area harvest, taming and breeding status with the number of animals nearby and the most allowed, animals that stay calm once taming has begun, and tame animals
+- **Farming:** plants in rows that grow away from you and to the right with a line around the field (scroll to turn it), Delete to take up a plant that is still growing (whoever planted it), area harvest, taming and breeding status with the number of animals nearby and the most allowed, animals that stay calm once taming has begun, and tame animals
   that eat from chests while there is room for more animals. Every kind of animal breeds until there are 10 in the pen.
 - **Player:** use tools and weapons while swimming, get stamina back when you lie still in the water, walk only 25 % slower with too much weight (but no running, jumping or new stamina), dive with a visible surface above you (30 seconds of breath, up to 3 minutes with full skill), food at full strength until it runs out,
   the way to your gravestone, lower crouching, and weapons that hit where you look on slopes.

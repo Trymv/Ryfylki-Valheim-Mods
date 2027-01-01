@@ -69,6 +69,7 @@ namespace RyfylkiQualityOfLife
         public ConfigEntry<KeyCode> ToolWheelKey { get; private set; }
         public ConfigEntry<KeyCode> DiveKey { get; private set; }
         public ConfigEntry<KeyCode> GraveKey { get; private set; }
+        public ConfigEntry<KeyCode> RemovePlantKey { get; private set; }
 
         public ConfigEntry<bool> CraftFromChests { get; private set; }
         public ConfigEntry<bool> QuickStack { get; private set; }
@@ -100,6 +101,7 @@ namespace RyfylkiQualityOfLife
         public ConfigEntry<bool> TimeLeft { get; private set; }
         public ConfigEntry<bool> FillStations { get; private set; }
         public ConfigEntry<bool> FillBallistas { get; private set; }
+        public ConfigEntry<bool> BallistaSwitch { get; private set; }
         public ConfigEntry<bool> LargerSmelters { get; private set; }
         public ConfigEntry<float> SmelterSize { get; private set; }
         public ConfigEntry<bool> SmeltersTake { get; private set; }
@@ -269,6 +271,7 @@ namespace RyfylkiQualityOfLife
             ToolWheelKey = Key("Tool menu", KeyCode.LeftAlt, "Hold and scroll to choose an axe, pickaxe, hoe or cultivator. With a plant in hand: choose between one plant and an area. Add Shift for the width and Ctrl for the depth.");
             DiveKey = Key("Dive", KeyCode.LeftControl, "Press while swimming to go under water. Then swim where you look.");
             GraveKey = Key("Empty gravestone", KeyCode.Alpha9, "Takes everything from your gravestone when you are close to it.");
+            RemovePlantKey = Key("Remove plant", KeyCode.Delete, "Takes up the plant you look at while it is still growing, and gives back what it cost.");
         }
 
         private void BindChests()
@@ -320,6 +323,7 @@ namespace RyfylkiQualityOfLife
             TimeLeft = OwnSwitch(Stations, "Show time left and contents", "On smelters, kilns, fermenters, beehives, cooking stations and plants.", false);
             FillStations = Switch(Stations, "Fill with Shift", "Hold Shift while adding wood or ore to fill the smelter or kiln completely. Kilns take normal wood first and never fine wood.");
             FillBallistas = Switch(Stations, "Fill ballistas with Shift", "Shift and the use key load a ballista with all the missiles it has room for, from your inventory and nearby chests.");
+            BallistaSwitch = Switch(Stations, "Ballistas on and off", "Ctrl and the use key turn a ballista off and on. While it is off it keeps its missiles, but does not aim or fire.");
             LargerSmelters = Switch(Stations, "Larger smelters and kilns", "They hold more ore and fuel." + WhenLoaded);
             SmelterSize = Decimal(Stations, "Smelter and kiln size", 2f, 1f, 10f, "Multiplies what smelters and kilns can hold.");
             SmeltersTake = Switch(Stations, "Smelters take from chests", "Smelters and kilns fetch fuel and ore from nearby chests.");
@@ -345,7 +349,7 @@ namespace RyfylkiQualityOfLife
             PlantColumns = OwnNumber(Farming, "Plants across", 5, 1, 10, "The width of the rows.");
             PlantRows = OwnNumber(Farming, "Plants in depth", 3, 1, 10, "The number of rows. The field grows away from you and to the right. Scroll to turn it.");
             PlantOutline = OwnSwitch(Farming, "Line around the field", "Shows how large the field is while you plant in rows.");
-            RemovePlants = Switch(Farming, "Remove plants", "Shift + E takes up a plant that is still growing and gives back what it cost.");
+            RemovePlants = Switch(Farming, "Remove plants", "The key for it (Delete from the start) takes up a plant that is still growing and gives back what it cost, whoever planted it.");
             HarvestArea = Switch(Farming, "Harvest an area", "Hold Shift while picking to pick everything of the same type nearby.");
             HarvestRadius = Decimal(Farming, "Harvest radius", 6f, 1f, 20f, "How far around you the harvest reaches, in metres.");
             AnimalStatus = OwnSwitch(Farming, "Show animal status", "Taming, hunger and breeding when you look at an animal.");

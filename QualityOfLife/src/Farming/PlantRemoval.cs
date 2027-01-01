@@ -1,25 +1,27 @@
+using BepInEx.Configuration;
 using HarmonyLib;
 using RyfylkiQualityOfLife.Common;
 using UnityEngine;
 
 namespace RyfylkiQualityOfLife.Farming
 {
-    /// <summary>Shift + E on a plant that is still growing takes it up again and gives back what it cost.</summary>
+    /// <summary>A key takes up the plant you look at while it is still growing, and gives back what it cost.</summary>
     internal static class PlantRemoval
     {
         private const int Cheated = 2;
         private const float FurthestLook = 50f;
-        private const float PauseAfterRemoval = 0.5f;
         private static int s_mask;
+
+        private static ConfigEntry<KeyCode> RemoveKey => QualityOfLifePlugin.Options.RemovePlantKey;
 
         private static bool IsOn => QualityOfLifePlugin.Options.RemovePlants.Value;
 
         private static int Mask => s_mask != 0 ? s_mask : s_mask = LayerMask.GetMask("item", "piece", "piece_nonsolid", "Default", "static_solid", "Default_small", "terrain", "vehicle");
 
-        /// <summary>With the cultivator in hand the game does not look for things to use, so this does it instead.</summary>
+        /// <summary>With the cultivator in hand the game does not look for things to use, so this always looks by itself.</summary>
         public static void Update(Player player)
         {
-            bool isAsked = IsOn && player.InPlaceMode() && ZInput.GetButtonDown("Use") && ZInput.GetButton("AltPlace") && Keys.CanPlay(player);
+            bool isAsked = IsOn && Keys.IsPressed(RemoveKey) && Keys.CanPlay(player);
             Transform camera = isAsked ? GameCamera.instance.transform : null;
             if (camera == null || !Physics.Raycast(camera.position, camera.forward, out RaycastHit hit, FurthestLook, Mask))
             {
@@ -34,12 +36,11 @@ namespace RyfylkiQualityOfLife.Farming
             }
         }
 
-        /// <summary>Null for wild plants. A plant that is fully grown is no longer a <see cref="Plant"/> in the game.</summary>
-        private static Piece PlantedPiece(Plant plant)
-        {
-            Piece piece = plant == null ? null : plant.GetComponent<Piece>();
-            return piece != null && piece.IsPlacedByPlayer() && GameAccess.SavedData(plant) != null ? piece : null;
-        }
+        /// <summary>
+        /// Null for plants that nobody can plant. Who planted it does not matter, because settlers of Ryfylki - Landnám leave
+        /// no name on their plants. A plant that is fully grown is no longer a <see cref="Plant"/> in the game.
+        /// </summary>
+        private static Piece PlantedPiece(Plant plant) => plant == null || GameAccess.SavedData(plant) == null ? null : plant.GetComponent<Piece>();
 
         private static void Remove(Player player, Piece piece)
         {
@@ -75,33 +76,14 @@ namespace RyfylkiQualityOfLife.Farming
             }
         }
 
-        [HarmonyPatch(typeof(Player), "Interact")]
-        internal static class RemovePatch
-        {
-            private static bool Prefix(Player __instance, GameObject go, bool hold, bool alt, ref float ___m_lastHoverInteractTime)
-            {
-                bool isAsked = IsOn && alt && !hold && __instance == Player.m_localPlayer && !__instance.InAttack() && !__instance.InDodge();
-                Piece piece = isAsked ? PlantedPiece(go.GetComponentInParent<Plant>()) : null;
-                if (piece == null)
-                {
-                    return true;
-                }
-
-                // Otherwise E would at once also be used on what stands behind the plant.
-                ___m_lastHoverInteractTime = Time.time + PauseAfterRemoval;
-                Remove(__instance, piece);
-                return false;
-            }
-        }
-
         [HarmonyPatch(typeof(Plant), nameof(Plant.GetHoverText))]
         internal static class HoverPatch
         {
             private static void Postfix(Plant __instance, ref string __result)
             {
-                if (IsOn && __result.Length > 0 && PlantedPiece(__instance) != null)
+                if (IsOn && RemoveKey.Value != KeyCode.None && __result.Length > 0 && PlantedPiece(__instance) != null)
                 {
-                    __result += Localization.instance.Localize("\n[<color=yellow><b>$KEY_AltPlace + $KEY_Use</b></color>] Remove");
+                    __result += $"\n[<color=yellow><b>{RemoveKey.Value}</b></color>] Remove";
                 }
             }
         }

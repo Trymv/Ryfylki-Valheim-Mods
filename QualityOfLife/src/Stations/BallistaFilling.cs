@@ -11,7 +11,7 @@ namespace RyfylkiQualityOfLife.Stations
         private static bool IsOn => QualityOfLifePlugin.Options.FillBallistas.Value;
 
         /// <summary>Others have endless ammo.</summary>
-        private static bool NeedsAmmo(Turret ballista) => ballista.m_targetEnemies && ballista.m_maxAmmo > 0;
+        public static bool NeedsAmmo(Turret ballista) => ballista.m_targetEnemies && ballista.m_maxAmmo > 0;
 
         private static int RoomIn(Turret ballista) => ballista.m_maxAmmo - ballista.GetAmmo();
 
@@ -58,7 +58,7 @@ namespace RyfylkiQualityOfLife.Stations
         {
             private static void Prefix(Turret __instance, Humanoid character, bool hold, bool alt, out bool __state)
             {
-                __state = IsOn && alt && !hold && character == Player.m_localPlayer && NeedsAmmo(__instance) && GameAccess.SavedData(__instance) != null && RoomIn(__instance) > 0;
+                __state = IsOn && alt && !hold && character == Player.m_localPlayer && !BallistaSwitch.IsAsked(__instance) && NeedsAmmo(__instance) && GameAccess.SavedData(__instance) != null && RoomIn(__instance) > 0;
                 if (__state)
                 {
                     __instance.GetComponentInParent<ZNetView>().ClaimOwnership();
