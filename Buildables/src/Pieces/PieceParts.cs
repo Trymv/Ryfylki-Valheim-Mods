@@ -5,7 +5,7 @@ namespace RyfylkiBuildables.Pieces
     /// <summary>The things a piece needs besides its look: colliders, snap points and the two looks for its health.</summary>
     internal static class PieceParts
     {
-        private const string SnapTag = "snappoint";
+        public const string SnapTag = "snappoint";
         private const float HiddenBelow = 0.015f;
         private const float DetailsBelow = 0.12f;
 

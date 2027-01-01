@@ -28,6 +28,9 @@ namespace RyfylkiBuildables.Pieces
         /// <summary>It is 3 m high, and the door of the game 2 m.</summary>
         private const float TallDoorShare = 1.5f;
 
+        private const float ThinStoneShare = 0.5f;
+        private const float StepStoneShare = 0.75f;
+
         public static PartSources Sources { get; private set; }
 
         public static void AddAll()
@@ -43,6 +46,10 @@ namespace RyfylkiBuildables.Pieces
                 AddTrapdoor("ryfylki_trapdoor_ashwood", "ashwood_door", TrapdoorMaterial.Ashwood, "Ashwood trapdoor");
                 AddTrapdoor("ryfylki_trapdoor_iron", "iron_grate", TrapdoorMaterial.Iron, "Iron trapdoor");
                 AddTallDoor();
+                AddStoneBlock("ryfylki_stone_thin_1x1", "stone_wall_1x1", StoneShape.Thin, "Stone block 1x0.5", "A stone block of 1x1, half as thick.");
+                AddStoneBlock("ryfylki_stone_thin_2x1", "stone_wall_2x1", StoneShape.Thin, "Stone block 2x0.5", "A stone block of 2x1, half as thick.");
+                AddStoneBlock("ryfylki_stone_step_1x1", "stone_wall_1x1", StoneShape.Step, "L stone block 1x1", "A stone block of 1x1 with a foot of two low steps. You can walk onto the foot, but not onto the top.");
+                AddStoneBlock("ryfylki_stone_step_2x1", "stone_wall_2x1", StoneShape.Step, "L stone block 2x1", "A stone block of 2x1 with a foot of two low steps. You can walk onto the foot, but not onto the top.");
             }
             catch (Exception exception)
             {
@@ -142,6 +149,15 @@ namespace RyfylkiBuildables.Pieces
 
             // Still tagged as a door, so that other mods place it like one.
             Register(prefab, Title, "A door of 2.5 m with a beam on top, 3 m in all.", TallDoorModel.CreateExample(prefab), piece.m_usage);
+        }
+
+        private static void AddStoneBlock(string name, string blockName, StoneShape shape, string title, string description)
+        {
+            GameObject prefab = PrefabManager.Instance.CreateClonedPrefab(name, blockName);
+            StoneBlockModel.Shape(prefab, shape);
+            Piece piece = prefab.GetComponent<Piece>();
+            MultiplyCost(piece, shape == StoneShape.Thin ? ThinStoneShare : StepStoneShare);
+            Register(prefab, title, description, StoneBlockModel.CreateExample(prefab), piece.m_usage);
         }
 
         private static void MultiplyCost(Piece piece, float share)
