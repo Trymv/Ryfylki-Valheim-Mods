@@ -22,7 +22,7 @@ namespace RyfylkiSettlers
     public sealed class SettlersPlugin : BaseUnityPlugin
     {
         public const string PluginId = "trym.valheim.ryfylki.settlers";
-        public const string PluginName = "Ryfylki - Settlers";
+        public const string PluginName = "Ryfylki - Landnám";
         public const string PluginVersion = "0.1.0";
 
         private Harmony _harmony;
@@ -54,7 +54,9 @@ namespace RyfylkiSettlers
         {
             _serverSettings.Update();
             Settings.HandleKeys();
+            TownZones.Update();
             VeinPlacer.Update();
+            MovedTowns.Update();
             MineNews.Update();
             MineList.Update();
             RaidNews.Update();
@@ -107,6 +109,7 @@ namespace RyfylkiSettlers
         {
             PrefabManager.OnVanillaPrefabsAvailable -= AddPrefabs;
             Try(SettlerPrefab.Add);
+            Try(MovedTowns.AddPrefab);
             Try(TablePiece.Add);
             Try(CommanderBook.Add);
             Try(ThrallHorn.Add);

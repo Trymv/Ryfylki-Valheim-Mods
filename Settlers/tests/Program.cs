@@ -26,6 +26,7 @@ internal static class Program
         TestEfficiency();
         TestSwings();
         TestLevels();
+        TestZones();
         TestPrices();
         TestAddingAShare();
         TestTimeUntilEvening();
@@ -62,6 +63,10 @@ internal static class Program
         TestSmith();
         TestLookingAt();
         TestFollowPlaces();
+        TestStrikeSign();
+        TestBallistaSupply();
+        TestLadderChain();
+        TestFloorMap();
         Console.WriteLine(s_failed == 0 ? "All tests passed" : $"{s_failed} checks failed");
         return s_failed;
     }
@@ -76,6 +81,82 @@ internal static class Program
     }
 
     private static bool IsNear(Vector3 first, Vector3 second) => (first - second).magnitude < 0.01f;
+
+    private static void TestStrikeSign()
+    {
+        Check(SignPicture.IsOnProhibition(new Vector2(0.5f, 0.5f)), "the line goes through the middle");
+        Check(SignPicture.IsOnProhibition(new Vector2(0.7f, 0.7f)) && !SignPicture.IsOnProhibition(new Vector2(0.7f, 0.3f)), "the line rises to the right, as in the letter");
+        Check(SignPicture.IsOnProhibition(new Vector2(0.11f, 0.5f)) && SignPicture.IsOnProhibition(new Vector2(0.5f, 0.89f)), "the ring goes all around");
+        Check(!SignPicture.IsOnProhibition(new Vector2(0.95f, 0.95f)), "the line ends at the ring");
+        Color icon = SignPicture.PixelAt(120, 72, 192, (across, up) => Color.blue);
+        Check(icon.b > 0.9f && icon.r < 0.1f, "the picture is seen beside the line");
+        Color hidden = SignPicture.PixelAt(96, 96, 192, (across, up) => Color.blue);
+        Check(hidden.r > 0.5f && hidden.b < 0.2f, "the line is on top of the picture");
+    }
+
+    private static void TestFloorMap()
+    {
+        // A top of 4 x 4 m with a hole of 1 x 3 m from one side, as for a ladder.
+        Vector3? Step(Vector3 from, Vector3 point)
+        {
+            bool isFloor = Mathf.Abs(point.x) <= 2f && Mathf.Abs(point.z) <= 2f;
+            bool isHole = Mathf.Abs(point.x) < 0.5f && point.z < 1f;
+            return isFloor && !isHole ? point : (Vector3?)null;
+        }
+
+        bool IsStraight(Vector3 from, Vector3 to) => System.Linq.Enumerable.Range(0, 21).All(i => Step(from, Vector3.Lerp(from, to, i / 20f)).HasValue);
+        Vector3 start = new Vector3(-1f, 38f, -1f);
+        Vector3 goal = new Vector3(1.2f, 38f, -1.2f);
+        FloorMap map = new FloorMap(start, 9f, Step);
+        System.Collections.Generic.List<Vector3> way = map.WayTo(goal);
+        Check(way.Count > 0 && way[way.Count - 1] == goal && way.Exists(place => place.z >= 1f), "the way leads around the hole");
+        System.Collections.Generic.List<Vector3> corners = FloorMap.Shorten(start, way, IsStraight);
+        Check(corners.Count > 1 && corners.Count < way.Count && corners[corners.Count - 1] == goal, "only the corners are left");
+        Check(!map.Contains(new Vector3(0f, 38f, 0f)) && map.WayTo(new Vector3(0f, 38f, 0f)).Count == 0, "nobody walks into the hole");
+        Check(map.WayTo(new Vector3(1.2f, 35f, -1.2f)).Count == 0, "or to another floor");
+        Check(new FloorMap(start, 9f, (from, point) => point).WayTo(new Vector3(20f, 38f, 0f)).Count == 0, "the map ends somewhere");
+    }
+
+    private static void TestLadderChain()
+    {
+        // The tower of a real town: three ladders with small landings.
+        LadderEnds[] tower =
+        {
+            new LadderEnds(new Vector3(271.97f, 32.03f, -266.31f), new Vector3(270.55f, 34.03f, -267.73f)),
+            new LadderEnds(new Vector3(269.85f, 34.03f, -267.73f), new Vector3(268.43f, 36.03f, -266.31f)),
+            new LadderEnds(new Vector3(268.43f, 36.03f, -265.61f), new Vector3(269.85f, 38.03f, -264.19f)),
+            new LadderEnds(new Vector3(300f, 32f, -300f), new Vector3(300f, 34f, -302f)),
+        };
+        Vector3 post = new Vector3(268.82f, 38.03f, -267.94f);
+        Vector3 chest = new Vector3(270f, 32.13f, -242.54f);
+        System.Collections.Generic.List<Vector3> down = LadderChain.Find(tower, post, chest, (top, place) => true);
+        Check(down.Count == 6 && down[0] == tower[2].Top && down[5] == tower[0].Bottom, "all three ladders lead down, from the top one");
+        System.Collections.Generic.List<Vector3> up = LadderChain.Find(tower, chest, post, (top, place) => true);
+        Check(up.Count == 6 && up[0] == tower[0].Bottom && up[5] == tower[2].Top, "and the same ones up");
+        System.Collections.Generic.List<Vector3> rest = LadderChain.Find(tower, new Vector3(268f, 36.03f, -266f), post, (top, place) => true);
+        Check(rest.Count == 2 && rest[0] == tower[2].Bottom, "from a landing only the last ladder is left");
+        System.Collections.Generic.List<Vector3> middle = LadderChain.Find(tower, new Vector3(271.2f, 33.2f, -267f), post, (top, place) => true);
+        Check(middle.Count == 6 && middle[0] == tower[0].Bottom, "from the middle of the lowest ladder it still counts");
+        Check(LadderChain.Find(tower, chest, chest + Vector3.up, (top, place) => true).Count == 0, "no ladder on the same floor");
+        Check(LadderChain.Find(tower, chest, post, (top, place) => false).Count == 0, "no ladder of another tower");
+        LadderEnds[] circle = { new LadderEnds(new Vector3(0f, 10f, 0f), new Vector3(0f, 10f, 1f)) };
+        Check(LadderChain.Find(circle, new Vector3(0f, 10f, 0f), Vector3.zero, (top, place) => true).Count == 2, "it always ends");
+    }
+
+    private static void TestBallistaSupply()
+    {
+        Check(BallistaSupply.NeedsMissiles(0, 40) && BallistaSupply.NeedsMissiles(30, 40), "a ballista that is not nearly full is filled");
+        Check(!BallistaSupply.NeedsMissiles(31, 40), "nobody walks for a few missiles");
+        Check(!BallistaSupply.NeedsMissiles(0, 0), "a ballista that never runs out is left alone");
+        Check(BallistaSupply.AmountToBring(10, 40, 100) == 30 && BallistaSupply.AmountToBring(10, 40, 7) == 7, "never more than there is room for, or than there is");
+        Check(BallistaSupply.AmountToBring(50, 40, 100) == 0, "never less than nothing");
+        string[] bestFirst = { "Flametal", "Metal", "Wood" };
+        System.Collections.Generic.Dictionary<string, int> chest = new System.Collections.Generic.Dictionary<string, int> { ["Flametal"] = 0, ["Metal"] = 5, ["Wood"] = 80 };
+        Check(BallistaSupply.ChooseKind(string.Empty, 0, bestFirst, kind => chest[kind]) == "Metal", "an empty ballista gets the best there is");
+        Check(BallistaSupply.ChooseKind("Wood", 3, bestFirst, kind => chest[kind]) == "Wood", "a ballista keeps its kind");
+        Check(BallistaSupply.ChooseKind("Flametal", 3, bestFirst, kind => chest[kind]) == null, "another kind does not fit");
+        Check(BallistaSupply.ChooseKind("Flametal", 0, bestFirst, kind => chest[kind]) == "Metal", "what was in an empty ballista does not matter");
+    }
 
     private static void TestSideMoves()
     {
@@ -319,6 +400,39 @@ internal static class Program
             Check(CityLevels.At(level).MostSettlers > CityLevels.At(level - 1).MostSettlers && CityLevels.At(level).LargestSize > CityLevels.At(level - 1).LargestSize, $"level {level} is better");
             Check(CityLevels.At(level).Cost.Count > 0, $"level {level} costs something");
         }
+
+        CityLevel grown = CityLevels.At(5).With(true, true);
+        Check(grown.LargestSize == 20000f && grown.MostSettlers == 25 && grown.Cost.Count == CityLevels.At(5).Cost.Count, "twice the area and five more settlers");
+        Check(CityLevels.At(5).With(false, false).LargestSize == 10000f && CityLevels.At(5).With(false, false).MostSettlers == 20, "nothing more without the upgrades");
+        Check(UpgradeCosts.Landnam.Contains(("Stone", 2000)) && UpgradeCosts.Veizla.Contains(("RoastedCrustPie", 50)), "the costs of the user");
+    }
+
+    private static void TestZones()
+    {
+        Check(ZoneMath.ZoneAt(new Vector3(31f, 0f, -33f)) == (0, -1) && ZoneMath.ZoneAt(new Vector3(33f, 0f, 0f)) == (1, 0), "squares have their middle at 0");
+        AreaRectangle town = new AreaRectangle(new Vector3(297f, 32f, -248f), 160f, 125f, 45f);
+        Vector3 table = town.PointAt(0.05f, 0.05f);
+        List<(int X, int Y)> zones = ZoneMath.ZonesOf(town, table);
+        Check(town.Corners().All(corner => zones.Contains(ZoneMath.ZoneAt(corner))), "all corners are loaded");
+        Check(Enumerable.Range(0, 1000).All(i => zones.Contains(ZoneMath.ZoneAt(town.PointAt(i % 40 / 39f, i / 40 / 24f)))), "no hole in the town");
+        (int X, int Y) middle = ZoneMath.ZoneAt(table);
+        Check(zones.Contains((middle.X - 1, middle.Y - 1)) && zones.Contains((middle.X + 1, middle.Y + 1)), "the squares around the table");
+        Check(zones.Count == zones.Distinct().Count() && zones.Count < 40, $"not too many squares: {zones.Count}");
+        Check(town.Corners().All(corner => ZoneMath.IsNear(town, ZoneMath.ZoneAt(corner).X, ZoneMath.ZoneAt(corner).Y)), "near everywhere in the town");
+        for (int degrees = 0; degrees < 360; degrees += 5)
+        {
+            Vector3 way = new Vector3(Mathf.Sin(degrees * Mathf.Deg2Rad), 0f, Mathf.Cos(degrees * Mathf.Deg2Rad));
+            float distance = 0f;
+            while (town.DistanceTo(town.Center + way * distance) < 49f)
+            {
+                distance += 1f;
+            }
+
+            (int X, int Y) zone = ZoneMath.ZoneAt(town.Center + way * distance);
+            Check(ZoneMath.IsNear(town, zone.X, zone.Y), $"near at 50 m, {degrees} degrees");
+        }
+
+        Check(!ZoneMath.IsNear(town, 20, 20) && !ZoneMath.IsNear(default, 0, 0), "not far away, and not without an area");
     }
 
     private static void TestAddingAShare()
@@ -637,6 +751,10 @@ internal static class Program
         Check(DoorStrength.HealthFactor(1, true) * hitsWithoutUpgrade == 9f, "9 hits in place of 3 after the first upgrade");
         Check(UpgradeCosts.HighestDoors == 5, "five levels");
         Check(UpgradeCosts.ForDoors(4)[0] == ("BlackMetal", 150) && UpgradeCosts.ForDoors(5).Count == 3, "the costs of the user");
+        Check(DoorStrength.BuildingFactor(0) == 1f && DoorStrength.BuildingFactor(5) == 6f, "500% more for buildings at most");
+        Check(UpgradeCosts.HighestDefensiveMeasures == 5, "five levels for buildings");
+        Check(UpgradeCosts.ForDefensiveMeasures(1).SequenceEqual(new[] { ("Coins", 100), ("Wood", 200), ("Stone", 200) }), "no bars at first");
+        Check(UpgradeCosts.ForDefensiveMeasures(5).SequenceEqual(new[] { ("Coins", 500), ("Wood", 200), ("Stone", 200), ("BlackMetal", 10) }), "the last one");
     }
 
     private static void TestCompass()

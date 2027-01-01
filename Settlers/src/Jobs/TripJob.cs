@@ -148,7 +148,7 @@ namespace RyfylkiSettlers.Jobs
         private TripTimes PlanNow(SettlerMind mind) => PlanTrip(mind, TripPlan.SecondsUntilEvening(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec));
 
         /// <param name="destination">Where the settler goes, or null for any direction.</param>
-        protected static Vector3 FindExit(CommanderTable table, Vector3? destination)
+        internal static Vector3 FindExit(CommanderTable table, Vector3? destination)
         {
             Vector3 middle = table.Record.Area.Center;
             float start = Random.Range(0f, 360f);

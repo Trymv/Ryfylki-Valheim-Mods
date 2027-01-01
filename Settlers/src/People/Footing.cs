@@ -32,9 +32,22 @@ namespace RyfylkiSettlers.People
 
         public static bool IsHigh(Vector3 place) => ZoneSystem.instance.GetGroundHeight(place, out float ground) && place.y - ground > HighPlace;
 
+        /// <summary>Neither in a house nor on a tower.</summary>
+        public static bool IsInTheOpen(Vector3 place)
+        {
+            const float roofHeight = 12f;
+            return !IsHigh(place) && !Physics.Raycast(place + Vector3.up, Vector3.up, roofHeight, LayerMask.GetMask("piece"), QueryTriggerInteraction.Ignore);
+        }
+
         public static bool HasFloor(Vector3 place) => Physics.Raycast(place + Vector3.up, Vector3.down, HighPlace, s_solidLayers, QueryTriggerInteraction.Ignore);
 
         public static bool IsBlocked(Vector3 from, Vector3 to) => Physics.Linecast(from, to, s_solidLayers, QueryTriggerInteraction.Ignore);
+
+        /// <param name="ignored">What the line may end in.</param>
+        public static bool IsBlocked(Vector3 from, Vector3 to, Component ignored)
+        {
+            return Physics.Linecast(from, to, out RaycastHit hit, s_solidLayers, QueryTriggerInteraction.Ignore) && !hit.collider.transform.IsChildOf(ignored.transform);
+        }
 
         /// <param name="wanted">The best direction, in degrees around the upright axis.</param>
         /// <returns>The direction nearest to the wanted one that does not look into a wall, or the one with the farthest view.</returns>

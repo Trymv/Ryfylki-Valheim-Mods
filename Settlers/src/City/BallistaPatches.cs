@@ -14,7 +14,7 @@ namespace RyfylkiSettlers.City
         /// <summary>Whether a ballista that knows its people looks for a target now.</summary>
         public static bool IsAiming { get; set; }
 
-        public static bool IsKnownBy(Turret ballista) => Cities.At(ballista.transform.position)?.Record.HasBallistaDefence == true;
+        public static bool IsKnownBy(Turret ballista) => DefensiveMeasures.TownAround(ballista.transform.position)?.Record.HasBallistaDefence == true;
 
         /// <summary>Players, settlers and the animals of the town.</summary>
         public static bool IsFriend(Character character) => character.IsPlayer() || character is SettlerBody || character.IsTamed();

@@ -20,6 +20,7 @@ namespace RyfylkiSettlers.Data
         private const int FormatWithStyles = 12;
         private const int FormatWithTax = 13;
         private const int FormatWithHealers = 15;
+        private const int FormatWithMoves = 18;
 
         private readonly Dictionary<SettlerJob, JobShares> _shares = new Dictionary<SettlerJob, JobShares>();
 
@@ -136,6 +137,23 @@ namespace RyfylkiSettlers.Data
 
         public bool IsAway => AwayUntil > 0d;
 
+        /// <summary>Left with a town that moves, and waits until the player lets the settler appear in the new one.</summary>
+        public bool IsPacked { get; set; }
+
+        /// <summary>Forgets everything that belongs to the old place. Mines are far away anyway, so they stay.</summary>
+        public void LeavePlace()
+        {
+            BedId = 0L;
+            ChestId = 0L;
+            WorkArea = default;
+            HasGuardPost = false;
+            GuardPost = default;
+            GuardDirection = null;
+            PatrolPlaces.Clear();
+            HasFallenBody = false;
+            CompanionOf = 0L;
+        }
+
         /// <param name="today">The number of the day. Somebody without a job pays the first tax on the next one.</param>
         public void ChangeJob(SettlerJob job, long today)
         {
@@ -219,6 +237,11 @@ namespace RyfylkiSettlers.Data
                 settler.Style = package.ReadBool() ? GuardStyle.Healer : settler.Style;
             }
 
+            if (format >= FormatWithMoves)
+            {
+                settler.IsPacked = package.ReadBool();
+            }
+
             // Those without a job have nothing to stop.
             settler.IsOffDuty &= settler.Job != SettlerJob.None;
 
@@ -286,6 +309,7 @@ namespace RyfylkiSettlers.Data
             package.Write((int)LastJob);
             package.Write(TaxedDay);
             package.Write(Style == GuardStyle.Healer);
+            package.Write(IsPacked);
         }
 
         private void ReadMoreJobs(ZPackage package)

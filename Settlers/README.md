@@ -1,4 +1,4 @@
-# Ryfylki - Settlers
+# Ryfylki - Landnám
 
 Build a town in Valheim and let settlers work for you. Settlers need a house and food, use their own chest, and are managed from
 the **Jarl's Table**.
@@ -33,7 +33,11 @@ While you choose something in the world, attack chooses and Escape cancels. For 
 - Settlers and thralls never damage what players built.
 - Settlers without a job walk around in the town or stay at home, and pay a **tax**: 1 to 10 coins each day. The better both the food and the comfort at the bed are, the faster it rises: about 3 coins in the middle, and 10 only with the best of both. They bring it to the shared chest
   between 6:00 and 9:00. They need a bed with a roof above it. Hungry settlers pay nothing.
+- While a player is in the town or within 50 m of it, the whole town stays loaded, so settlers also work at the other end of a large one. It can be turned off with F7 (Load the whole town).
 - The table can be moved inside the town. It cannot be removed while there are settlers.
+- **Move Town** (the red button on the General page) takes the town to another place. Everybody walks out and disappears within 2 minutes, and the table is removed. The next Jarl's Table that the same
+  character builds in this world gets the name, the level, the research and all settlers. Press **Spawn** beside each of them there: it is free, and they keep their job and gear. Buildings and chests stay, and the area,
+  beds, chests, work areas, posts and gates are chosen again. Until everybody is gone, the move can be stopped.
 
 | Level | Largest area | Settlers | Cost |
 | --- | --- | --- | --- |
@@ -51,7 +55,7 @@ While you choose something in the world, attack chooses and Escape cancels. For 
 - With the upgrade **Scout**, the tab General warns about 5 minutes before a raid, and you can hang up a **Warning Bell** (20 iron, near a forge) below a roof.
   It rings at the warning and for 15 seconds when the raid begins, and is heard in the whole town.
 
-- With the upgrade **Call to arms**, press Shift + E at the Warning Bell or the button on the tab General during a raid. For 3 minutes everybody with a weapon joins the fight, thralls too,
+- With the upgrade **Call to arms**, press Shift + E at the Warning Bell or the button on the tab General during a raid, or whenever enemies are in the town. For 3 minutes everybody with a weapon joins the fight, thralls too,
   and all of them, guards too, have 150 more health and do 15% more damage. The town must have a Warning Bell, which then rings. The next call is possible 5 minutes after the end. Those who are badly hurt still run home.
 
 ### The travelling merchant
@@ -64,6 +68,8 @@ Ores and other rare things are only there now and then. There is a limit for eac
 ## Settlers
 
 - One piece of food lasts a day. They take the best in the shared chest, then in their own chest.
+- **Strike**: settlers without a bed, or hungry ones when there is no food in the shared chest and their own chest, walk around in the town with a sign.
+  It shows a bed or food with a red Ø over it. They go back to work when they have what they miss. Guards on strike still fight when monsters come.
 - **Stop working** gives a settler free time: they walk around in the town and talk to the others, and need no food and no pay.
 - They work for a while and then rest at home. Better food and more comfort at the bed make the rest shorter.
 - At 18:00 they go home and sit on a chair if there is one. They sleep from 21:00 to 6:00. Guards stay on duty, unless you change it with F7.
@@ -76,7 +82,7 @@ Ores and other rare things are only there now and then. There is a limit for eac
 
 | Job | Needs | What it does |
 | --- | --- | --- |
-| Guard | 2 coins a day in the shared chest. Weapon, shield and armour from you | Stands at a post and looks where you point the arrow (scroll to turn it), patrols (walking or running), or goes after everything that attacks a settler. Without a post, walks around the town. On a round, guards stay on roads and floors in the open. Somebody who was pushed away from the post goes back. **Combat style**: Aggressive stays close to the enemy; Defensive steps back after each hit, keeps archers at a distance, and stays away below half health; Healer (after research) fights the same way, and revives dead settlers in 5 seconds when no enemy is within 12 m and nothing attacks the healer. An archer on a tower shoots from there, and goes down to help when nothing can be hit. Brings home what its kills drop. A shield counts as some armour. Fights close, or with a bow or crossbow from a tool slot, without arrows |
+| Guard | 2 coins a day in the shared chest. Weapon, shield and armour from you | Stands at a post and looks where you point the arrow (scroll to turn it), patrols (walking or running), or goes after everything that attacks a settler. Without a post, walks around the town. On a round, guards stay on roads and floors in the open. Somebody who was pushed away from the post goes back. **Combat style**: Aggressive stays close to the enemy; Defensive steps back after each hit, keeps archers at a distance, and stays away below half health; Healer (after research) fights the same way, and revives dead settlers in 5 seconds when no enemy is within 12 m and nothing attacks the healer. An archer on a tower shoots from there, and goes down to help when nothing can be hit. Brings home what its kills drop. Fills ballistas in the town and up to 20 m around it that are three quarters full or less with missiles from its own chest: the kind that is already in the ballista, or the best one when it is empty. A ballista on a parapet is filled from the floor below it. A shield counts as some armour. Fights close, or with a bow or crossbow from a tool slot, without arrows |
 | Forester | A work area within 100 m of the town, and an axe in a tool slot | Fells the trees that the axe is good enough for, and plants new ones in the shares you choose. A better axe fells more trees in each round. With nothing else to do, takes care of small trees, which then grow faster. Can also only plant and take care, with more distance between the trees |
 | Farmer | A work area, a cultivator in a tool slot, seeds in the chest | Harvests ripe crops and plants new ones in the shares you choose. Only uses ground that you have cultivated |
 | Miner | A mine, and a pickaxe that is good enough in a tool slot | Works in the mine you choose. One miner for each mine |
@@ -133,7 +139,7 @@ All research is paid from your inventory and the chests in the town.
 
 - **Armour** (five levels): settlers, guards and thralls only get half of what their armour is worth. Each level adds 10%, up to all of it.
 - **Damage** (five levels): each level makes all settlers, guards and thralls hit 10% harder.
-- **Stamina**, **Healer**, **Berserker Tactics**, **Troll Tactics**, **Ballista Defence** and **Reinforced Doors**: see below.
+- **Stamina**, **Healer**, **Berserker Tactics**, **Troll Tactics**, **Ballista Defence**, **Reinforced Doors** and **Defensive Measures**: see below.
 
 | Level | Coins | Bars | For armour | For damage |
 |---|---|---|---|---|
@@ -156,6 +162,8 @@ Each of the five upgrades gives guards and thralls 25 more, and it comes back 10
 
 The other upgrades:
 
+- **Landnám** (1000 coins, 2000 stone, 2000 wood): the largest area of every town level is twice as large, so 20000 m² at level 5. No side is longer than 160 m.
+- **Veizla** (3000 coins, 50 lox pies, 50 honey glazed chickens, 50 roasted crust pies): 5 more settlers at every town level.
 - **Bows** (25 coins): guards and thralls can fight with a bow or crossbow.
 - **Scout** (100 bronze, 50 troll hides, 250 coins): warns before a raid. See above.
 - **Call to arms** (20 silver, 250 coins, after Scout): everybody fights in a raid. See above.
@@ -163,10 +171,14 @@ The other upgrades:
 - **Berserker Tactics** (3 Berserker trophies, 20 black metal): everybody who fights a Berserker runs from the great slam.
   Those with a bow or crossbow in a tool slot keep away and shoot, guards without the upgrade Bows too. The others hit it from behind when it fights somebody else, also during the slam, or wait for the slam and hit afterwards.
 - **Troll Tactics** (3 troll trophies, 50 coins): the same for trolls. Everybody runs from the slam and the swings of a tree trunk, archers keep away and shoot, and the others hit from behind when they can, or after each heavy attack.
-- **Ballista Defence** (2500 coins, 200 black metal, 250 Yggdrasil wood, 20 mechanical springs): ballistas in the town do not shoot at players, settlers and tame animals.
-- **Reinforced Doors** (five levels): each level gives wooden doors and gates 200% more health, and those of metal and stone 50% more.
+- **Ballista Defence** (2500 coins, 200 black metal, 250 Yggdrasil wood, 20 mechanical springs): ballistas in the town and up to 20 m around it do not shoot at players, settlers and tame animals.
+- **Reinforced Doors** (five levels): each level gives wooden doors and gates 200% more health, and those of metal and stone 50% more, everywhere in the world. Gates of camps and ruins do not count.
+- **Defensive Measures** (five levels): each level gives everything you built, except doors and gates, 100% more health, everywhere in the world. Costs 200 wood and 200 stone each time, 100 coins more each time (100 to 500),
+  and from the second level on 10 bars: bronze, iron, silver and black metal. While the town is protected, monsters only damage buildings outside of it, but spikes also wear out by each monster that they hurt.
 - **Portals**: metals and other things that are not allowed through portals. Each upgrade opens one biome for all players of the world, and costs what its boss leaves behind and 25 bars.
   The first one is for copper, tin and bronze and costs the trophy of the Elder and 25 bronze. The next ones are iron, silver, black metal, dvergr things, flametal and gold.
+
+**Reinforced Doors**, **Defensive Measures** and **Portals** count for all towns and players of the world. Everything else belongs to one town.
 
 The rule about bosses can be turned off with F7.
 
@@ -208,7 +220,7 @@ In the console (F5), after `devcommands`, while you are in a town. Tab completes
 
 - `ryfylki_raid` lists the raids. `ryfylki_raid <raid>` starts one at the town at once, and `ryfylki_raid <raid> 60` after a warning of 60 seconds, with scout and bell. A part of the name is enough. Host only.
 - `ryfylki_merchant` lets the merchant come to the town now, also at night. It takes about 20 seconds until they appear outside.
-- `ryfylki_reset upgrades` takes away all upgrades: the level of the town, everything in Research, and the portals of the whole world. Settlers and the area stay.
+- `ryfylki_reset upgrades` takes away all upgrades: the level of the town, everything in Research, and the portals, doors and buildings of the whole world. Settlers and the area stay.
 - `ryfylki_reset items` empties all chests in the town. `ryfylki_reset all` does both. **Nothing brings them back.**
 
 ## Build

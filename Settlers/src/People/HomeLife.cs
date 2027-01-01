@@ -78,7 +78,7 @@ namespace RyfylkiSettlers.People
             mind.Body.Status = _isHome ? status : "Going home";
             if (_isHome)
             {
-                mind.Stop();
+                mind.StandAround(dt);
             }
         }
 

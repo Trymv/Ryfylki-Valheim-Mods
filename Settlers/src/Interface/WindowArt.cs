@@ -100,6 +100,9 @@ namespace RyfylkiSettlers.Interface
             return new RectOffset(Mathf.RoundToInt(border.x), Mathf.RoundToInt(border.z), Mathf.RoundToInt(border.w), Mathf.RoundToInt(border.y));
         }
 
+        /// <summary>For painting with it.</summary>
+        public static Texture2D CopyOf(Sprite sprite) => Copy(sprite, Color.white, Color.clear);
+
         /// <summary>The original cannot be read directly, but the graphics card can draw it onto something that can.</summary>
         private static Texture2D Copy(Sprite sprite, Color tint, Color background)
         {

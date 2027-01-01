@@ -18,6 +18,10 @@ namespace RyfylkiSettlers.People
         private const string LyingAnimation = "attach_bed";
         private const string WakeUpAnimation = "wakeup";
         private const string DrawAnimation = "drawpercent";
+        private const float SecondsOfClaim = 1f;
+        private const string WalkAnimation = "forward_speed";
+        private const string PoseNumber = "statef";
+        private const string PoseKind = "statei";
         private const string BoltKind = "$ammo_bolts";
 
         /// <summary>Settlers never block, so a shield gives some armour in its place.</summary>
@@ -27,12 +31,16 @@ namespace RyfylkiSettlers.People
         /// <summary>The share of the full health after being revived on the spot.</summary>
         private const float HealthAfterRevival = 0.5f;
 
+        private const string KneelAnimation = "emote_kneel";
+        private const string EndOfPose = "emote_stop";
+
         private static readonly int s_settlerKey = "ryfylki.settlers.settler".GetStableHashCode();
         private static readonly int s_tableKey = "ryfylki.settlers.table".GetStableHashCode();
         private static readonly int s_nameKey = "ryfylki.settlers.name".GetStableHashCode();
         private static readonly int s_statusKey = "ryfylki.settlers.status".GetStableHashCode();
         private static readonly int s_fallenKey = "ryfylki.settlers.fallen".GetStableHashCode();
         private static readonly int s_damageKey = "ryfylki.settlers.damage".GetStableHashCode();
+        private static readonly int s_signKey = "ryfylki.settlers.sign".GetStableHashCode();
 
         private readonly HashSet<Component> _passable = new HashSet<Component>();
         private SettlerRecord _settler;
@@ -50,6 +58,14 @@ namespace RyfylkiSettlers.People
         private Vector3 _placeBeforeRest;
         private SettlerBody _talkPartner;
         private float _talkTime;
+        private bool _isKneeling;
+        private Vector3 _claimedPlace;
+        private float _claimedAt = float.NegativeInfinity;
+        private Vector3 _glideStart;
+        private Vector3 _glideEnd;
+        private float _glideHeight;
+        private float _glideBegan;
+        private float _glideSeconds;
 
         public static List<SettlerBody> All { get; } = new List<SettlerBody>();
 
@@ -61,7 +77,10 @@ namespace RyfylkiSettlers.People
         /// <summary>Dead, but not yet gone.</summary>
         public bool IsFallen => m_nview.IsValid() && m_nview.GetZDO().GetBool(s_fallenKey);
 
-        public bool IsHeldInPlace => IsResting || IsFallen;
+        public bool IsHeldInPlace => IsResting || IsFallen || IsGliding;
+
+        /// <summary>On a ladder, or stepping up on something.</summary>
+        public bool IsGliding => _glideSeconds > 0f;
 
         /// <summary>The tree or crop this settler is working on, so that others choose another one.</summary>
         public Component Goal { get; set; }
@@ -94,6 +113,19 @@ namespace RyfylkiSettlers.People
                 if (Status != value)
                 {
                     m_nview.GetZDO().Set(s_statusKey, value);
+                }
+            }
+        }
+
+        /// <summary>What the settler holds up during a strike, for everybody to see.</summary>
+        public StrikeReason Sign
+        {
+            get => m_nview.IsValid() ? (StrikeReason)m_nview.GetZDO().GetInt(s_signKey) : StrikeReason.None;
+            private set
+            {
+                if (Sign != value)
+                {
+                    m_nview.GetZDO().Set(s_signKey, (int)value);
                 }
             }
         }
@@ -187,6 +219,31 @@ namespace RyfylkiSettlers.People
             }
         }
 
+        /// <summary>With the weapons on the back. Call this again and again during the strike.</summary>
+        public void HoldSign(StrikeReason reason)
+        {
+            HoldTool(null);
+
+            // A player can give new gear at any time, which comes into the hands first.
+            if (LeftItem != null || RightItem != null)
+            {
+                HideHandItems(false, false);
+            }
+
+            Sign = reason;
+            PoseArms(ItemDrop.ItemData.AnimationState.Torch);
+        }
+
+        public void PutSignDown()
+        {
+            if (Sign != StrikeReason.None)
+            {
+                Sign = StrikeReason.None;
+                PoseArms(ItemDrop.ItemData.AnimationState.Unarmed);
+                EquipGear();
+            }
+        }
+
         /// <summary>The arms draw the string of a bow back. Crossbows have no such movement.</summary>
         public void ShowDrawing(bool isDrawing)
         {
@@ -246,6 +303,22 @@ namespace RyfylkiSettlers.People
 
         public void PlayAnimation(string trigger) => m_zanim.SetTrigger(trigger);
 
+        /// <summary>Stays on the knees until <see cref="StandUp"/>.</summary>
+        public void Kneel()
+        {
+            _isKneeling = true;
+            PlayAnimation(KneelAnimation);
+        }
+
+        public void StandUp()
+        {
+            if (_isKneeling)
+            {
+                _isKneeling = false;
+                PlayAnimation(EndOfPose);
+            }
+        }
+
         public void LieDown(Bed bed) => Rest(bed, bed.m_spawnPoint, LyingAnimation);
 
         public void SitDown(Chair chair) => Rest(chair, chair.m_attachPoint, chair.m_attachAnimation);
@@ -291,15 +364,64 @@ namespace RyfylkiSettlers.People
         /// <summary>Where the settler came from, unless that is on top of the bed or between other things.</summary>
         private Vector3 FindPlaceBeside(Component furniture)
         {
-            Vector3 goal = Cities.Find(TableId)?.transform.position ?? _placeBeforeRest;
-            bool canStand = furniture == null || (FreePlace.IsFree(_placeBeforeRest, furniture) && Pathfinding.instance.HavePath(_placeBeforeRest, goal, GentlePaths.Climber));
-            return !canStand && FreePlace.TryFind(furniture.transform.position, furniture, goal, out Vector3 place) ? place : _placeBeforeRest;
+            bool canStand = furniture == null || (FreePlace.IsFree(_placeBeforeRest, furniture) && FreePlace.HasExit(_placeBeforeRest));
+            return !canStand && FreePlace.TryFind(furniture.transform.position, furniture, out Vector3 place) ? place : _placeBeforeRest;
+        }
+
+        /// <summary>Whether the settler only stands around, or steps aside to do so.</summary>
+        public bool HasClaim => Time.time - _claimedAt < SecondsOfClaim;
+
+        /// <summary>Nobody else shall choose this place to stand around. Must be repeated.</summary>
+        public void ClaimPlace(Vector3 place)
+        {
+            _claimedPlace = place;
+            _claimedAt = Time.time;
+        }
+
+        public bool IsClaiming(Vector3 place, float distance) => HasClaim && Vector3.Distance(_claimedPlace, place) < distance;
+
+        /// <summary>Moves straight to a place near by, where walking and jumping would not end exactly.</summary>
+        /// <param name="height">How far the way bends upwards in the middle, in metres. 0 for a ladder.</param>
+        /// <param name="speed">In metres each second.</param>
+        public void Glide(Vector3 place, float height, float speed)
+        {
+            const float shortest = 0.1f;
+            _glideStart = transform.position;
+            _glideEnd = place;
+            _glideHeight = height;
+            _glideBegan = Time.time;
+            _glideSeconds = Mathf.Max(shortest, Vector3.Distance(_glideStart, _glideEnd) / speed);
+        }
+
+        private void MoveOnGlide()
+        {
+            const float stepsOfWalking = 1.5f;
+            float share = Mathf.Clamp01((Time.time - _glideBegan) / _glideSeconds);
+            Vector3 way = _glideEnd - _glideStart;
+            way.y = 0f;
+            Vector3 place = Vector3.Lerp(_glideStart, _glideEnd, share) + Vector3.up * _glideHeight * 4f * share * (1f - share);
+            if (way.sqrMagnitude > 0.01f)
+            {
+                transform.rotation = Quaternion.LookRotation(way);
+                SetLookDir(way.normalized);
+            }
+
+            bool isThere = share >= 1f;
+            m_zanim.SetFloat(WalkAnimation, isThere ? 0f : stepsOfWalking);
+            _glideSeconds = isThere ? 0f : _glideSeconds;
+            PutAt(place);
         }
 
         /// <summary>Called instead of the normal movement while the settler rests or lies on the ground.</summary>
         public void StayInPlace()
         {
             m_body.angularVelocity = Vector3.zero;
+            if (IsGliding && !IsFallen)
+            {
+                MoveOnGlide();
+                return;
+            }
+
             if (!IsResting)
             {
                 // Somebody who dies in the air still has to fall down.
@@ -444,8 +566,20 @@ namespace RyfylkiSettlers.People
             }
 
             Bed bed = table.Objects.FindBed(settler.BedId);
-            Vector2 around = Random.insideUnitCircle.normalized * 2f;
-            return bed != null ? bed.m_spawnPoint.position : table.transform.position + new Vector3(around.x, 0f, around.y);
+            return bed != null ? bed.m_spawnPoint.position : PlaceBeside(table);
+        }
+
+        /// <summary>On free floor in the same room, as the table can stand against a wall. In the worst case on the table, from where everybody climbs down.</summary>
+        private static Vector3 PlaceBeside(CommanderTable table)
+        {
+            Vector3 middle = table.transform.position;
+            Vector3? room = ElbowRoom.FindRoom(null, middle);
+            if (room.HasValue)
+            {
+                return room.Value;
+            }
+
+            return FreePlace.TryFind(middle, table, out Vector3 place) ? place : middle + Vector3.up;
         }
 
         private static int HashOf(string prefabName) => string.IsNullOrEmpty(prefabName) ? 0 : prefabName.GetStableHashCode();
@@ -455,7 +589,9 @@ namespace RyfylkiSettlers.People
         private void Fall()
         {
             GetUp();
+            _glideSeconds = 0f;
             Goal = null;
+            Sign = StrikeReason.None;
             m_nview.GetZDO().Set(s_fallenKey, true);
             SetHealth(0f);
             m_zanim.SetBool(LyingAnimation, true);
@@ -501,10 +637,20 @@ namespace RyfylkiSettlers.People
             _isDressed = true;
             _wornGear = _settler.Gear;
             _tool = null;
+
+            // Otherwise a weapon that was taken away stays on the back during a strike.
+            ShowHandItems(false, false);
             UnequipAllItems();
             GetInventory().RemoveAll();
             GearBox.ItemsOf(_settler).ToList().ForEach(item => GetInventory().AddItem(item.Clone()));
             EquipGear();
+        }
+
+        /// <summary>The game only does this for things that are held.</summary>
+        private void PoseArms(ItemDrop.ItemData.AnimationState state)
+        {
+            m_zanim.SetFloat(PoseNumber, (float)state);
+            m_zanim.SetInt(PoseKind, (int)state);
         }
 
         private void EquipGear()
