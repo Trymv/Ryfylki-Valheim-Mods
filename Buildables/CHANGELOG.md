@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.4.1
 
+- The foot of the L stone blocks has two low steps of 0.25 m, so that you can walk onto it. The top is still too high to walk onto. Blocks that already stand change too.
+
+## 0.4.0
+
+- New pieces: stone block 1x0.5 and 2x0.5, half as thick as the stone blocks of the game. They cost half as much.
+- New pieces: L stone block 1x1 and 2x1, without the upper front corner. They cost three quarters as much.
 - Enter leaves a text field in the F7 window.
 - Servers check messages from players more strictly. Not tested on a server yet.
 

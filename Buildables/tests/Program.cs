@@ -21,6 +21,8 @@ internal static class Program
         TestQuestionInCircleEnds();
         TestLowerRowLimitWaits();
         TestBodyFitsThroughTrapdoor();
+        TestThinBlock();
+        TestStepBlock();
         Console.WriteLine(s_failed == 0 ? "All tests passed" : $"{s_failed} checks failed");
         return s_failed;
     }
@@ -32,6 +34,107 @@ internal static class Program
             s_failed++;
             Console.WriteLine($"FAILED: {what}");
         }
+    }
+
+    private static void TestThinBlock()
+    {
+        SolidMesh thin = ThinBlock.From(CreateBlock(1f, 0f));
+        Check(Mathf.Abs(VolumeOf(thin) - 1f) < 0.001f, "the thin block has half of the volume");
+        Check(thin.Vertices.TrueForAll(vertex => Mathf.Abs(vertex.Position.z) < 0.2501f), "the thin block is half as thick");
+
+        // One metre is one step in the texture of the test block, and it must stay so.
+        for (int i = 0; i < thin.Triangles.Count; i += 3)
+        {
+            Vector3 edge = thin.PositionAt(i + 1) - thin.PositionAt(i);
+            Vector2 inTexture = thin.Vertices[thin.Triangles[i + 1]].Uv - thin.Vertices[thin.Triangles[i]].Uv;
+            Check(Mathf.Abs(edge.magnitude - inTexture.magnitude) < 0.001f, "the texture of the thin block is not stretched");
+        }
+    }
+
+    private static void TestStepBlock()
+    {
+        foreach (float halfLength in new[] { 0.5f, 1f })
+        {
+            SolidMesh step = StepBlock.From(CreateBlock(halfLength, 0f), halfLength);
+            Check(Mathf.Abs(VolumeOf(step) - (halfLength * 2f * 11f / 16f)) < 0.001f, "the step block has eleven sixteenths of the volume");
+            Check(step.Vertices.TrueForAll(vertex => HeightAt(vertex.Position.z) > vertex.Position.y - 0.001f), "nothing sticks out above the steps");
+
+            // Ends that bulge do not meet the folded sides by themselves.
+            const float Bulge = 0.08f;
+            SolidMesh uneven = StepBlock.From(CreateBlock(halfLength, Bulge), halfLength);
+            Check(Mathf.Abs(OpeningOf(uneven)) < 0.001f, "the ends of an uneven step block are closed");
+        }
+    }
+
+    private static float HeightAt(float depth)
+    {
+        if (depth < 0.001f)
+        {
+            return 0.5f;
+        }
+
+        return depth < 0.251f ? 0f : -0.25f;
+    }
+
+    /// <summary>A block of 1 m with own corners for each side, and a texture where one metre is one step.</summary>
+    /// <param name="bulge">How far the middle of both ends sticks out.</param>
+    private static SolidMesh CreateBlock(float halfLength, float bulge)
+    {
+        SolidMesh block = new SolidMesh();
+        foreach (Vector3 normal in new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back })
+        {
+            Vector3 across = normal.x == 0f ? Vector3.right : Vector3.up;
+            Vector3 along = Vector3.Cross(normal, across);
+            float halfAcross = normal.x == 0f ? halfLength : 0.5f;
+            Vector3 middle = normal * (normal.x == 0f ? 0.5f : halfLength + bulge);
+            int first = block.Vertices.Count;
+            AddCorner(0f, 0f);
+            foreach ((float a, float b) in new[] { (-1f, -1f), (1f, -1f), (1f, 1f), (-1f, 1f) })
+            {
+                AddCorner(a * halfAcross, b * 0.5f);
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                block.Triangles.AddRange(new[] { first, first + 1 + i, first + 1 + ((i + 1) % 4) });
+            }
+
+            void AddCorner(float a, float b)
+            {
+                bool isMiddle = a == 0f && b == 0f;
+                Vector3 place = (isMiddle || normal.x == 0f ? middle : normal * halfLength) + (across * a) + (along * b);
+                block.Add(new SolidVertex { Position = place, Normal = normal, Tangent = new Vector4(1f, 0f, 0f, 1f), Uv = new Vector2(a, b) });
+            }
+        }
+
+        return block;
+    }
+
+    private static float VolumeOf(SolidMesh mesh)
+    {
+        float volume = 0f;
+        for (int i = 0; i < mesh.Triangles.Count; i += 3)
+        {
+            volume += Vector3.Dot(mesh.PositionAt(i), Vector3.Cross(mesh.PositionAt(i + 1), mesh.PositionAt(i + 2))) / 6f;
+        }
+
+        return volume;
+    }
+
+    /// <summary>The sides of a closed model point equally much in all directions, so their sum is zero.</summary>
+    private static float OpeningOf(SolidMesh mesh)
+    {
+        Vector3 sum = Vector3.zero;
+        Vector3 sumAtEnd = Vector3.zero;
+        for (int i = 0; i < mesh.Triangles.Count; i += 3)
+        {
+            Vector3 area = Vector3.Cross(mesh.PositionAt(i + 1) - mesh.PositionAt(i), mesh.PositionAt(i + 2) - mesh.PositionAt(i));
+            sum += area;
+            sumAtEnd += area * mesh.CenterOf(i).x;
+        }
+
+        // Both ends are alike, so the second sum finds openings that would cancel each other out in the first one.
+        return sum.magnitude + Mathf.Abs(sumAtEnd.y) + Mathf.Abs(sumAtEnd.z);
     }
 
     private static void TestBodyFitsThroughTrapdoor()
