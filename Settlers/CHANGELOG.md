@@ -130,3 +130,27 @@
   - With Berserker or Troll Tactics, those without a bow go behind the enemy when it fights somebody else, and hit it there also during the slam.
   - Biomes and Efficiency are also paid from the chests in the town.
   - Towns from this version cannot be read by older ones.
+  - **Strike**: settlers without a bed or food walk around in the town with a sign that shows what is missing.
+  - Guards fill the ballistas in the town with missiles from their own chest.
+  - Settlers climb stepladders between small landings, such as inside a tower, without waiting for the map of the game.
+  - Nobody is put on top of the Jarl's Table, a bed or a chest any more, and those who stand on one step down.
+  - Guards step onto a parapet in place of jumping over it, stay away from the edge, and are not thrown off a tower by a hit.
+  - Guards can fill ballistas that stand on a parapet.
+  - Guards find their way around the hole of a ladder on top of a tower, and no longer walk down and up again without filling the ballista.
+  - Settlers who only stand around step aside when somebody else stands in the same place. Without a way, not all of them go to the same spot beside the Jarl's Table.
+  - Call to arms is possible whenever enemies are in the town, not only during a raid.
+  - New settlers wear a Rag Tunic and Rag Trousers.
+  - Research **Defensive Measures**: 100% more health for everything you built, except doors and gates, with each of five levels, everywhere in the world.
+  - **Reinforced Doors** counts for all doors and gates that players built, everywhere in the world.
+  - Reinforced Doors and Defensive Measures are shared by all towns of the world, as Portals. The best level of the old towns counts.
+  - **Move Town**: everybody leaves, and the next Jarl's Table that you build gets the town with its level, research and settlers.
+  - After the town was loaded, settlers no longer all walk to the same spot at the Jarl's Table. Those who wait in the same place step aside at once.
+  - Settlers do not talk through walls any more. You only see what they say within 8 m, and not through a wall.
+  - Guards also fill ballistas that stand up to 20 m outside of the town. **Ballista Defence** counts for those as well.
+  - Research **Landnám**: the town can be twice as large at every level. Research **Veizla**: 5 more settlers at every level.
+  - The whole town stays loaded while a player is in it or within 50 m (setting "Load the whole town", on).
+  - Settlers without a bed appear on free floor beside the Jarl's Table, and never inside a wall.
+  - The mod is now called **Ryfylki - Landnám**, before Ryfylki - Settlers. Towns and settings stay as they are.
+  - Healers stand up again after they revived somebody.
+  - Settlers only jump when something low is in the way, and no longer when they are stuck for another reason.
+  - Guards who look after the settlers prefer roads and floors, walk further each time and do not turn back to where they came from. In the open, nobody climbs over rocks just to take a walk.

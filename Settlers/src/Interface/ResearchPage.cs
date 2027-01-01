@@ -99,6 +99,7 @@ namespace RyfylkiSettlers.Interface
             DrawTrollTactics(player, table);
             DrawBallistas(player, table);
             DrawDoors(player, table);
+            DrawDefensiveMeasures(player, table);
         }
 
         private static void DrawArmour(Player player, CommanderTable table)
@@ -164,9 +165,23 @@ namespace RyfylkiSettlers.Interface
 
         private static void DrawDoors(Player player, CommanderTable table)
         {
-            int level = table.Record.DoorLevel;
+            int level = DefensiveMeasures.Doors.Rank;
             IReadOnlyList<(string Item, int Amount)> cost = level >= UpgradeCosts.HighestDoors ? null : UpgradeCosts.ForDoors(level + 1);
-            DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Reinforced Doors", (level, UpgradeCosts.HighestDoors), null, DescribeDoors(level), $"More health for all doors and gates in the town. Each star: {DescribeDoors(1)}", cost, () => CityActions.RaiseDoors(player, table));
+            DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Reinforced Doors", (level, UpgradeCosts.HighestDoors), null, DescribeDoors(level), $"More health for all doors and gates that players built, everywhere in this world. Counts for all towns. Each star: {DescribeDoors(1)}", cost, () => CityActions.RaiseDoors(player, table, level + 1));
+        }
+
+        private static void DrawDefensiveMeasures(Player player, CommanderTable table)
+        {
+            int level = DefensiveMeasures.Buildings.Rank;
+            IReadOnlyList<(string Item, int Amount)> cost = level >= UpgradeCosts.HighestDefensiveMeasures ? null : UpgradeCosts.ForDefensiveMeasures(level + 1);
+            string tooltip = $"More health for everything that players built, everywhere in this world, except doors and gates. Counts for all towns. Each star: {DescribeDefensiveMeasures(1)}";
+            DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Defensive Measures", (level, UpgradeCosts.HighestDefensiveMeasures), null, DescribeDefensiveMeasures(level), tooltip, cost, () => CityActions.RaiseDefensiveMeasures(player, table, level + 1));
+        }
+
+        private static string DescribeDefensiveMeasures(int level)
+        {
+            const float percent = 100f;
+            return $"Buildings +{(DoorStrength.BuildingFactor(level) - 1f) * percent:0}% health";
         }
 
         private static string DescribeDoors(int level)
@@ -178,6 +193,8 @@ namespace RyfylkiSettlers.Interface
         private static void DrawTown(Player player, CommanderTable table)
         {
             CityRecord record = table.Record;
+            DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Landnám", (record.HasLandnam ? 1 : 0, 1), null, "The town can be twice as large", $"Doubles the largest area at every town level. Now: {record.Limits.LargestSize:0} m². Afterwards choose a larger area on the General page", record.HasLandnam ? null : UpgradeCosts.Landnam, () => CityActions.UnlockLandnam(player, table));
+            DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Veizla", (record.HasVeizla ? 1 : 0, 1), null, $"Room for {CityLevel.MoreSettlers} more settlers", $"{CityLevel.MoreSettlers} more settlers can live in the town at every town level. Now: {record.Limits.MostSettlers}. You still hire them as usual", record.HasVeizla ? null : UpgradeCosts.Veizla, () => CityActions.UnlockVeizla(player, table));
             DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Bows", (record.HasGuardBows ? 1 : 0, 1), null, "Guards and thralls can fight with a bow", "Then choose the bow on the page of a guard or thrall", record.HasGuardBows ? null : UpgradeCosts.GuardBows, () => CityActions.UnlockGuardBows(player, table));
             DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Scout", (record.HasScout ? 1 : 0, 1), null, "Warns 5 min before a raid", "Shows a warning on the General page, and lets you build a Warning Bell that rings in the whole town", record.HasScout ? null : UpgradeCosts.Scout, () => CityActions.UnlockScout(player, table));
             DrawUpgrade(part => TownPurse.CanPay(player, table, part), CallToArms.Title, (record.HasCallToArms ? 1 : 0, 1), record.HasScout ? null : "Needs Scout first", "Everybody fights in a raid", DescribeCall(), record.HasCallToArms ? null : UpgradeCosts.CallToArms, () => CityActions.UnlockCallToArms(player, table));
@@ -189,7 +206,7 @@ namespace RyfylkiSettlers.Interface
 
         private static string DescribeCall()
         {
-            return $"During a raid, on the General page or with Shift + E at the Warning Bell. The town must have such a bell, which then rings. Settlers and thralls with a weapon join the guards, and all of them get {SettlersPlugin.Options.ArmsHealth.Value:0} more health and {SettlersPlugin.Options.ArmsDamage.Value * 100f:0}% more damage. For {ArmsRules.Describe(ArmsRules.SecondsOfFight)} min, and then not for {ArmsRules.Describe(ArmsRules.SecondsOfRest)} min";
+            return $"During a raid or with enemies in the town, on the General page or with Shift + E at the Warning Bell. The town must have such a bell, which then rings. Settlers and thralls with a weapon join the guards, and all of them get {SettlersPlugin.Options.ArmsHealth.Value:0} more health and {SettlersPlugin.Options.ArmsDamage.Value * 100f:0}% more damage. For {ArmsRules.Describe(ArmsRules.SecondsOfFight)} min, and then not for {ArmsRules.Describe(ArmsRules.SecondsOfRest)} min";
         }
 
         private static string DescribePortals(int rank)

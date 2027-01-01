@@ -46,8 +46,10 @@ namespace RyfylkiSettlers.Cheats
         {
             table.Record.RemoveUpgrades();
             table.Save();
-            PortalPermits.RemoveAll();
-            Console.instance.Print($"{table.Record.Title} has no upgrades any more, and is level 1");
+            PortalPermits.Research.Remove();
+            DefensiveMeasures.Doors.Remove();
+            DefensiveMeasures.Buildings.Remove();
+            Console.instance.Print($"{table.Record.Title} has no upgrades any more, and is level 1. Portals, doors and buildings are as before for the whole world");
         }
 
         private static void EmptyChests(CommanderTable table)

@@ -39,6 +39,7 @@ namespace RyfylkiSettlers.Interface
         private static bool s_wasShowingGear = true;
         private static bool s_isShowingResearch;
         private static bool s_isShowingShop;
+        private static bool s_isAskingToMove;
         private static int s_closedFrame = -1;
         private static Vector2 s_scroll;
         private static Action s_waiting;
@@ -105,6 +106,7 @@ namespace RyfylkiSettlers.Interface
         public static void ShowSettler(long settlerId, bool isGear)
         {
             s_settlerId = settlerId;
+            s_isAskingToMove = false;
             s_isShowingGear = isGear;
             s_scroll = Vector2.zero;
             s_equipmentPage.Forget();
@@ -118,6 +120,8 @@ namespace RyfylkiSettlers.Interface
             s_wasShowingGear = isGear;
             ShowSettler(settlerId, isGear);
         }
+
+        public static void ShowTown() => ShowTown(false);
 
         private static void ShowTown(bool isResearch)
         {
@@ -189,6 +193,14 @@ namespace RyfylkiSettlers.Interface
             {
                 s_shopPage.Draw(player, table);
             }
+            else if (table.Record.IsLeaving)
+            {
+                MovePage.DrawProgress(table);
+            }
+            else if (settler == null && s_isAskingToMove)
+            {
+                MovePage.DrawQuestion(player, table);
+            }
             else if (settler == null && s_isShowingResearch)
             {
                 s_researchPage.Draw(player, table);
@@ -250,6 +262,7 @@ namespace RyfylkiSettlers.Interface
             s_anchor = anchor;
             s_isFromBook = isFromBook;
             s_isShowingShop = false;
+            s_isAskingToMove = false;
             s_isOpen = true;
         }
 
@@ -341,6 +354,12 @@ namespace RyfylkiSettlers.Interface
             if (table != null && settler != null && !s_isShowingGear)
             {
                 s_settlerPage.DrawDismiss(table, settler);
+                GUILayout.FlexibleSpace();
+            }
+
+            if (table != null && settler == null && !s_isShowingShop && !s_isShowingResearch && !s_isAskingToMove && !table.Record.IsLeaving)
+            {
+                Controls.DrawDangerButton("Move Town", buttonWidth, () => s_isAskingToMove = true);
                 GUILayout.FlexibleSpace();
             }
 

@@ -41,8 +41,11 @@ namespace RyfylkiSettlers.People
         private IJob _job;
         private SettlerJob _jobKind;
         private bool _isFreeTime;
+        private readonly Strike _strike = new Strike();
+        private readonly ElbowRoom _elbowRoom = new ElbowRoom();
         private readonly Detour _detour = new Detour();
         private Journey _journey;
+        private Departure _departure;
         private bool _isOutside;
         private Vector3 _lastPlace;
         private float _secondsInPlace;
@@ -85,10 +88,16 @@ namespace RyfylkiSettlers.People
                 return false;
             }
 
+            SmallTalk.HideUnheard(Body);
             Combat.Stamina.Update(Cities.FindTown(Body.TableId)?.Record.StaminaLevel ?? 0, dt);
             if (Body.IsStaggering())
             {
                 Stop();
+                return true;
+            }
+
+            if (Body.IsGliding)
+            {
                 return true;
             }
 
@@ -105,6 +114,13 @@ namespace RyfylkiSettlers.People
 
             _isOutside = false;
             Body.SetWalk(false);
+            if (Table.Record.IsLeaving)
+            {
+                LeaveTown(dt);
+                return true;
+            }
+
+            _departure = null;
             Eat();
             UpdateEfficiency();
             LookForThreat();
@@ -119,6 +135,7 @@ namespace RyfylkiSettlers.People
                 LiveTheDay(dt);
             }
 
+            EdgeGuard.Check(Body);
             return true;
         }
 
@@ -137,14 +154,42 @@ namespace RyfylkiSettlers.People
                 m_pathAgentType = _journey.IsClimbing ? GentlePaths.Climber : GentlePaths.Walker;
                 RoadPaths.AreUsed = !run || _staysOnRoads;
                 RoadPaths.IsPatrol = _staysOnRoads;
+                if (_journey.TryStepOnFloor(Body))
+                {
+                    ForgetStuckTime();
+                    RoadPaths.IsPatrol = false;
+                    _staysOnRoads = false;
+                    return WalkResult.Walking;
+                }
+
+                if (_journey.Ladders != null)
+                {
+                    FollowLadders(run, dt);
+                    return WalkResult.Walking;
+                }
+
                 bool isStanding = !TryFollowWay(target, run);
-                if (mayClimb && !_journey.IsClimbing && EndsOnWrongFloor(target))
+                bool isWrongFloor = mayClimb && !_journey.IsClimbing && EndsOnWrongFloor(target);
+                bool needsOtherWay = (isWrongFloor || (mayClimb && isStanding)) && !_isOutside && Table != null;
+                if (needsOtherWay && (_journey.TryCrossFloor(transform.position) || _journey.TryTakeLadders(this)))
+                {
+                    GameAccess.LastWaySearch(this) = 0f;
+                    return WalkResult.Walking;
+                }
+
+                if (isWrongFloor)
                 {
                     _journey.Climb();
                     GameAccess.LastWaySearch(this) = 0f;
                 }
 
-                Vector3? aside = _detour.Update(Body, target, !isStanding, dt);
+                if (isStanding && (TryLeaveFurniture() || IsWaitingForMap(target, dt)))
+                {
+                    return WalkResult.Walking;
+                }
+
+                bool wasClimbing = _journey.IsClimbing;
+                Vector3? aside = _detour.Update(Body, NextBend(target), !isStanding, _isOutside, dt);
                 if (aside.HasValue)
                 {
                     MoveTowards(aside.Value, run);
@@ -152,6 +197,12 @@ namespace RyfylkiSettlers.People
 
                 GoAroundOthers(target);
                 result = _journey.Update(transform.position, isStanding, mayClimb, dt);
+                if (_journey.IsClimbing != wasClimbing)
+                {
+                    // The game would remember for some seconds that the other map had no way.
+                    GameAccess.LastWaySearch(this) = 0f;
+                }
+
                 WatchForStuck(dt);
             }
 
@@ -169,6 +220,50 @@ namespace RyfylkiSettlers.People
             }
 
             return result;
+        }
+
+        private void FollowLadders(bool run, float dt)
+        {
+            LadderWalk ladders = _journey.Ladders;
+            m_pathAgentType = GentlePaths.Walker;
+            bool isStanding = !TryFollowWay(ladders.Next, run);
+            ladders.Update(this, isStanding, dt);
+            ForgetStuckTime();
+            RoadPaths.IsPatrol = false;
+            _staysOnRoads = false;
+            if (ladders.IsDone)
+            {
+                _journey.LeaveLadders();
+                GameAccess.LastWaySearch(this) = 0f;
+            }
+        }
+
+        /// <summary>No way leads down from a bed or a table, because in the map their edges are too high.</summary>
+        private bool TryLeaveFurniture()
+        {
+            const float height = 0.3f;
+            const float speed = 2.5f;
+            if (!FreePlace.IsOnFurniture(transform.position) || !FreePlace.TryFind(transform.position, null, out Vector3 place))
+            {
+                return false;
+            }
+
+            Body.Glide(place, height, speed);
+            GameAccess.LastWaySearch(this) = 0f;
+            return true;
+        }
+
+        /// <summary>After the town was loaded, or in a corner where nobody was for a while.</summary>
+        private bool IsWaitingForMap(Vector3 target, float dt)
+        {
+            const float secondsBetweenLooks = 1f;
+            bool isWaiting = !_isOutside && !(GentlePaths.HasMap(transform.position, m_pathAgentType) && GentlePaths.HasMap(target, m_pathAgentType)) && _journey.MayWaitForMap(dt);
+            if (isWaiting && Time.time - GameAccess.LastWaySearch(this) > secondsBetweenLooks)
+            {
+                GameAccess.LastWaySearch(this) = 0f;
+            }
+
+            return isWaiting;
         }
 
         /// <summary>
@@ -204,8 +299,14 @@ namespace RyfylkiSettlers.People
 
         private void GoAroundOthers(Vector3 target)
         {
+            Body.SetMoveDir(Avoidance.Around(Body, Body.GetMoveDir(), NextBend(target), GentlePaths.IdOf(m_pathAgentType)));
+        }
+
+        /// <returns>The target itself on the last part of the way.</returns>
+        private Vector3 NextBend(Vector3 target)
+        {
             List<Vector3> way = GameAccess.WayOf(this);
-            Body.SetMoveDir(Avoidance.Around(Body, Body.GetMoveDir(), way.Count > 1 ? way[0] : target, GentlePaths.IdOf(m_pathAgentType)));
+            return way.Count > 1 ? way[0] : target;
         }
 
         /// <summary>Whether the next part of the way can begin. Corners are only cut where no wall is in the way, and never on stairs.</summary>
@@ -253,7 +354,7 @@ namespace RyfylkiSettlers.People
                 List<Vector3> way = GameAccess.WayOf(this);
                 string end = way.Count > 0 ? $"the way ended at {way[way.Count - 1]}" : "there was no way left";
                 SettlersPlugin.Log.LogInfo($"{Settler.Name} found no way from {start} to {target} ({end}) and was put there.");
-                Body.PutAt(FreePlace.TryFind(target, null, Table.transform.position, out Vector3 free) ? free : target + Vector3.up * 0.3f);
+                Body.PutAt(FreePlace.TryFind(target, null, out Vector3 free) ? free : target + Vector3.up * 0.3f);
             }
 
             return result != WalkResult.Walking;
@@ -270,6 +371,9 @@ namespace RyfylkiSettlers.People
             StopMoving();
             _journey = null;
         }
+
+        /// <summary>For somebody who has nothing to do here, and makes room for the others.</summary>
+        public void StandAround(float dt) => _elbowRoom.Stand(this, dt);
 
         /// <summary>For somebody who stands where they want to be.</summary>
         public void ForgetStuckTime()
@@ -340,6 +444,7 @@ namespace RyfylkiSettlers.People
 
             _job = null;
             _jobKind = Settler.Job;
+            _strike.End(this);
             _isOutside = true;
             _timeWithoutTable = 0f;
             if (companion.Boat == null)
@@ -364,6 +469,14 @@ namespace RyfylkiSettlers.People
             }
 
             return true;
+        }
+
+        private void LeaveTown(float dt)
+        {
+            _strike.End(this);
+            _home.Leave(this);
+            _departure = _departure ?? new Departure(this);
+            _departure.Update(this, dt);
         }
 
         private bool FindOwnCity(float dt)
@@ -405,7 +518,7 @@ namespace RyfylkiSettlers.People
             {
                 _hasGivenUp = false;
                 Vector3 hall = Table.transform.position;
-                bool isFound = FreePlace.TryFind(hall, Table, hall, out Vector3 place);
+                bool isFound = FreePlace.TryFind(hall, Table, out Vector3 place);
                 SettlersPlugin.Log.LogInfo($"{Settler.Name} was stuck at {transform.position} ({Body.Status}) and was put beside the table.");
                 Body.PutAt(isFound ? place : hall + Vector3.up);
                 _journey = null;
@@ -419,6 +532,7 @@ namespace RyfylkiSettlers.People
             if (_job == null || _jobKind != Settler.Job || _isFreeTime != Settler.IsOffDuty)
             {
                 Body.HoldTool(null);
+                Body.StandUp();
                 Body.Goal = null;
                 _jobKind = Settler.Job;
                 _isFreeTime = Settler.IsOffDuty;
@@ -448,6 +562,7 @@ namespace RyfylkiSettlers.People
                 return;
             }
 
+            _strike.End(this);
             _isDayFinished = _isDayFinished || _job.FinishDay(this, dt);
             if (_isDayFinished && part == DayPart.Evening)
             {
@@ -461,6 +576,16 @@ namespace RyfylkiSettlers.People
 
         private void Work(float dt)
         {
+            if (_job.CanFight(this))
+            {
+                // Also on strike, guards protect the town.
+                _strike.End(this);
+            }
+            else if (_strike.TryUpdate(this, dt))
+            {
+                return;
+            }
+
             string problem = _job.Problem(this);
             if (problem == null)
             {
@@ -529,6 +654,7 @@ namespace RyfylkiSettlers.People
                 return false;
             }
 
+            _strike.End(this);
             _home.Leave(this);
             Combat.Fight(this, enemy, dt);
             return true;
@@ -545,6 +671,7 @@ namespace RyfylkiSettlers.People
 
             Bed bed = FindBed();
             string status = isAttacked ? "Running from a monster" : "Hiding from monsters";
+            _strike.End(this);
             _home.Leave(this);
             Body.HoldTool(null);
             Body.Status = status;

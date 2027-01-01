@@ -45,6 +45,7 @@ namespace RyfylkiSettlers.People
             body.m_randomSets = new Humanoid.ItemSet[0];
             body.m_randomItems = new Humanoid.RandomItem[0];
             prefab.AddComponent<SettlerMind>();
+            prefab.AddComponent<StrikeSign>();
             prefab.GetComponent<ZNetView>().m_persistent = false;
             PrefabManager.Instance.AddPrefab(prefab);
         }

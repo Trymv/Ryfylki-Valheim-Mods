@@ -46,6 +46,7 @@ namespace RyfylkiSettlers.Jobs
 
         private readonly GuardPay _pay = new GuardPay();
         private readonly Healing _healing = new Healing();
+        private readonly BallistaFilling _ballistas = new BallistaFilling();
         private readonly TownWalk _walk = new TownWalk(true);
         private Vector3 _knownPost;
         private float _direction;
@@ -110,7 +111,10 @@ namespace RyfylkiSettlers.Jobs
             {
                 mind.LeaveHome();
                 mind.Combat.Relax(mind);
-                DoDuty(mind, dt);
+                if (!_ballistas.TryFill(mind, dt))
+                {
+                    DoDuty(mind, dt);
+                }
             }
         }
 

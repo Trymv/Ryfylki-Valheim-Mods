@@ -8,7 +8,12 @@ namespace RyfylkiSettlers.People
     internal static class SmallTalk
     {
         private const float SecondsToRead = 4f;
-        private const float HearingDistance = 12f;
+
+        /// <summary>In metres from the player.</summary>
+        private const float HearingDistance = 8f;
+
+        /// <summary>The game measures from the camera, which is behind the player.</summary>
+        private const float FarthestCamera = 20f;
 
         private static readonly string[] s_lines =
         {
@@ -33,12 +38,29 @@ namespace RyfylkiSettlers.People
 
         public static void Say(SettlerBody speaker)
         {
-            if (Chat.instance != null && Hud.instance != null)
+            if (Chat.instance != null && Hud.instance != null && IsHeardByPlayer(speaker))
             {
-                Chat.instance.SetNpcText(speaker.gameObject, Vector3.up * 2.1f, HearingDistance, SecondsToRead, string.Empty, string.Format(s_lines[Random.Range(0, s_lines.Length)], TitleOf(speaker)), false);
+                Chat.instance.SetNpcText(speaker.gameObject, Vector3.up * 2.1f, FarthestCamera, SecondsToRead, string.Empty, string.Format(s_lines[Random.Range(0, s_lines.Length)], TitleOf(speaker)), false);
             }
 
             speaker.PlayAnimation(s_gestures[Random.Range(0, s_gestures.Length)]);
+        }
+
+        /// <summary>Call this all the time: the player may walk away, or behind a wall, while the words are shown.</summary>
+        public static void HideUnheard(SettlerBody speaker)
+        {
+            if (Chat.instance != null && Chat.instance.IsDialogVisible(speaker.gameObject) && !IsHeardByPlayer(speaker))
+            {
+                Chat.instance.ClearNpcText(speaker.gameObject);
+            }
+        }
+
+        public static bool IsWallBetween(Character one, Character other) => Footing.IsBlocked(one.GetHeadPoint(), other.GetHeadPoint());
+
+        private static bool IsHeardByPlayer(SettlerBody speaker)
+        {
+            Player player = Player.m_localPlayer;
+            return player != null && Vector3.Distance(player.transform.position, speaker.transform.position) < HearingDistance && !IsWallBetween(player, speaker);
         }
 
         /// <summary>What the settlers call the player: more in a larger town.</summary>

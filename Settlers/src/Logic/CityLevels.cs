@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace RyfylkiSettlers.Logic
 {
@@ -22,6 +23,9 @@ namespace RyfylkiSettlers.Logic
 
     public sealed class CityLevel
     {
+        public const float MoreLand = 2f;
+        public const int MoreSettlers = 5;
+
         public CityLevel(float largestSize, int mostSettlers, params (string Item, int Amount)[] cost)
         {
             LargestSize = largestSize;
@@ -35,5 +39,13 @@ namespace RyfylkiSettlers.Logic
         public int MostSettlers { get; }
 
         public IReadOnlyList<(string Item, int Amount)> Cost { get; }
+
+        /// <summary>The two upgrades that make every level better.</summary>
+        /// <param name="hasMoreLand">Twice the area.</param>
+        /// <param name="hasMoreSettlers">Room for some more.</param>
+        public CityLevel With(bool hasMoreLand, bool hasMoreSettlers)
+        {
+            return new CityLevel(LargestSize * (hasMoreLand ? MoreLand : 1f), MostSettlers + (hasMoreSettlers ? MoreSettlers : 0), Cost.ToArray());
+        }
     }
 }
