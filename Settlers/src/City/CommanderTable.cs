@@ -29,6 +29,9 @@ namespace RyfylkiSettlers.City
         private CityRecord _record;
         private uint _readRevision;
         private bool _isUnreadable;
+        private bool _isPacked;
+        private bool _isSettled;
+        private float _askedAt = float.NegativeInfinity;
         private DoorKeeper _doors;
         private Absence _absence;
 
@@ -37,6 +40,8 @@ namespace RyfylkiSettlers.City
         public MerchantPlanner MerchantPlanner { get; private set; }
 
         public bool IsOwner => _view.IsOwner();
+
+        public ZDOID DataId => _view.GetZDO().m_uid;
 
         public CityObjects Objects { get; } = new CityObjects();
 
@@ -80,7 +85,7 @@ namespace RyfylkiSettlers.City
                 return false;
             }
 
-            if (PrivateArea.CheckAccess(transform.position))
+            if (PrivateArea.CheckAccess(transform.position) && !IsWaitingForTown())
             {
                 Objects.Refresh(Record.Area);
                 CityWindow.Open(this);
@@ -111,6 +116,57 @@ namespace RyfylkiSettlers.City
             CheckBodies();
         }
 
+        /// <summary>A settler who came along from another place. The same as hiring, but without cost and with the old gear.</summary>
+        public void Spawn(long settlerId)
+        {
+            SettlerRecord settler = Record.Find(settlerId);
+            settler.IsPacked = false;
+            settler.WorkedUntil = ZNet.instance.GetTimeSeconds();
+            settler.TaxedDay = Math.Max(settler.TaxedDay, Tax.Today);
+            Save();
+            CheckBodies();
+        }
+
+        /// <summary>Keeps the town for the next table, and removes this one.</summary>
+        public void Pack()
+        {
+            CheckBodies();
+            CityRecord moved = CityRecord.Read(Record.ToBytes());
+            moved.LeavePlace();
+            if (MovedTowns.TryKeep(moved, ObjectId.GetOrMake(this), transform.position))
+            {
+                _isPacked = true;
+                SettlersPlugin.Log.LogInfo($"{moved.Title} with {moved.Settlers.Count} settlers waits for a new table.");
+                GetComponent<WearNTear>().Remove();
+            }
+            else
+            {
+                TownMove.Stop(this);
+            }
+        }
+
+        /// <summary>A town that moved here.</summary>
+        /// <param name="tableId">Of the old table, so that books still find the town.</param>
+        /// <returns>False when this table already has an own town.</returns>
+        public bool TryReceive(CityRecord town, long tableId)
+        {
+            if (HasTown)
+            {
+                return false;
+            }
+
+            town.Area = FirstArea;
+            town.Settlers.ForEach(settler => settler.WorkedUntil = ZNet.instance.GetTimeSeconds());
+            _record = town;
+            Save();
+            _view.GetZDO().Set(ObjectId.Key, tableId);
+            MessageHud.instance.ShowMessage(MessageHud.MessageType.Center, $"{town.Title} has moved here");
+            return true;
+        }
+
+        /// <summary>No other town waits for this table.</summary>
+        public void StayNew() => _isSettled = true;
+
         /// <summary>Drops the gear and what the settler carries in front of the table, and forgets the settler.</summary>
         public void Dismiss(long settlerId)
         {
@@ -119,6 +175,28 @@ namespace RyfylkiSettlers.City
             Record.Settlers.Remove(settler);
             Save();
             CheckBodies();
+        }
+
+        private bool HasTown => _view.GetZDO().GetByteArray(CityKey) != null;
+
+        private AreaRectangle FirstArea => new AreaRectangle(transform.position, FirstAreaSide, FirstAreaSide, transform.eulerAngles.y);
+
+        /// <summary>A new table first asks whether the player who built it has moved a town.</summary>
+        private bool IsWaitingForTown()
+        {
+            const float longestWait = 10f;
+            if (_isSettled || !IsOwner || HasTown)
+            {
+                return false;
+            }
+
+            if (float.IsNegativeInfinity(_askedAt))
+            {
+                _askedAt = Time.time;
+                MovedTowns.Ask(DataId, GetComponent<Piece>().GetCreator());
+            }
+
+            return !_isSettled && Time.time - _askedAt < longestWait;
         }
 
         private void Awake()
@@ -161,7 +239,7 @@ namespace RyfylkiSettlers.City
             _readRevision = _view.GetZDO().DataRevision;
             if (saved == null)
             {
-                _record = new CityRecord { Area = new AreaRectangle(transform.position, FirstAreaSide, FirstAreaSide, transform.eulerAngles.y) };
+                _record = new CityRecord { Area = FirstArea };
                 return;
             }
 
@@ -180,7 +258,7 @@ namespace RyfylkiSettlers.City
 
         private void Check()
         {
-            if (!IsReady)
+            if (!IsReady || IsWaitingForTown())
             {
                 return;
             }
@@ -199,6 +277,17 @@ namespace RyfylkiSettlers.City
             if (IsOwner && ZNetScene.instance.IsAreaReady(transform.position))
             {
                 Cities.Remember(ObjectId.GetOrMake(this), _view.GetZDO().m_uid);
+                DefensiveMeasures.ShareLevelsOf(this);
+                if (record.IsLeaving)
+                {
+                    if (!TownMove.TryFinish(this))
+                    {
+                        CheckBodies();
+                    }
+
+                    return;
+                }
+
                 ForgetOldBodies();
                 FinishTrips();
                 CheckBodies();
@@ -239,7 +328,7 @@ namespace RyfylkiSettlers.City
                 SettlerRecord settler = Record.Find(body.SettlerId);
                 bool isFirst = bodies.First(other => other.SettlerId == body.SettlerId) == body;
                 body.TakeOver();
-                bool isNeeded = settler != null && !settler.IsAway && (settler.IsAlive ? !body.IsFallen : settler.HasFallenBody);
+                bool isNeeded = settler != null && !settler.IsAway && !settler.IsPacked && (settler.IsAlive ? !body.IsFallen : settler.HasFallenBody);
                 if (!isNeeded || !isFirst)
                 {
                     body.Leave();
@@ -266,7 +355,7 @@ namespace RyfylkiSettlers.City
         /// <summary>A thrall can die so far away that the place is not loaded.</summary>
         private static bool ShouldHaveBody(SettlerRecord settler)
         {
-            return !settler.IsAway && !Companions.IsOut(settler) && (settler.IsAlive || (settler.HasFallenBody && ZoneSystem.instance.IsZoneLoaded(settler.DeathPlace)));
+            return !settler.IsAway && !settler.IsPacked && !Companions.IsOut(settler) && (settler.IsAlive || (settler.HasFallenBody && ZoneSystem.instance.IsZoneLoaded(settler.DeathPlace)));
         }
 
         private void OnMoved(long sender, Vector3 position, Quaternion rotation)
@@ -281,7 +370,7 @@ namespace RyfylkiSettlers.City
 
         private void OnTableDestroyed()
         {
-            if (IsReady && IsOwner)
+            if (IsReady && IsOwner && !_isPacked)
             {
                 Record.Settlers.ForEach(DropBelongings);
             }

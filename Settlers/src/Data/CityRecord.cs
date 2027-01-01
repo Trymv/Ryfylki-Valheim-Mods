@@ -8,7 +8,7 @@ namespace RyfylkiSettlers.Data
     /// <summary>Everything the commander table saves. A newer format gets a new number, and old ones must still be read.</summary>
     internal sealed class CityRecord
     {
-        private const int Format = 17;
+        private const int Format = 18;
         private const int FormatWithResearch = 5;
         private const int FormatWithEfficiency = 6;
         private const int FormatWithUpgrades = 7;
@@ -21,6 +21,7 @@ namespace RyfylkiSettlers.Data
         private const int FormatWithHealers = 15;
         private const int FormatWithDefensiveMeasures = 16;
         private const int FormatWithGrowth = 17;
+        private const int FormatWithMoves = 18;
         private const int FirstResearchLevel = 1;
 
         private readonly Dictionary<SettlerJob, int> _research = new Dictionary<SettlerJob, int>();
@@ -64,10 +65,10 @@ namespace RyfylkiSettlers.Data
         /// <summary>Whether ballistas leave players and settlers alone.</summary>
         public bool HasBallistaDefence { get; set; }
 
-        /// <summary>How often the doors and gates were made stronger. 0 without any upgrade.</summary>
+        /// <summary>Only of old towns: now the whole world shares it, see <c>DefensiveMeasures</c>.</summary>
         public int DoorLevel { get; set; }
 
-        /// <summary>How often the buildings were made stronger. 0 without any upgrade.</summary>
+        /// <summary>Only of old towns: now the whole world shares it, see <c>DefensiveMeasures</c>.</summary>
         public int DefensiveLevel { get; set; }
 
         /// <summary>How well everybody uses their armour. 0 without any upgrade.</summary>
@@ -92,6 +93,14 @@ namespace RyfylkiSettlers.Data
 
         /// <summary>Whether the great feast brought room for more settlers.</summary>
         public bool HasVeizla { get; set; }
+
+        /// <summary>The time of the world when the player told everybody to move to another place. 0 normally.</summary>
+        public double LeavingSince { get; set; }
+
+        /// <summary>The player who gets the town with the next table.</summary>
+        public long MovedBy { get; set; }
+
+        public bool IsLeaving => LeavingSince > 0d;
 
         public CityLevel Limits => CityLevels.At(Level).With(HasLandnam, HasVeizla);
 
@@ -200,6 +209,12 @@ namespace RyfylkiSettlers.Data
                 city.HasVeizla = package.ReadBool();
             }
 
+            if (format >= FormatWithMoves)
+            {
+                city.LeavingSince = package.ReadDouble();
+                city.MovedBy = package.ReadLong();
+            }
+
             return city;
         }
 
@@ -230,6 +245,8 @@ namespace RyfylkiSettlers.Data
             package.Write(DefensiveLevel);
             package.Write(HasLandnam);
             package.Write(HasVeizla);
+            package.Write(LeavingSince);
+            package.Write(MovedBy);
             return package.GetArray();
         }
 
@@ -245,6 +262,18 @@ namespace RyfylkiSettlers.Data
         public int EfficiencyOf(SettlerJob job) => _efficiency.TryGetValue(job, out int rank) ? rank : 0;
 
         public void RaiseEfficiency(SettlerJob job) => _efficiency[job] = EfficiencyOf(job) + 1;
+
+        /// <summary>Forgets everything that belongs to the old place.</summary>
+        public void LeavePlace()
+        {
+            LeavingSince = 0d;
+            Area = default;
+            FoodChestId = 0L;
+            CalledToArmsAt = ArmsRules.Never;
+            Gates.Clear();
+            Merchant = new MerchantVisit();
+            Settlers.ForEach(settler => settler.LeavePlace());
+        }
 
         /// <summary>As a new town. The settlers and the area stay, also when they are more than the first level allows.</summary>
         public void RemoveUpgrades()

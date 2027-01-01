@@ -56,6 +56,7 @@ namespace RyfylkiSettlers
             Settings.HandleKeys();
             TownZones.Update();
             VeinPlacer.Update();
+            MovedTowns.Update();
             MineNews.Update();
             MineList.Update();
             RaidNews.Update();
@@ -108,6 +109,7 @@ namespace RyfylkiSettlers
         {
             PrefabManager.OnVanillaPrefabsAvailable -= AddPrefabs;
             Try(SettlerPrefab.Add);
+            Try(MovedTowns.AddPrefab);
             Try(TablePiece.Add);
             Try(CommanderBook.Add);
             Try(ThrallHorn.Add);

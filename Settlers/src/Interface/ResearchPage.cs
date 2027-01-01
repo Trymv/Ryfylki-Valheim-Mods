@@ -165,17 +165,17 @@ namespace RyfylkiSettlers.Interface
 
         private static void DrawDoors(Player player, CommanderTable table)
         {
-            int level = table.Record.DoorLevel;
+            int level = DefensiveMeasures.Doors.Rank;
             IReadOnlyList<(string Item, int Amount)> cost = level >= UpgradeCosts.HighestDoors ? null : UpgradeCosts.ForDoors(level + 1);
-            DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Reinforced Doors", (level, UpgradeCosts.HighestDoors), null, DescribeDoors(level), $"More health for all doors and gates in the town and up to {DefensiveMeasures.DistanceFromTown:0} m around it. Each star: {DescribeDoors(1)}", cost, () => CityActions.RaiseDoors(player, table));
+            DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Reinforced Doors", (level, UpgradeCosts.HighestDoors), null, DescribeDoors(level), $"More health for all doors and gates that players built, everywhere in this world. Counts for all towns. Each star: {DescribeDoors(1)}", cost, () => CityActions.RaiseDoors(player, table, level + 1));
         }
 
         private static void DrawDefensiveMeasures(Player player, CommanderTable table)
         {
-            int level = table.Record.DefensiveLevel;
+            int level = DefensiveMeasures.Buildings.Rank;
             IReadOnlyList<(string Item, int Amount)> cost = level >= UpgradeCosts.HighestDefensiveMeasures ? null : UpgradeCosts.ForDefensiveMeasures(level + 1);
-            string tooltip = $"More health for everything you built in the town and up to {DefensiveMeasures.DistanceFromTown:0} m around it, except doors and gates. Each star: {DescribeDefensiveMeasures(1)}";
-            DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Defensive Measures", (level, UpgradeCosts.HighestDefensiveMeasures), null, DescribeDefensiveMeasures(level), tooltip, cost, () => CityActions.RaiseDefensiveMeasures(player, table));
+            string tooltip = $"More health for everything that players built, everywhere in this world, except doors and gates. Counts for all towns. Each star: {DescribeDefensiveMeasures(1)}";
+            DrawUpgrade(part => TownPurse.CanPay(player, table, part), "Defensive Measures", (level, UpgradeCosts.HighestDefensiveMeasures), null, DescribeDefensiveMeasures(level), tooltip, cost, () => CityActions.RaiseDefensiveMeasures(player, table, level + 1));
         }
 
         private static string DescribeDefensiveMeasures(int level)

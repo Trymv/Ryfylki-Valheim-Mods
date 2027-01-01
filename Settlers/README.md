@@ -35,6 +35,9 @@ While you choose something in the world, attack chooses and Escape cancels. For 
   between 6:00 and 9:00. They need a bed with a roof above it. Hungry settlers pay nothing.
 - While a player is in the town or within 50 m of it, the whole town stays loaded, so settlers also work at the other end of a large one. It can be turned off with F7 (Load the whole town).
 - The table can be moved inside the town. It cannot be removed while there are settlers.
+- **Move Town** (the red button on the General page) takes the town to another place. Everybody walks out and disappears within 2 minutes, and the table is removed. The next Jarl's Table that the same
+  character builds in this world gets the name, the level, the research and all settlers. Press **Spawn** beside each of them there: it is free, and they keep their job and gear. Buildings and chests stay, and the area,
+  beds, chests, work areas, posts and gates are chosen again. Until everybody is gone, the move can be stopped.
 
 | Level | Largest area | Settlers | Cost |
 | --- | --- | --- | --- |
@@ -169,11 +172,13 @@ The other upgrades:
   Those with a bow or crossbow in a tool slot keep away and shoot, guards without the upgrade Bows too. The others hit it from behind when it fights somebody else, also during the slam, or wait for the slam and hit afterwards.
 - **Troll Tactics** (3 troll trophies, 50 coins): the same for trolls. Everybody runs from the slam and the swings of a tree trunk, archers keep away and shoot, and the others hit from behind when they can, or after each heavy attack.
 - **Ballista Defence** (2500 coins, 200 black metal, 250 Yggdrasil wood, 20 mechanical springs): ballistas in the town and up to 20 m around it do not shoot at players, settlers and tame animals.
-- **Reinforced Doors** (five levels): each level gives wooden doors and gates 200% more health, and those of metal and stone 50% more, in the town and up to 20 m around it.
-- **Defensive Measures** (five levels): each level gives everything you built, except doors and gates, 100% more health, in the town and up to 20 m around it. Costs 200 wood and 200 stone each time, 100 coins more each time (100 to 500),
+- **Reinforced Doors** (five levels): each level gives wooden doors and gates 200% more health, and those of metal and stone 50% more, everywhere in the world. Gates of camps and ruins do not count.
+- **Defensive Measures** (five levels): each level gives everything you built, except doors and gates, 100% more health, everywhere in the world. Costs 200 wood and 200 stone each time, 100 coins more each time (100 to 500),
   and from the second level on 10 bars: bronze, iron, silver and black metal. While the town is protected, monsters only damage buildings outside of it, but spikes also wear out by each monster that they hurt.
 - **Portals**: metals and other things that are not allowed through portals. Each upgrade opens one biome for all players of the world, and costs what its boss leaves behind and 25 bars.
   The first one is for copper, tin and bronze and costs the trophy of the Elder and 25 bronze. The next ones are iron, silver, black metal, dvergr things, flametal and gold.
+
+**Reinforced Doors**, **Defensive Measures** and **Portals** count for all towns and players of the world. Everything else belongs to one town.
 
 The rule about bosses can be turned off with F7.
 
@@ -215,7 +220,7 @@ In the console (F5), after `devcommands`, while you are in a town. Tab completes
 
 - `ryfylki_raid` lists the raids. `ryfylki_raid <raid>` starts one at the town at once, and `ryfylki_raid <raid> 60` after a warning of 60 seconds, with scout and bell. A part of the name is enough. Host only.
 - `ryfylki_merchant` lets the merchant come to the town now, also at night. It takes about 20 seconds until they appear outside.
-- `ryfylki_reset upgrades` takes away all upgrades: the level of the town, everything in Research, and the portals of the whole world. Settlers and the area stay.
+- `ryfylki_reset upgrades` takes away all upgrades: the level of the town, everything in Research, and the portals, doors and buildings of the whole world. Settlers and the area stay.
 - `ryfylki_reset items` empties all chests in the town. `ryfylki_reset all` does both. **Nothing brings them back.**
 
 ## Build

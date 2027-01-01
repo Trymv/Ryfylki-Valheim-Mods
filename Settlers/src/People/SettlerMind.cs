@@ -45,6 +45,7 @@ namespace RyfylkiSettlers.People
         private readonly ElbowRoom _elbowRoom = new ElbowRoom();
         private readonly Detour _detour = new Detour();
         private Journey _journey;
+        private Departure _departure;
         private bool _isOutside;
         private Vector3 _lastPlace;
         private float _secondsInPlace;
@@ -113,6 +114,13 @@ namespace RyfylkiSettlers.People
 
             _isOutside = false;
             Body.SetWalk(false);
+            if (Table.Record.IsLeaving)
+            {
+                LeaveTown(dt);
+                return true;
+            }
+
+            _departure = null;
             Eat();
             UpdateEfficiency();
             LookForThreat();
@@ -461,6 +469,14 @@ namespace RyfylkiSettlers.People
             }
 
             return true;
+        }
+
+        private void LeaveTown(float dt)
+        {
+            _strike.End(this);
+            _home.Leave(this);
+            _departure = _departure ?? new Departure(this);
+            _departure.Update(this, dt);
         }
 
         private bool FindOwnCity(float dt)

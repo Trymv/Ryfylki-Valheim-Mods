@@ -140,8 +140,10 @@
   - Settlers who only stand around step aside when somebody else stands in the same place. Without a way, not all of them go to the same spot beside the Jarl's Table.
   - Call to arms is possible whenever enemies are in the town, not only during a raid.
   - New settlers wear a Rag Tunic and Rag Trousers.
-  - Research **Defensive Measures**: 100% more health for everything you built, except doors and gates, with each of five levels, in the town and up to 20 m around it.
-  - **Reinforced Doors** also counts for doors and gates up to 20 m around the town.
+  - Research **Defensive Measures**: 100% more health for everything you built, except doors and gates, with each of five levels, everywhere in the world.
+  - **Reinforced Doors** counts for all doors and gates that players built, everywhere in the world.
+  - Reinforced Doors and Defensive Measures are shared by all towns of the world, as Portals. The best level of the old towns counts.
+  - **Move Town**: everybody leaves, and the next Jarl's Table that you build gets the town with its level, research and settlers.
   - After the town was loaded, settlers no longer all walk to the same spot at the Jarl's Table. Those who wait in the same place step aside at once.
   - Settlers do not talk through walls any more. You only see what they say within 8 m, and not through a wall.
   - Guards also fill ballistas that stand up to 20 m outside of the town. **Ballista Defence** counts for those as well.

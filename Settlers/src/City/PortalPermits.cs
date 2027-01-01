@@ -5,21 +5,15 @@ using RyfylkiSettlers.Logic;
 namespace RyfylkiSettlers.City
 {
     /// <summary>
-    /// Lets metals and other heavy things through portals after research. Portals are far away from the town, so this is saved
-    /// as keys of the world, which every computer knows.
+    /// Lets metals and other heavy things through portals after research. Portals are far away from the town, so this
+    /// counts for the whole world.
     /// </summary>
     internal static class PortalPermits
     {
-        /// <summary>Saved in worlds: never change this. The rank follows it.</summary>
-        private const string Key = "ryfylki_portals_";
+        public static WorldResearch Research { get; } = new WorldResearch("ryfylki_portals_", PortalTiers.Highest);
 
         /// <summary>From 0.</summary>
-        public static int Rank => ZoneSystem.instance == null ? 0 : Enumerable.Range(1, PortalTiers.Highest).TakeWhile(rank => ZoneSystem.instance.GetGlobalKey(Key + rank)).Count();
-
-        public static void Raise() => ZoneSystem.instance.SetGlobalKey(Key + (Rank + 1));
-
-        /// <summary>For the whole world.</summary>
-        public static void RemoveAll() => Enumerable.Range(1, PortalTiers.Highest).Select(rank => Key + rank).Where(ZoneSystem.instance.GetGlobalKey).ToList().ForEach(ZoneSystem.instance.RemoveGlobalKey);
+        public static int Rank => Research.Rank;
 
         /// <summary>The game asks each item whether it may go through, also for the sign on its picture.</summary>
         public static void Apply(Inventory inventory)

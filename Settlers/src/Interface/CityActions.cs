@@ -24,7 +24,9 @@ namespace RyfylkiSettlers.Interface
         private const float LongestSide = 160f;
         private const float LongestShape = 2.5f;
 
-        private static float s_nextPortalUpgrade;
+        private static float s_nextWorldUpgrade;
+        private static WorldResearch s_awaited;
+        private static int s_awaitedRank;
 
         public static bool CanPay(Player player, IEnumerable<(string Item, int Amount)> cost) => player.NoCostCheat() || cost.All(part => CountItem(player, part.Item) >= part.Amount);
 
@@ -158,23 +160,19 @@ namespace RyfylkiSettlers.Interface
             }
         }
 
-        public static void RaiseDoors(Player player, CommanderTable table)
+        public static void RaiseDoors(Player player, CommanderTable table, int rank)
         {
-            int next = table.Record.DoorLevel + 1;
-            if (next <= UpgradeCosts.HighestDoors && TownPurse.TryPay(player, table, UpgradeCosts.ForDoors(next)))
+            if (rank <= UpgradeCosts.HighestDoors)
             {
-                table.Record.DoorLevel = next;
-                table.Save();
+                RaiseForWorld(player, table, DefensiveMeasures.Doors, rank, UpgradeCosts.ForDoors(rank));
             }
         }
 
-        public static void RaiseDefensiveMeasures(Player player, CommanderTable table)
+        public static void RaiseDefensiveMeasures(Player player, CommanderTable table, int rank)
         {
-            int next = table.Record.DefensiveLevel + 1;
-            if (next <= UpgradeCosts.HighestDefensiveMeasures && TownPurse.TryPay(player, table, UpgradeCosts.ForDefensiveMeasures(next)))
+            if (rank <= UpgradeCosts.HighestDefensiveMeasures)
             {
-                table.Record.DefensiveLevel = next;
-                table.Save();
+                RaiseForWorld(player, table, DefensiveMeasures.Buildings, rank, UpgradeCosts.ForDefensiveMeasures(rank));
             }
         }
 
@@ -208,15 +206,25 @@ namespace RyfylkiSettlers.Interface
             }
         }
 
-        /// <param name="rank">The one that the button showed. A second click before the server answers must not pay again.</param>
         public static void RaisePortals(Player player, CommanderTable table, int rank)
         {
-            const float secondsForAnswer = 3f;
-            bool isWaiting = Time.time < s_nextPortalUpgrade;
-            if (!isWaiting && rank == PortalPermits.Rank + 1 && Research.RaisePortalProblem(rank) == null && TownPurse.TryPay(player, table, PortalTiers.At(rank).Cost))
+            if (Research.RaisePortalProblem(rank) == null)
             {
-                s_nextPortalUpgrade = Time.time + secondsForAnswer;
-                PortalPermits.Raise();
+                RaiseForWorld(player, table, PortalPermits.Research, rank, PortalTiers.At(rank).Cost);
+            }
+        }
+
+        /// <param name="rank">The one that the button showed. A second click before the server answers must not pay again.</param>
+        private static void RaiseForWorld(Player player, CommanderTable table, WorldResearch research, int rank, IReadOnlyList<(string Item, int Amount)> cost)
+        {
+            const float secondsForAnswer = 3f;
+            bool isWaiting = Time.time < s_nextWorldUpgrade && research.Rank < s_awaitedRank && research == s_awaited;
+            if (!isWaiting && rank == research.Rank + 1 && TownPurse.TryPay(player, table, cost))
+            {
+                s_nextWorldUpgrade = Time.time + secondsForAnswer;
+                s_awaited = research;
+                s_awaitedRank = rank;
+                research.RaiseTo(rank);
             }
         }
 
@@ -257,6 +265,14 @@ namespace RyfylkiSettlers.Interface
             if (isDead && TryPay(player, ReviveCost()))
             {
                 table.Revive(settlerId);
+            }
+        }
+
+        public static void Spawn(CommanderTable table, long settlerId)
+        {
+            if (table.Record.Find(settlerId)?.IsPacked == true)
+            {
+                table.Spawn(settlerId);
             }
         }
 

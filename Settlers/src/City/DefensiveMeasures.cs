@@ -1,18 +1,23 @@
+using RyfylkiSettlers.Data;
+using RyfylkiSettlers.Logic;
 using UnityEngine;
 
 namespace RyfylkiSettlers.City
 {
-    /// <summary>The research that makes everything that players built stronger, except doors, which have their own research.</summary>
+    /// <summary>The research that makes what players built stronger, everywhere in the world. Doors have their own.</summary>
     internal static class DefensiveMeasures
     {
-        /// <summary>In metres. Outer walls often stand outside of the town, where monsters can also attack them.</summary>
+        /// <summary>In metres. Ballistas often stand on outer walls.</summary>
         public const float DistanceFromTown = 20f;
 
-        public static bool IsFor(WearNTear building)
-        {
-            Piece piece = building.GetComponent<Piece>();
-            return piece != null && piece.IsPlacedByPlayer() && building.GetComponent<Door>() == null;
-        }
+        public static WorldResearch Buildings { get; } = new WorldResearch("ryfylki_buildings_", UpgradeCosts.HighestDefensiveMeasures);
+
+        public static WorldResearch Doors { get; } = new WorldResearch("ryfylki_doors_", UpgradeCosts.HighestDoors);
+
+        public static bool IsFor(WearNTear building) => IsOfPlayers(building) && building.GetComponent<Door>() == null;
+
+        /// <summary>Not the gates of ruins and camps.</summary>
+        public static bool IsDoorOfPlayers(WearNTear building) => building.GetComponent<Door>() != null && IsOfPlayers(building);
 
         /// <returns>The town that this place belongs to, or else one close by. Null far from every town.</returns>
         public static CommanderTable TownAround(Vector3 place)
@@ -21,11 +26,24 @@ namespace RyfylkiSettlers.City
             return town != null ? town : Cities.At(place, DistanceFromTown);
         }
 
-        /// <returns>0 far from a town, or without any upgrade.</returns>
-        public static int LevelAt(Vector3 place)
+        /// <summary>Until format 17 each town had its own levels. The best one counts for the world.</summary>
+        public static void ShareLevelsOf(CommanderTable table)
         {
-            CommanderTable town = TownAround(place);
-            return town == null ? 0 : town.Record.DefensiveLevel;
+            CityRecord record = table.Record;
+            if (record.DoorLevel > 0 || record.DefensiveLevel > 0)
+            {
+                Doors.RaiseTo(record.DoorLevel);
+                Buildings.RaiseTo(record.DefensiveLevel);
+                record.DoorLevel = 0;
+                record.DefensiveLevel = 0;
+                table.Save();
+            }
+        }
+
+        private static bool IsOfPlayers(WearNTear building)
+        {
+            Piece piece = building.GetComponent<Piece>();
+            return piece != null && piece.IsPlacedByPlayer();
         }
     }
 }
