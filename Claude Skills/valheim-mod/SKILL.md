@@ -638,3 +638,11 @@ Found while making Settlers, useful for every mod (30 December 2026):
 - Quality of Life+ status 30 December 2026: everything since 0.9.0 is in `dev` (pull request 9), under "Unreleased", without a new version number or release. Not tried:
   arrows with Alt + scroll, and shared chests with several players on a server.
 - Git in a deep scratch folder may say "Filename too long ... geometric-repack failed" after a commit or fetch. Only its own cleanup fails; the commit and push are fine.
+- Moving a feature between Ryfylki mods (30 December 2026, slots and gear window from Quality of Life+ to the new Ryfylki - UI, tried by Trym): the mods talk through `Shared/ModLinks.cs` (methods under names in AppDomain data), used in `UiMod` and `OfferedFeatures`. A postfix that hides a key or the wheel hides it
+  from the other mod too, so the owner of a key offers its state (`quality.isMenuKeyHeld`). `Humanoid.DropInvalidItems` drops items outside the rows at every spawn: a prefix on
+  it can give them free places first (`SlotLeftovers`). Settings that are no longer bound stay in the file, so the new mod can read them.
+- Plants (31 December 2026): settlers plant with `Instantiate` and no `SetCreator`, so `Piece.IsPlacedByPlayer` is false for their plants. Do not use it to tell wild
+  plants from planted ones. In Quality of Life+ the key Delete (setting "Remove plant") now takes up any growing `Plant` with a `Piece`; Shift + E no longer does.
+- Turning a ballista off (`BallistaSwitch`, Quality of Life+, Ctrl + E, ZDO bool `RyfylkiBallistaOff`: never rename): `Turret.UpdateAttack` is skipped, and `HasAmmo` says no only
+  during `UpdateTarget` and `UpdateTurretRotation`, so it drops its target and lowers its bow while the text still shows the missiles. The PC that owns the
+  ballista decides, so on a server everybody near it needs the mod. Not tried in the game.
