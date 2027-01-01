@@ -44,7 +44,7 @@ namespace RyfylkiSettlers.People
             }
         }
 
-        private static bool IsRoadOrFloor(Vector3 place)
+        public static bool IsRoadOrFloor(Vector3 place)
         {
             const float above = 1f;
             const float below = 1.5f;

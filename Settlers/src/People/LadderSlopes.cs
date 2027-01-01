@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using RyfylkiSettlers.Logic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -21,6 +22,14 @@ namespace RyfylkiSettlers.People
             ["Piece_grausten_stone_ladder"] = (new Vector3(0f, 0f, 0.75f), new Vector3(0f, 2f, -1.25f)),
         };
 
+        public static bool IsLadder(Piece piece) => s_ends.ContainsKey(Utils.GetPrefabName(piece.gameObject));
+
+        public static LadderEnds EndsOf(Piece ladder)
+        {
+            (Vector3 bottom, Vector3 top) = s_ends[Utils.GetPrefabName(ladder.gameObject)];
+            return new LadderEnds(ladder.transform.TransformPoint(bottom), ladder.transform.TransformPoint(top));
+        }
+
         /// <param name="sources">What the game found for one square of the map.</param>
         public static void AddTo(List<NavMeshBuildSource> sources)
         {
@@ -28,7 +37,7 @@ namespace RyfylkiSettlers.People
                 .Select(source => source.component as Collider)
                 .Where(part => part != null)
                 .Select(part => part.GetComponentInParent<Piece>())
-                .Where(piece => piece != null && s_ends.ContainsKey(Utils.GetPrefabName(piece.gameObject)))
+                .Where(piece => piece != null && IsLadder(piece))
                 .Distinct()
                 .Select(piece => MakeSlope(piece.transform, s_ends[Utils.GetPrefabName(piece.gameObject)]))
                 .ToList();

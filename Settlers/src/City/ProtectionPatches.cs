@@ -25,14 +25,27 @@ namespace RyfylkiSettlers.City
         /// <param name="hitData">Null for rain and the like, which stays as it is.</param>
         private static void Prefix(WearNTear __instance, ref float damage, HitData hitData)
         {
-            if (hitData != null && __instance.GetComponent<Door>() != null)
+            if (hitData != null && DefensiveMeasures.IsDoorOfPlayers(__instance))
             {
-                int level = Cities.At(__instance.transform.position)?.Record.DoorLevel ?? 0;
-                damage /= DoorStrength.HealthFactor(level, IsWooden(__instance.m_materialType));
+                damage /= DoorStrength.HealthFactor(DefensiveMeasures.Doors.Rank, IsWooden(__instance.m_materialType));
             }
         }
 
         private static bool IsWooden(WearNTear.MaterialType material) => material == WearNTear.MaterialType.Wood || material == WearNTear.MaterialType.HardWood || material == WearNTear.MaterialType.Timberwood;
+    }
+
+    /// <summary>The research for stronger buildings. Spikes also wear out by each monster that they hurt, and that counts too.</summary>
+    [HarmonyPatch(typeof(WearNTear), nameof(WearNTear.ApplyDamage))]
+    internal static class DefensiveMeasuresPatch
+    {
+        /// <param name="hitData">Null for rain and the like, which stays as it is.</param>
+        private static void Prefix(WearNTear __instance, ref float damage, HitData hitData)
+        {
+            if (hitData != null && DefensiveMeasures.IsFor(__instance))
+            {
+                damage /= DoorStrength.BuildingFactor(DefensiveMeasures.Buildings.Rank);
+            }
+        }
     }
 
     /// <summary>Monsters can damage doors in a town, and nothing else.</summary>

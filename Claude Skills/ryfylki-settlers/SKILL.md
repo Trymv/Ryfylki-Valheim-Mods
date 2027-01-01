@@ -1,9 +1,11 @@
 ---
 name: ryfylki-settlers
-description: Design decisions, saved names that must never change, code layout, build, test and install steps, and status of Ryfylki - Settlers, Trym's Valheim mod with NPC settlers, a commander table, guards, foresters, miners, cooks, brewers, thralls, a thrall horn, raids, gates, a warning bell and a travelling merchant. Use together with valheim-mod whenever the user mentions settlers, thralls, guards, the Jarl's Table (formerly commander table), the town, mines or veins, the merchant, or sends feedback or screenshots from a test of this mod.
+description: Design decisions, saved names that must never change, code layout, build, test and install steps, and status of Ryfylki - Landnám (formerly Ryfylki - Settlers), Trym's Valheim mod with NPC settlers, a commander table, guards, foresters, miners, cooks, brewers, thralls, a thrall horn, raids, gates, a warning bell and a travelling merchant. Use together with valheim-mod whenever the user mentions settlers, thralls, guards, the Jarl's Table (formerly commander table), the town, mines or veins, the merchant, or sends feedback or screenshots from a test of this mod.
 ---
 
-# Ryfylki - Settlers
+# Ryfylki - Landnám (called Ryfylki - Settlers until 1 January 2027)
+
+Trym changed the shown name only. The folder `Settlers/`, `RyfylkiSettlers.dll`, the plugin id `trym.valheim.ryfylki.settlers` and all saved names stay, or settings and towns are lost. The research is also called Landnám.
 
 Also read `valheim-mod` (rules for testing, folders, the game's code), `coding-standards`, and `github` before anything is uploaded.
 Read `Settlers/ROADMAP.md`, `README.md` and the end of `CHANGELOG.md` first. `src/Logic` has no game code and is tested outside the game.
@@ -13,7 +15,7 @@ Read `Settlers/ROADMAP.md`, `README.md` and the end of `CHANGELOG.md` first. `sr
 - Pieces and objects: `ryfylki_commandertable`, `ryfylki_settler`, `ryfylki_mine`, `ryfylki_vein_copper`, `_tin`, `_iron`, `_flametal`, `_gold`, `ryfylki_vein_marker`, `ryfylki_warningbell`.
 - Items: `ryfylki_commanderbook`, `ryfylki_thrallhorn`. Keys of the world: `ryfylki_portals_1` to `_7`.
 - ZDO keys `ryfylki.settlers.*`: `city`, `id`, `table`, `finds`, `mineused`, `minename`, `exposed`, and on bodies `settler`, `name`, `status`, `fallen`, `damage`.
-- Numbers in `SettlerJob` (Thrall = 9, Brewer = 10) and `GuardDuty`. `CityRecord` is format 15 and must still read 1 to 14 (raise `Format` itself too, not only the new `FormatWith...`). New fields go last.
+- Numbers in `SettlerJob` (Thrall = 9, Brewer = 10) and `GuardDuty`. `CityRecord` is format 18 and must still read 1 to 17 (raise `Format` itself too, not only the new `FormatWith...`). New fields go last.
 
 ## Work on it
 
@@ -231,3 +233,44 @@ Trym's 11 points. Never change the new ZDO key `ryfylki.settlers.exposed`.
 - Trym found iron and tin veins (30 December 2026) and wanted 10 % of the squares in place of 20 (`CurrentVersion` 7). Placed veins stay.
 - `BackAttack` + `Combat.TryStrikeFromBehind` (Trym's wish, NOT played yet): all heavy attacks of Berserkers and trolls are melee sweeps, and `Attack.DoMeleeAttack` skips every hit point
   behind the attacker, so the back is safe. Berserkers (75 degrees/s) and trolls turn to their TARGET during the attack, the frost troll's stomp does not. So only non-targets go behind.
+- Strike (Trym's wish, 30 December 2026, NOT played yet): `Jobs/Strike` decides (bed before food, after 10 s), `People/StrikeSign` shows it for all players from the ZDO int
+  `ryfylki.settlers.sign` (never change it or the numbers of `StrikeReason`), `Logic/SignPicture` paints the paper. The sign is no item: it follows `m_rightHand` in `LateUpdate`, always upright,
+  with the arm pose of a torch (`statef`/`statei` 5). Every way out of a strike must call `Strike.End`. "Needs a roof" is no reason for a strike.
+- `CookedMeat` has Unity's Standard material without keywords: clone it for own lit pictures. Taking keywords away from another material can pick a shader variant that is not in the game.
+- `BallistaFilling`: guards fill at 75 % or less, from their OWN chest (`piece_turret` holds 40, four kinds of missiles, one kind at a time). Missiles on the way are in `Carried`.
+- First test of the ballistas (Trym, 30 December 2026, world `ModTest2`): the guard got stuck on the way. Fixes built, NOT played yet:
+  - `Pathfinding.HavePath` only accepts a goal within 1 m of the map, so the middle of a table or chest is never a valid goal. `FreePlace.HasExit` looks for a way 7 m out in any direction.
+    The tops of beds and tables are small islands in the map: `FreePlace.IsOnFurniture`, `SettlerMind.TryLeaveFurniture`.
+  - The game builds ONE map square (32 m) at a time, separately for each kind of walker, and forgets it after 30 s without use. After loading a large town everybody stood still for 30 s.
+    `GentlePaths.HasMap` tells whether there is one. `BaseAI.FindPath` remembers a failure for 5 s, also when `m_pathAgentType` changes: set `m_lastFindPathTime` to 0.
+  - `LadderChain` (tested) + `LadderWalk`: ladders are followed from end to end without the map. `SettlerBody.Glide` moves a body exactly (ladders, parapets), as a real jump goes over a 1 m wide wall.
+  - `EdgeGuard` and no push from hits on high places. `BallistaPlace` finds the floor beside a ballista that stands on a parapet.
+  - The game has a class `Ladder`. Pieces of a saved world can be read from the `.chunk` files: x, y, z as floats, and the hash of the prefab 12 bytes after x.
+- Second test of the ballistas (Trym, 31 December 2026): Ingrid filled the ballista twice and stayed on her tower. Gaute, without a post there, went up and down. Built after that, NOT played yet:
+  - `FloorMap` (tested) + `FloorWalk`: own small map of one floor in steps of 0.5 m, for tops where the map of the game has no way (around the hole of a ladder). `BallistaPlace` prefers
+    floors that are reachable from a ladder top. `LadderWalk.Plan` takes "another tower" only once per walk, or a place without a way sends the guard down and up again.
+  - `ElbowRoom` (`SettlerMind.StandAround`): who only stands around steps aside. They stood in one spot because `TownWalk` sent everybody without a way to the table itself.
+    `TownWalk` also asks the climber map, as somebody can climb into a house that the walker map has no way out of (a guess from the code, not proven).
+  - Call to arms also with enemies in the town (3 min + 5 min rest unchanged). `StarterClothes`: `ArmorRagsChest`, `ArmorRagsLegs`; set `m_dropPrefab`, or the item is not saved.
+  - Third test (Trym, 31 December 2026): a healer stayed on the knees, and guards outside the walls walked back and forth and jumped. Built after that, NOT played yet:
+    `SettlerBody.Kneel`/`StandUp` (every way out must call `StandUp`). `Detour` jumps only over something low (`IsLowObstacle`), or in the wild with a player. `TownWalk` asks the climber
+    map only in a house or on a tower (`Footing.IsInTheOpen`), prefers roads, and waits up to 3 times 2 s for the maps. The town is a rectangle, so its corners can be outside the walls.
+  - Research Defensive Measures (`DefensiveLevel`, `DefensiveMeasures`): every piece built by a player except doors (Trym, 31 December 2026; first only stakes), in the town and 20 m around it
+    (Reinforced Doors has the same 20 m), as `ProtectBuildingsPatch` lets monsters only damage doors
+    inside. Sharp stakes damage themselves (`Aoe.m_damageSelf`, `HitType.Self`, no attacker) with every hit, also in a protected town. NOT played yet.
+  - Fourth test (Trym, 31 December 2026): all still stood in one spot at the table. The log showed 7 at (311.9, -227.0) within 36 s after the spawn: the maps were not made yet, `TownWalk` gave up
+    after 6 s and sent all to the MIDDLE of the table, which nobody reaches. Now it waits 60 s, and `ElbowRoom.FindRoom`/`TryStepStraight` work without a map. A ballista stood 0.7 m outside
+    the area and was never looked at (`CityObjects.Ballistas` now has 20 m extra), the other had 34 of 40, which is above the limit of 75 % (Trym wants to keep 75 %). `SmallTalk.HideUnheard`: 8 m from the player, no
+    wall. `Chat.SetNpcText` shows a new text for a moment even when it is too far away, so ask before making it. NOT played yet.
+  - Landnám (`HasLandnam`, area x2) and Veizla (`HasVeizla`, +5 settlers), prices of Trym, `CityRecord` format 17. NOT played yet.
+  - Whole town loaded (`TownZones`, `TownZonePatches`, `ZoneMath`, tested; NOT played yet). The game loads squares of 64 m within 2 of the player, but only gives things an owner within 1.5 squares
+    (96 m from the middle of the player's square, `ZNetScene.PointInsideActiveArea`), so NPCs further away stand still. Three places must agree: `ZoneSystem.CreateLocalZones` (ground),
+    `ZDOMan.FindSectorObjects` (objects, never the same one twice in the list) and `PointInsideActiveArea` (owner). They ask by the SQUARE of a player, so host and guests get the same answer.
+    `IsAreaReady` also wants the 8 squares around a point, so those around the table are kept too.
+  - 1 January 2027: Trym moved the town and says it works as expected (a settler spawned inside a wall: fixed with `ElbowRoom.FindRoom`, not played yet). Trym also played the version with Landnám, Veizla and the loaded town and says it looks good. New:
+    - `WorldResearch` (world keys `ryfylki_portals_<n>`, `ryfylki_doors_<n>`, `ryfylki_buildings_<n>`, never change) for Portals, Reinforced Doors and Defensive Measures: shared by all towns, and the last
+      two count everywhere in the world, not only near towns. Levels in old towns move to the keys (`DefensiveMeasures.ShareLevelsOf`).
+    - Move Town (`TownMove`, `Departure`, `MovedTowns`, `MovePage`), format 18 (`LeavingSince`, `MovedBy`, `SettlerRecord.IsPacked`). The packed town is a saved invisible object `ryfylki_movedtown` with the
+      keys `ryfylki.settlers.mover`, `.id` (old table, so books still work) and `.city`: never change. A new table without a town asks the host for one of its builder, and the host deletes it only after the table has it.
+  - The record of a town can be read from a copy of the `.chunk` file (format 15, see `CityRecord.Read`): it tells the duty and post of each guard.
+  - Rotation in the `.chunk` files: after the prefab hash, 2 bytes little-endian, minus 0x8000, in half degrees around the upright axis (seen on level pieces only).

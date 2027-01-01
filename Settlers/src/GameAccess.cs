@@ -16,6 +16,10 @@ namespace RyfylkiSettlers
         public static readonly Func<Container, bool> LoadChest = Method<Func<Container, bool>>(typeof(Container), "Load");
 
         public static readonly Func<ZoneSystem, Vector2s, bool> IsZoneGenerated = Method<Func<ZoneSystem, Vector2s, bool>>(typeof(ZoneSystem), "IsZoneGenerated");
+
+        /// <summary>Loads the ground of a square, or keeps it. True when it was made now.</summary>
+        public static readonly Func<ZoneSystem, Vector2s, bool> KeepZone = Method<Func<ZoneSystem, Vector2s, bool>>(typeof(ZoneSystem), "PokeLocalZone");
+        public static readonly Action<ZDOMan, Vector2s, List<ZDO>, HashSet<ZoneSystem.SectorIndex>> FindObjectsIn = Method<Action<ZDOMan, Vector2s, List<ZDO>, HashSet<ZoneSystem.SectorIndex>>>(typeof(ZDOMan), "FindObjects");
         public static readonly Func<CookingStation, bool> IsFireLit = Method<Func<CookingStation, bool>>(typeof(CookingStation), "IsFireLit");
 
         public static readonly Func<Vagon, GameObject, bool> CanAttachCart = Method<Func<Vagon, GameObject, bool>>(typeof(Vagon), "CanAttach");

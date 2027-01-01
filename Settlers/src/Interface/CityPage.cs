@@ -30,6 +30,11 @@ namespace RyfylkiSettlers.Interface
                 return Trips.Describe(settler);
             }
 
+            if (settler.IsPacked)
+            {
+                return "Waits to move in";
+            }
+
             SettlerBody body = SettlerBody.Of(settler.Id);
             string withoutBody = settler.CompanionOf == 0L ? string.Empty : "Out with a player";
             return body == null ? withoutBody : body.Status;
@@ -40,6 +45,11 @@ namespace RyfylkiSettlers.Interface
             if (!settler.IsAlive)
             {
                 return WindowStyles.Red;
+            }
+
+            if (settler.IsPacked)
+            {
+                return WindowStyles.Orange;
             }
 
             if (settler.Job == SettlerJob.None)
@@ -193,7 +203,7 @@ namespace RyfylkiSettlers.Interface
                 return "No shared chest is chosen";
             }
 
-            List<SettlerRecord> eaters = table.Record.Settlers.Where(settler => settler.IsAlive && !settler.IsOffDuty).ToList();
+            List<SettlerRecord> eaters = table.Record.Settlers.Where(settler => settler.IsAlive && !settler.IsPacked && !settler.IsOffDuty).ToList();
             float days = FoodStore.CountMeals(chest) * SettlersPlugin.Options.MealDays.Value / Mathf.Max(1, eaters.Count);
             int coins = ChestAccess.CountPrefab(chest, "Coins");
             int dailyPay = eaters.Count(settler => settler.Job == SettlerJob.Guard) * SettlersPlugin.Options.GuardPay.Value;
@@ -220,7 +230,11 @@ namespace RyfylkiSettlers.Interface
             Controls.DrawText(ShortNameOf(settler.Job), 90f, WindowStyles.Beige);
             Controls.DrawWideText(StatusOf(settler), ColorOf(settler));
             Controls.DrawText(DescribeSlots(table, settler), 125f, WindowStyles.Grey);
-            if (settler.IsAlive)
+            if (settler.IsAlive && settler.IsPacked)
+            {
+                Controls.DrawButton("Spawn", reviveWidth, () => CityActions.Spawn(table, settler.Id), $"{settler.Name} appears beside the table, with the same gear. Free");
+            }
+            else if (settler.IsAlive)
             {
                 Controls.DrawText(string.Empty, reviveWidth, Color.white);
             }

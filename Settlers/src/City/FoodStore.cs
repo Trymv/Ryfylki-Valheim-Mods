@@ -13,6 +13,12 @@ namespace RyfylkiSettlers.City
 
         public static int CountMeals(Container chest) => ChestAccess.ItemsIn(chest).Where(IsFood).Sum(item => item.m_stack);
 
+        /// <summary>Whether there is something to eat in the chests this settler eats from.</summary>
+        public static bool HasFood(CommanderTable table, SettlerRecord settler)
+        {
+            return CountMeals(table.Objects.FindChest(table.Record.FoodChestId)) > 0 || CountMeals(table.Objects.FindChest(settler.ChestId)) > 0;
+        }
+
         public static bool IsHungry(SettlerRecord settler) => IsHungry(settler, ZNet.instance.GetTimeSeconds());
 
         /// <param name="time">In seconds of the world's clock.</param>

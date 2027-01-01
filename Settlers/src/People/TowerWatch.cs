@@ -29,7 +29,7 @@ namespace RyfylkiSettlers.People
         private const float DangerOnTheWay = 6f;
         private const float EyeHeight = 1.9f;
         private const float StepBetween = 0.5f;
-        private const float WidthOfFeet = 0.2f;
+        private const float WidthOfFeet = 0.25f;
         private const float LevelFeet = 0.25f;
 
         private static readonly float[] s_rings = { 0.9f, 1.6f, 2.3f, 3.1f, 4f, 5f };
@@ -104,7 +104,8 @@ namespace RyfylkiSettlers.People
             _isGoingUp = false;
             if (mind.Threats.Any(threat => IsHandToHand(mind, threat)))
             {
-                return false;
+                // Never from the parapet, or the settler would run over the edge.
+                return TryStepDown(mind, dt);
             }
 
             ChooseTarget(mind, enemy);
@@ -118,7 +119,8 @@ namespace RyfylkiSettlers.People
             _secondsWithoutTarget += dt;
             if (_secondsWithoutTarget > SecondsUntilGoingDown)
             {
-                return false;
+                combat.LowerBow(mind);
+                return TryStepDown(mind, dt);
             }
 
             combat.LowerBow(mind);
@@ -247,7 +249,7 @@ namespace RyfylkiSettlers.People
         }
 
         /// <summary>With floor all the way and no wall between, so nobody jumps over to another tower.</summary>
-        private static bool IsOnSameTop(Vector3 post, Vector3 floor)
+        public static bool IsOnSameTop(Vector3 post, Vector3 floor)
         {
             float distance = Utils.DistanceXZ(post, floor);
             int steps = Mathf.CeilToInt(distance / StepBetween);
