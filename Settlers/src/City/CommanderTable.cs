@@ -69,7 +69,7 @@ namespace RyfylkiSettlers.City
         public string GetHoverText()
         {
             string text = _isUnreadable
-                ? "This town was made by a newer version of Ryfylki - Settlers"
+                ? $"This town was made by a newer version of {SettlersPlugin.PluginName}"
                 : $"{Title}\n<size=80%>{Record.Title}</size>\n[<color=yellow><b>$KEY_Use</b></color>] Manage the town";
             return Localization.instance.Localize(text);
         }

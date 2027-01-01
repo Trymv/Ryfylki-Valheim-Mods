@@ -1,4 +1,4 @@
-# Ryfylki - Settlers
+# Ryfylki - Landnám
 
 Build a town in Valheim and let settlers work for you. Settlers need a house and food, use their own chest, and are managed from
 the **Jarl's Table**.

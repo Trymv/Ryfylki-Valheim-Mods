@@ -22,7 +22,7 @@ namespace RyfylkiSettlers
     public sealed class SettlersPlugin : BaseUnityPlugin
     {
         public const string PluginId = "trym.valheim.ryfylki.settlers";
-        public const string PluginName = "Ryfylki - Settlers";
+        public const string PluginName = "Ryfylki - Landnám";
         public const string PluginVersion = "0.1.0";
 
         private Harmony _harmony;

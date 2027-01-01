@@ -150,6 +150,7 @@
   - Research **Landnám**: the town can be twice as large at every level. Research **Veizla**: 5 more settlers at every level.
   - The whole town stays loaded while a player is in it or within 50 m (setting "Load the whole town", on).
   - Settlers without a bed appear on free floor beside the Jarl's Table, and never inside a wall.
+  - The mod is now called **Ryfylki - Landnám**, before Ryfylki - Settlers. Towns and settings stay as they are.
   - Healers stand up again after they revived somebody.
   - Settlers only jump when something low is in the way, and no longer when they are stuck for another reason.
   - Guards who look after the settlers prefer roads and floors, walk further each time and do not turn back to where they came from. In the open, nobody climbs over rocks just to take a walk.
